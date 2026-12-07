@@ -1852,8 +1852,8 @@ document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(
 { const rt0 = renderTimeline; renderTimeline = function () { const r = rt0.apply(this, arguments); hbUpdate(); return r; }; }
 
 /* 모니터 보기: 세로(stack) / 플로팅(pip) / 양옆(side) + 위치 바꾸기 — 이 PC에 기억 */
-const MON = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('jb-mon') || '{}') || {}; } catch {} return { mode: ['stack', 'pip', 'side'].includes(o.mode) ? o.mode : 'stack', swap: !!o.swap, fx: o.fx ?? 1, fy: o.fy ?? 1, w: o.w ?? .34 }; })();
-const saveMon = () => { try { localStorage.setItem('jb-mon', JSON.stringify(MON)); } catch {} };
+const MON = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('jb-mon2') || '{}') || {}; } catch {} return { mode: ['stack', 'pip', 'side'].includes(o.mode) ? o.mode : 'side', swap: !!o.swap, fx: o.fx ?? 1, fy: o.fy ?? 1, w: o.w ?? .34 }; })();
+const saveMon = () => { try { localStorage.setItem('jb-mon2', JSON.stringify(MON)); } catch {} };
 const monEls = () => { const p = $('pvScreen'), g = $('gvScreen'); return MON.swap ? { prim: g, sec: p } : { prim: p, sec: g }; };
 for (const [id, t] of [['pvScreen', '프리비즈'], ['gvScreen', '생성 영상']]) { const sp = document.createElement('span'); sp.className = 'mlabel'; sp.textContent = t; $(id).appendChild(sp); }
 function applyMon() {
