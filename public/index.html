@@ -169,7 +169,7 @@ html[data-theme="gray"] .limits .no, html[data-theme="dark"] .limits .no { color
 /* package tree */
 #package .frame > .tree { position: absolute; inset: 56px 0 0 56px; width: auto; height: auto; margin: 0; padding: 28px 32px; border-radius: 12px 0 0 0; background: #0c1116; color: #c9d4de; font: 14px/1.85 var(--font-mono); white-space: pre; overflow: hidden; }
 .tree .d { color: #9fc0d6; } .tree .c { color: #73879a; }
-@media (max-width: 639px) { #package .frame > .tree { inset: 24px 0 0 24px; font-size: 12px; padding: 20px; } }
+@media (max-width: 639px) { #package .frame > .tree { inset: 24px 0 0 24px; font-size: 12px; line-height: 1.65; padding: 20px; } }
 
 @media (min-width: 1024px) { #package .frame--split { --ratio: 100%; } }
 /* web vs app table */
@@ -189,7 +189,7 @@ html[data-theme="gray"] .limits .no, html[data-theme="dark"] .limits .no { color
 }
 @media (max-width: 1279px) { .works, .store__zip, .store__row:nth-of-type(3), .cmp > .grid:last-child { display: none; } }
 @media (max-width: 639px) {
-  #package .frame--split { --ratio: 70%; }
+  #package .frame--split { --ratio: 122%; }
   #package .stack-6 > p:nth-last-child(-n+2) { display: none; }
   .store__title { display: none; }
   .cmp .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 0; gap: 2px 12px; }
