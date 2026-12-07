@@ -1,0 +1,828 @@
+/* 제작보드 웹 — 데스크톱 앱(Electron)의 window.board API를 브라우저 안에서 그대로 제공
+   · 프로젝트 파일: IndexedDB (서버로 올라가지 않음)  · 화면 표시: 서비스 워커 /app/vfs/…
+   · 영상 처리: ffmpeg.wasm (브라우저 안에서 실행)    · 폴더 열기 → ZIP으로 내려받기 */
+(() => {
+'use strict';
+const WEB_VERSION = '1.0 웹 (데스크톱 0.33 기반)';
+const LIMIT = { file: 500 * 1024 * 1024, project: 2 * 1024 * 1024 * 1024 }; // 웹 버전 용량 기준
+const MB_ = n => n >= 1073741824 ? +(n / 1073741824).toFixed(1) + 'GB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + 'MB';
+const START = new URLSearchParams(location.search).has('start'); // ?start = 시작 화면(프로젝트 목록)부터
+const SAMPLE = new URLSearchParams(location.search).has('sample'); // ?sample = 샘플 프로젝트 바로 열기
+const DIR = '/project';                    // 앱 화면에서 쓰는 프로젝트 폴더 경로
+const VIDEO_RE = /\.(mp4|mov|m4v|webm)$/i;
+const MB_KIND = n => /\.(mp4|mov|m4v|webm|mkv|avi|wmv|mpg|mpeg)$/i.test(n) ? 'video' : /\.(png|jpe?g|webp|gif|bmp)$/i.test(n) ? 'image' : /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(n) ? 'audio' : null;
+const sanitize = s => String(s).replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim();
+const extOf = n => { const m = /\.[^./]+$/.exec(n); return m ? m[0] : ''; };
+const baseOf = n => n.split('/').pop();
+const stemOf = n => { const b = baseOf(n), e = extOf(b); return e ? b.slice(0, -e.length) : b; };
+const stamp = (sec) => { const n = new Date(), p2 = v => String(v).padStart(2, '0'); return `${n.getFullYear()}${p2(n.getMonth() + 1)}${p2(n.getDate())}-${p2(n.getHours())}${p2(n.getMinutes())}${sec ? p2(n.getSeconds()) : ''}`; };
+const enc = new TextEncoder();
+
+/* ================= IndexedDB ================= */
+let dbP = null;
+function db() {
+  if (dbP) return dbP;
+  dbP = new Promise((res, rej) => {
+    const r = indexedDB.open('jejakboard', 1);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('files')) d.createObjectStore('files'); if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return dbP;
+}
+async function tx(store, mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => { const t = d.transaction(store, mode), s = t.objectStore(store); let out; const r = fn(s); if (r) r.onsuccess = () => { out = r.result; }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('저장소 작업이 취소되었습니다 (저장 공간이 부족할 수 있습니다)')); });
+}
+const kvGet = k => tx('kv', 'readonly', s => s.get(k));
+const kvSet = (k, v) => tx('kv', 'readwrite', s => s.put(v, k));
+const kvDel = k => tx('kv', 'readwrite', s => s.delete(k));
+
+/* 프로젝트 목록 — 여러 프로젝트를 이 브라우저에 둘 수 있음 */
+let PID = null;
+const projList = async () => (await kvGet('projects')) || [];
+async function projTouch(id, title) { const L = await projList(); const i = L.findIndex(x => x.id === id); const e = { id, title, updated: Date.now() }; if (i >= 0) L[i] = { ...L[i], ...e }; else L.unshift(e); await kvSet('projects', L); }
+
+/* 가상 파일 시스템 — 키: <프로젝트 id>/<상대 경로> */
+const fkey = rel => PID + '/' + rel;
+const VFS = {
+  get: rel => tx('files', 'readonly', s => s.get(fkey(rel))),
+  async blob(rel) { const r = await VFS.get(rel); return r ? r.blob : null; },
+  async exists(rel) { return !!(await tx('files', 'readonly', s => s.getKey(fkey(rel)))); },
+  put: (rel, blob) => tx('files', 'readwrite', s => s.put({ blob, size: blob.size, mtime: Date.now() }, fkey(rel))),
+  del: rel => tx('files', 'readwrite', s => s.delete(fkey(rel))),
+  async keys(prefix) { // prefix: '' = 전체, 'a/b' = 그 폴더 안
+    const lo = PID + '/' + (prefix ? prefix + '/' : ''), all = await tx('files', 'readonly', s => s.getAllKeys(IDBKeyRange.bound(lo, lo + '￿')));
+    return (all || []).map(k => k.slice(PID.length + 1));
+  },
+  async rm(rel) { const ks = await VFS.keys(rel); ks.push(rel); await tx('files', 'readwrite', s => { for (const k of ks) s.delete(fkey(k)); }); await dirsDel(rel); },
+  async move(a, b) { const r = await VFS.get(a); if (!r) return; await VFS.put(b, r.blob); await VFS.del(a); },
+  async size() { let n = 0; const lo = PID + '/'; await new Promise(async (res, rej) => { const d = await db(); const c = d.transaction('files').objectStore('files').openCursor(IDBKeyRange.bound(lo, lo + '￿')); c.onsuccess = () => { const cur = c.result; if (!cur) return res(); n += cur.value.size || 0; cur.continue(); }; c.onerror = () => rej(c.error); }); return n; },
+};
+// 빈 폴더 기억 (파일이 없어도 보이게)
+const dirsKey = () => 'dirs:' + PID;
+async function dirsAll() { return new Set((await kvGet(dirsKey())) || []); }
+async function dirsAdd(rel) { const s = await dirsAll(); let p = rel; while (p) { s.add(p); p = p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : ''; } await kvSet(dirsKey(), [...s]); }
+async function dirsDel(rel) { const s = await dirsAll(); for (const d of [...s]) if (d === rel || d.startsWith(rel + '/')) s.delete(d); await kvSet(dirsKey(), [...s]); }
+async function uniqueRel(rel) { if (!(await VFS.exists(rel))) return rel; const dir = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/') + 1) : '', st = stemOf(rel), ex = extOf(rel); let n = 2; while (await VFS.exists(`${dir}${st}_${n}${ex}`)) n++; return `${dir}${st}_${n}${ex}`; }
+
+const vfsUrl = rel => location.origin + '/app/vfs/' + [PID, ...rel.split('/')].map(encodeURIComponent).join('/');
+const fresh = u => u + '?v=' + Date.now();
+
+/* ================= 용량 검사 ================= */
+function checkSize(files) {
+  const big = files.filter(f => f.size > LIMIT.file);
+  if (big.length) {
+    alert(`웹 버전에서는 파일 하나에 ${MB_(LIMIT.file)}까지 넣을 수 있습니다.\n\n너무 큰 파일 (${big.length}개):\n${big.map(f => `· ${f.name} — ${MB_(f.size)}`).join('\n')}\n\n영상을 낮은 해상도로 줄이거나 구간을 나눠서 넣어 주세요.\n(설치형 앱으로 발전하면 용량 제한 없이 쓸 수 있게 만들 예정입니다)`);
+  }
+  return files.filter(f => f.size <= LIMIT.file);
+}
+async function checkProjectRoom(add) {
+  const used = await VFS.size();
+  if (used + add > LIMIT.project) { alert(`웹 버전에서는 프로젝트 하나에 ${MB_(LIMIT.project)}까지 권장합니다.\n지금 ${MB_(used)} + 새 파일 ${MB_(add)}\n\n쓰지 않는 생성 영상이나 테이크를 지우거나, 프로젝트를 나눠 주세요.`); return false; }
+  return true;
+}
+
+/* ================= 파일 고르기 · 내려받기 ================= */
+function pickFiles(accept, multiple) {
+  return new Promise(res => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = accept || ''; inp.multiple = !!multiple; inp.style.display = 'none';
+    let done = false; const fin = v => { if (done) return; done = true; inp.remove(); res(v); };
+    inp.onchange = () => fin([...inp.files]);
+    inp.addEventListener('cancel', () => fin([]));
+    window.addEventListener('focus', () => setTimeout(() => { if (!inp.files || !inp.files.length) setTimeout(() => fin([]), 1500); }, 300), { once: true });
+    document.body.appendChild(inp); inp.click();
+  });
+}
+const ACC_VIDEO = 'video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm';
+const ACC_IMAGE = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
+const ACC_MEDIA = ACC_VIDEO + ',' + ACC_IMAGE + ',.gif,.mp3,.wav,.m4a,audio/*';
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+
+/* 끌어다 놓은 파일 — 앱은 ‘경로’로 다루므로 임시 경로를 붙여 둠 */
+const DROPS = new Map(); let dropN = 0;
+function pathOf(f) { if (!f) return ''; const id = 'd' + (++dropN); DROPS.set(id, f); return `/drop/${id}/${f.name}`; }
+// 경로 → 파일(Blob). 프로젝트 안(/project/…) · 끌어다 놓은 파일(/drop/…) · 연결한 PC 폴더(/pc/…)
+async function fileAt(p) {
+  if (p.startsWith('/drop/')) { const f = DROPS.get(p.split('/')[2]); return f ? { blob: f, name: f.name } : null; }
+  if (p.startsWith(DIR + '/')) { const rel = p.slice(DIR.length + 1), b = await VFS.blob(rel); return b ? { blob: b, name: baseOf(rel), rel } : null; }
+  if (p.startsWith('/pc/')) { const h = await pcHandle(p); if (!h || h.kind !== 'file') return null; const f = await h.getFile(); return { blob: f, name: f.name }; }
+  return null;
+}
+const relOfPath = p => p.startsWith(DIR + '/') ? p.slice(DIR.length + 1) : p === DIR ? '' : null;
+
+/* ================= ZIP (압축 없이 묶기 · 읽기) ================= */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crcUpd(c, u8) { c = c ^ 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function crcBlob(b) { let c = 0; const CH = 8 << 20; for (let o = 0; o < b.size; o += CH) { checkCancel(); c = crcUpd(c, new Uint8Array(await b.slice(o, o + CH).arrayBuffer())); } return c; }
+async function makeZip(entries, onProg) { // entries: [{name, blob}]
+  const parts = [], cd = []; let off = 0;
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i], nameB = enc.encode(e.name), size = e.blob.size, crc = await crcBlob(e.blob);
+    if (off + size > 0xFFFFFFF0) throw new Error('ZIP 파일이 4GB를 넘습니다. 나눠서 내려받아 주세요.');
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint32(10, 0x00210000, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, nameB, e.blob); cd.push({ nameB, crc, size, off }); off += 30 + nameB.length + size;
+    if (onProg) onProg(i + 1, entries.length);
+  }
+  const cdStart = off; let cdSize = 0;
+  for (const c of cd) {
+    const h = new DataView(new ArrayBuffer(46));
+    h.setUint32(0, 0x02014b50, true); h.setUint16(4, 20, true); h.setUint16(6, 20, true); h.setUint16(8, 0x0800, true); h.setUint16(10, 0, true); h.setUint32(12, 0x00210000, true);
+    h.setUint32(16, c.crc, true); h.setUint32(20, c.size, true); h.setUint32(24, c.size, true); h.setUint16(28, c.nameB.length, true); h.setUint32(42, c.off, true);
+    parts.push(h.buffer, c.nameB); cdSize += 46 + c.nameB.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, cd.length, true); end.setUint16(10, cd.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, cdStart, true);
+  parts.push(end.buffer);
+  return new Blob(parts, { type: 'application/zip' });
+}
+async function readZip(blob) {
+  const tail = Math.min(blob.size, 65557), buf = new DataView(await blob.slice(blob.size - tail).arrayBuffer());
+  let e = -1; for (let i = tail - 22; i >= 0; i--) if (buf.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('ZIP 파일을 읽을 수 없습니다');
+  const n = buf.getUint16(e + 10, true), cdSize = buf.getUint32(e + 12, true), cdOff = buf.getUint32(e + 16, true);
+  const cd = new DataView(await blob.slice(cdOff, cdOff + cdSize).arrayBuffer()), dec = new TextDecoder();
+  const out = {}; let o = 0;
+  for (let i = 0; i < n; i++) {
+    const method = cd.getUint16(o + 10, true), size = cd.getUint32(o + 20, true), nl = cd.getUint16(o + 28, true), xl = cd.getUint16(o + 30, true), cl = cd.getUint16(o + 32, true), lho = cd.getUint32(o + 42, true);
+    const name = dec.decode(new Uint8Array(cd.buffer, o + 46, nl)); o += 46 + nl + xl + cl;
+    out[name] = { lho, size, method };
+  }
+  return { blob, idx: out };
+}
+async function zipEntry(z, name) {
+  const ent = z.idx[name]; if (!ent) return null;
+  const lh = new DataView(await z.blob.slice(ent.lho, ent.lho + 30).arrayBuffer());
+  const start = ent.lho + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), raw = z.blob.slice(start, start + ent.size);
+  if (ent.method === 8) return await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  return raw;
+}
+
+/* ================= 작업 취소 ================= */
+let jobCancel = false, jobActive = false;
+class Cancelled extends Error { constructor() { super('취소했습니다'); this.cancelled = true; } }
+const checkCancel = () => { if (jobCancel) throw new Cancelled(); };
+
+/* ================= ffmpeg.wasm (브라우저 안에서 영상 처리) ================= */
+let ffP = null, ffQ = Promise.resolve(), ffLog = null, ffInst = null;
+function ff() {
+  if (ffP) return ffP;
+  ffP = (async () => {
+    const { FFmpeg } = await import('./vendor/ffmpeg/index.js');
+    const f = new FFmpeg(); f.on('log', ({ message }) => { if (ffLog) ffLog.push(message); });
+    const base = new URL('./vendor/core/', location.href).href;
+    await f.load({ coreURL: base + 'ffmpeg-core.js', wasmURL: base + 'ffmpeg-core.wasm' });
+    ffInst = f; return f;
+  })();
+  ffP.catch(() => { ffP = null; });
+  return ffP;
+}
+function ffKill() { try { if (ffInst) ffInst.terminate(); } catch {} ffInst = null; ffP = null; }
+// args 안의 입력은 /in/<이름>, 출력은 /<이름> 으로 씀
+function runFF(args, inputs = {}, outputs = [], opts = {}) {
+  const job = ffQ.then(async () => {
+    checkCancel();
+    const f = await ff(); const names = Object.keys(inputs); let mounted = false;
+    try {
+      if (names.length) { try { await f.createDir('/in'); } catch {} await f.mount('WORKERFS', { blobs: names.map(n => ({ name: n, data: inputs[n] })) }, '/in'); mounted = true; }
+      for (const [n, data] of Object.entries(opts.write || {})) await f.writeFile(n, data);
+      ffLog = []; const code = await f.exec(opts.quiet === false ? args : ['-hide_banner', ...args]); const logs = ffLog; ffLog = null;
+      checkCancel();
+      const out = {}; for (const n of outputs) { try { out[n] = await f.readFile(n); } catch { out[n] = null; } try { await f.deleteFile(n); } catch {} }
+      if (opts.allowFail !== true && code !== 0 && outputs.length && outputs.some(n => !out[n] || !out[n].length)) throw new Error(logs.slice(-3).join(' ') || ('ffmpeg ' + code));
+      return { code, logs, out };
+    } finally {
+      for (const n of Object.keys(opts.write || {})) { try { await f.deleteFile(n); } catch {} }
+      if (mounted) { try { await f.unmount('/in'); } catch {} }
+    }
+  });
+  ffQ = job.catch(() => {});
+  return job;
+}
+const durOfLogs = logs => { const m = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(logs.join('\n')); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : null; };
+async function probe(blob) {
+  const r = await runFF(['-i', '/in/src'], { src: blob }, [], { allowFail: true }); const L = r.logs.join('\n');
+  const v = /Stream #[^\n]*Video:[^\n]*?(\d{2,5})x(\d{2,5})[^\n]*?([\d.]+) fps/.exec(L);
+  return { duration: durOfLogs(r.logs) || 0, width: v ? +v[1] : 1920, height: v ? +v[2] : 1080, fps: v ? +v[3] : 24, audio: /Stream #[^\n]*Audio:/.test(L) };
+}
+
+/* ================= 브라우저 영상 디코더로 프레임 뽑기 (썸네일·필름스트립) ================= */
+function loadVideo(blob) {
+  return new Promise((res, rej) => {
+    const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = URL.createObjectURL(blob);
+    v.onloadedmetadata = () => res(v); v.onerror = () => { URL.revokeObjectURL(v.src); rej(new Error('이 브라우저에서 열 수 없는 영상 형식입니다')); };
+  });
+}
+function seekTo(v, t) { return new Promise(res => { const done = () => { v.removeEventListener('seeked', done); res(); }; v.addEventListener('seeked', done); v.currentTime = Math.max(0, Math.min(t, (v.duration || 0) - 0.001)); setTimeout(done, 4000); }); }
+function grab(v, h, q = 0.72) { const H = h, W = Math.max(2, Math.round(v.videoWidth / v.videoHeight * H / 2) * 2) || Math.round(H * 16 / 9); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(v, 0, 0, W, H); return new Promise(r => c.toBlob(r, 'image/jpeg', q)); }
+const freeVideo = v => { try { URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load(); } catch {} };
+
+/* ================= 이벤트 ================= */
+const LIS = {};
+const emit = (ch, d) => { for (const fn of LIS[ch] || []) { try { fn(d); } catch (e) { console.error(e); } } };
+
+/* ================= 프로젝트 ================= */
+const SEED_PRESETS = {"seedance2":{"name":"Seedance 2.0","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"4~15초. 레퍼런스 이미지 최대 9장(@image1~). 영상·오디오 레퍼런스 개수는 사용하는 사이트에서 확인하세요."},"seedance25":{"name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"4~30초, 24fps. 레퍼런스 이미지 최대 30장 · 영상 10개 · 오디오 10개 (합쳐서 50개까지). 480p/720p/1080p."},"minimax_h3":{"name":"미니맥스 H3 (레퍼런스 투 비디오)","minSec":1,"maxSec":10,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"영상 1개당 최대 10초, 768p. 이미지 9장·영상 3개·오디오 3개까지."},"hailuo02":{"name":"미니맥스 Hailuo 02 / 2.3","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"note":"6초 또는 10초. 1080p는 6초까지. 시작 이미지 1장."}};
+let DATA = null; // 마지막으로 저장한 프로젝트 내용
+async function projectInfo(data) {
+  DATA = data;
+  const prevOk = data.previs ? await VFS.exists(data.previs) : false;
+  return { dir: DIR, dirUrl: location.origin + '/app/vfs/' + encodeURIComponent(PID) + '/', data, previsUrl: prevOk ? fresh(vfsUrl(data.previs)) : null, previsPath: data.previs || null, ffmpeg: 'ffmpeg.wasm', version: WEB_VERSION, reelV2: false, reelV3: false };
+}
+async function openProject(id) {
+  PID = id; localStorage.setItem('jb-web-pid', id);
+  const data = await kvGet('proj:' + id); if (!data) throw new Error('프로젝트를 찾을 수 없습니다');
+  await projTouch(id, data.title);
+  return projectInfo(data);
+}
+let saveChain = Promise.resolve();
+function save(data) {
+  saveChain = saveChain.then(async () => { DATA = data; await kvSet('proj:' + PID, data); await projTouch(PID, data.title || '제목 없음'); });
+  return saveChain.then(() => true);
+}
+async function backup(kind) {
+  await saveChain.catch(() => {});
+  const tag = kind === 'manual' ? '수동저장' : '자동저장', name = `프로젝트_${tag}_${stamp(true)}.json`, k = 'bak:' + PID;
+  const L = (await kvGet(k)) || []; L.push({ name, at: Date.now(), data: DATA }); const keep = L.filter(x => x.name.includes(tag)).slice(-12).concat(L.filter(x => !x.name.includes(tag)));
+  await kvSet(k, keep);
+  return { name, at: new Date().toISOString() };
+}
+async function newProjectId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+/* 컷 목록 만들기 (새 프로젝트) */
+function blankCut(id, scene, a, b) { return { id, scene, desc: '', shot: '', loc: '', snd: '', dialog: [], cast: [], srcIn: +a.toFixed(4), srcOut: +b.toFixed(4), len: null, fit: 'speed', status: '대기', tool: '', prompt: '', notes: '', refs: [], plan: '', marks: {}, costume: '' }; }
+function cutsFromBounds(bounds, total, perScene) {
+  const pts = [0, ...bounds.filter(t => t > 0.3 && t < total - 0.3), total].sort((x, y) => x - y).filter((t, i, a) => i === 0 || t - a[i - 1] >= 0.5);
+  const cuts = []; for (let i = 0; i + 1 < pts.length; i++) { const sn = 'S' + String(Math.floor(i / perScene) + 1).padStart(2, '0'); cuts.push(blankCut(`${sn}_C${String((i % perScene + 1) * 10).padStart(4, '0')}`, sn, pts[i], pts[i + 1])); }
+  return cuts;
+}
+function parseCsv(text) {
+  text = text.replace(/^﻿/, ''); const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(cell); cell = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; } else cell += ch; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+function cutsFromCsv(text) {
+  const rows = parseCsv(text); if (rows.length < 2) throw new Error('CSV에 컷이 없습니다');
+  const H = rows[0].map(h => h.trim()), col = (...names) => { for (const n of names) { const i = H.findIndex(h => h.replace(/\s/g, '').startsWith(n.replace(/\s/g, ''))); if (i >= 0) return i; } return -1; };
+  const iId = col('컷 ID', '컷', 'ID', 'cut'), iSc = col('씬', 'scene'), iA = col('3D 릴 시작', '시작'), iB = col('3D 릴 끝', '끝'), iLen = col('길이'), iShot = col('카메라', '샷'), iLoc = col('장소'), iCast = col('등장'), iDesc = col('장면 설명', '설명'), iDlg = col('대사'), iPr = col('컷 프롬프트', '프롬프트'), iNote = col('메모'), iSt = col('상태');
+  const cuts = []; let t = 0;
+  rows.slice(1).forEach((r, k) => {
+    const g = i => (i >= 0 ? (r[i] || '').trim() : '');
+    let a = parseFloat(g(iA)), b = parseFloat(g(iB)); const L = parseFloat(g(iLen));
+    if (!(b > a)) { a = t; b = t + (L > 0 ? L : 3); }
+    t = b;
+    const sc = g(iSc) || 'S01';
+    const id = g(iId) || `${sc}_C${String((k + 1) * 10).padStart(4, '0')}`;
+    const c = blankCut(id, sc, a, b);
+    c.shot = g(iShot); c.loc = g(iLoc); c.desc = g(iDesc); c.prompt = g(iPr); c.notes = g(iNote);
+    c.cast = g(iCast).split(/[\s,]+/).filter(Boolean);
+    c.dialog = g(iDlg).split(/\s*\/\s*/).filter(Boolean).map(x => { const m = /^([^:：]{1,20})[:：]\s*(.*)$/.exec(x); return m ? [m[1].trim(), m[2].trim()] : ['', x]; });
+    if (['대기', '프롬프트 작성', '생성 중', '검토', '완료'].includes(g(iSt))) c.status = g(iSt);
+    cuts.push(c);
+  });
+  if (!cuts.length) throw new Error('CSV에서 컷을 찾지 못했습니다');
+  return cuts;
+}
+function projectFrom(title, cuts, previs) {
+  const scenes = [...new Set(cuts.map(c => c.scene))].map(id => ({ id, title: '', costume: '' }));
+  return { version: 1, title, previs: previs || '', scenes, cuts, refs: {}, units: [], presets: JSON.parse(JSON.stringify(SEED_PRESETS)), nextUnit: 1 };
+}
+
+/* ================= 시작 화면 (프로젝트 고르기 · 새로 만들기 · 샘플) ================= */
+const WCSS = `
+.wl{position:fixed;inset:0;z-index:9999;background:var(--bg);overflow:auto;display:flex;justify-content:center;padding:40px 20px}
+.wl *{box-sizing:border-box}.wl-in{width:min(920px,100%)}
+.wl h1{font-size:26px;margin:0 0 4px}.wl h2{font-size:16px;margin:0 0 10px}.wl .sub{color:var(--muted);margin:0 0 22px}
+.wl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
+.wl-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.wl-card p{margin:0;color:var(--muted);font-size:13px}.wl-card .btn{align-self:flex-start}
+.wl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.wl input[type=text],.wl input[type=number]{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:7px 9px;color:var(--fg)}
+.wl .opt{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--fg);flex-direction:row}
+.wl .opt input{margin-top:3px}.wl .opt small{display:block;color:var(--muted);font-size:12px}
+.wl-list{display:flex;flex-direction:column;gap:6px}.wl-item{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.wl-item b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wl-item small{color:var(--muted)}
+.wl-limit{background:color-mix(in srgb,var(--warn) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));border-radius:10px;padding:14px 16px;margin-bottom:18px;font-size:13px}
+.wl-limit b{color:var(--warn)}.wl-limit ul{margin:6px 0 0;padding-left:18px}
+.wl-msg{min-height:18px;font-size:12px;color:var(--warn)}
+.wl a{color:var(--accent)}
+.wl-busy{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;text-align:center;padding:20px}`;
+function busy(msg) { let el = document.getElementById('wlBusy'); if (msg == null) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'wlBusy'; el.className = 'wl-busy'; document.body.appendChild(el); } el.textContent = msg; }
+const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function limitHtml() {
+  return `<div class="wl-limit"><b>웹 버전 안내 — 용량 제한</b> 이 웹사이트는 대회 양식에 맞춘 체험판입니다. 파일은 서버로 올라가지 않고 <b>이 브라우저 안에만</b> 저장됩니다.
+  <ul><li>파일 하나 <b>${MB_(LIMIT.file)}</b>까지, 프로젝트 하나 <b>${MB_(LIMIT.project)}</b>까지 권장 (브라우저 저장 공간 기준)</li>
+  <li>영상 자르기·묶기는 브라우저 안(ffmpeg.wasm)에서 돌아가서 데스크톱 앱보다 느립니다</li>
+  <li>다른 컴퓨터·브라우저로 옮길 때는 <b>프로젝트 ZIP으로 받기</b> → 다른 곳에서 <b>프로젝트 ZIP 열기</b></li>
+  <li>앞으로 설치형 앱으로 발전시켜, 프리미어 프로처럼 대용량 파일도 제한 없이 다루게 만들 계획입니다</li></ul></div>`;
+}
+async function welcome(msg) {
+  if (!document.getElementById('wlCss')) { const st = document.createElement('style'); st.id = 'wlCss'; st.textContent = WCSS; document.head.appendChild(st); }
+  const list = await projList();
+  return new Promise(resolve => {
+    const el = document.createElement('div'); el.className = 'wl'; el.id = 'wl';
+    el.innerHTML = `<div class="wl-in">
+      <p class="sub" style="margin:0 0 6px"><a href="/">← 소개 페이지</a></p>
+      <h1>생성형 AI 영상 제작보드</h1>
+      <p class="sub">컷마다 레퍼런스·프리비즈·프롬프트를 한 화면에서 관리하고, AI 영상 툴에 넣을 ‘생성 패키지’를 자동으로 정리합니다.</p>
+      ${msg ? `<p class="wl-msg">${escH(msg)}</p>` : ''}
+      ${limitHtml()}
+      ${list.length ? `<div class="wl-card" style="margin-bottom:14px"><h2>이 브라우저에 저장된 프로젝트</h2><div class="wl-list">${list.map(p => `<div class="wl-item"><b>${escH(p.title || '제목 없음')}</b><small>${new Date(p.updated).toLocaleString('ko-KR')}</small><button class="btn sm primary" data-open="${p.id}">열기</button><button class="btn sm danger" data-del="${p.id}">삭제</button></div>`).join('')}</div></div>` : ''}
+      <div class="wl-grid">
+        <div class="wl-card"><h2>샘플 프로젝트로 둘러보기</h2><p>실제 작품(‘변학도를 거절해야 하는데 너무 잘생겼습니다’) 앞부분으로 만든 샘플입니다. 3D 프리비즈·레퍼런스·생성 단위가 들어 있어 바로 기능을 눌러 볼 수 있습니다.</p><button class="btn primary" id="wlSample">샘플 열기</button></div>
+        <div class="wl-card"><h2>프로젝트 ZIP 열기</h2><p>‘프로젝트 ZIP으로 받기’로 저장한 파일을 다시 엽니다. 다른 컴퓨터에서 하던 작업을 이어갈 때 씁니다.</p><button class="btn" id="wlZip">ZIP 파일 고르기</button></div>
+      </div>
+      <div class="wl-card"><h2>새 프로젝트 만들기</h2>
+        <label>프로젝트 이름<input type="text" id="wlTitle" placeholder="예: 졸업작품_AI단편" value=""></label>
+        <label>3D 프리비즈(3D 릴) 영상 <span>선택 — 나중에 설정 탭에서 넣어도 됩니다 · ${MB_(LIMIT.file)}까지</span><input type="file" id="wlPrevis" accept="${ACC_VIDEO}"></label>
+        <div><div style="font-size:12px;color:var(--muted);margin-bottom:6px">컷 나누는 방법</div>
+          <label class="opt"><input type="radio" name="wlHow" value="detect" checked><span>3D 릴에서 장면이 바뀌는 곳을 자동으로 찾아 컷 만들기<small>프리비즈 영상이 있어야 합니다. 몇십 초~몇 분 걸립니다.</small></span></label>
+          <label class="opt"><input type="radio" name="wlHow" value="csv"><span>장면구성표 CSV 가져오기<small>열: 컷 ID, 씬, 3D 릴 시작(초), 3D 릴 끝(초) 또는 길이(초), 카메라, 장소, 등장, 장면 설명, 대사 … (제작보드가 내보낸 ‘장면구성표_전체.csv’ 그대로 가능) <a href="/sample/장면구성표_예시.csv" download>예시 CSV 받기</a></small><input type="file" id="wlCsv" accept=".csv,text/csv" style="margin-top:4px"></span></label>
+          <label class="opt"><input type="radio" name="wlHow" value="even"><span>일정한 길이로 나누기<small><input type="number" id="wlEven" value="3" min="0.5" step="0.5" style="width:70px"> 초마다 컷 하나 (프리비즈가 없으면 컷 10개)</small></span></label>
+        </div>
+        <div class="wl-msg" id="wlMsg"></div>
+        <button class="btn primary" id="wlGo">프로젝트 만들기</button>
+      </div>
+    </div>`;
+    document.body.appendChild(el);
+    const $w = id => el.querySelector('#' + id), say = t => { $w('wlMsg').textContent = t; };
+    const done = async info => { el.remove(); resolve(info); };
+    el.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => { busy('여는 중…'); try { done(await openProject(b.dataset.open)); } catch (e) { alert(e.message); } busy(null); });
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      const p = list.find(x => x.id === b.dataset.del); if (!confirm(`‘${p.title}’ 프로젝트와 그 안의 파일을 이 브라우저에서 지웁니다.\n되돌릴 수 없습니다. 필요하면 먼저 ‘프로젝트 ZIP으로 받기’를 해 두세요.\n\n지울까요?`)) return;
+      busy('지우는 중…'); const keep = PID; PID = p.id; await VFS.rm(''); await kvDel('proj:' + p.id); await kvDel('bak:' + p.id); await kvDel(dirsKey()); PID = keep;
+      await kvSet('projects', (await projList()).filter(x => x.id !== p.id)); busy(null); el.remove(); resolve(await welcome());
+    });
+    $w('wlSample').onclick = async () => { try { done(await loadSample()); } catch (e) { busy(null); alert('샘플을 열지 못했습니다: ' + e.message); } };
+    $w('wlZip').onclick = async () => { const [f] = await pickFiles('.zip,application/zip', false); if (!f) return; try { done(await importProjectZip(f)); } catch (e) { busy(null); alert('열지 못했습니다: ' + e.message); } };
+    $w('wlCsv').onchange = () => { el.querySelector('input[name=wlHow][value=csv]').checked = true; };
+    $w('wlGo').onclick = async () => {
+      const title = $w('wlTitle').value.trim() || '새 프로젝트', how = el.querySelector('input[name=wlHow]:checked').value;
+      const pf = $w('wlPrevis').files[0], cf = $w('wlCsv').files[0];
+      if (pf && pf.size > LIMIT.file) return say(`프리비즈 영상이 ${MB_(pf.size)}입니다. 웹 버전은 파일 하나 ${MB_(LIMIT.file)}까지입니다 — 해상도를 낮추거나 나눠서 넣어 주세요.`);
+      if (how === 'detect' && !pf) return say('자동으로 찾으려면 3D 프리비즈 영상을 골라 주세요. (없으면 CSV나 일정한 길이로 나누기를 고르세요)');
+      if (how === 'csv' && !cf) return say('장면구성표 CSV 파일을 골라 주세요.');
+      try {
+        busy('프로젝트를 만드는 중…');
+        PID = await newProjectId(); let previsRel = '', total = 0;
+        if (pf) { previsRel = '프리비즈/' + sanitize(pf.name); await VFS.put(previsRel, pf); try { const v = await loadVideo(pf); total = v.duration; freeVideo(v); } catch { total = 0; } }
+        let cuts;
+        if (how === 'csv') cuts = cutsFromCsv(await cf.text());
+        else if (how === 'detect') {
+          busy('3D 릴에서 장면이 바뀌는 곳을 찾는 중… (영상 처리 도구를 처음 불러올 때 30MB를 받습니다)');
+          const times = await detect(pf, 0.12); cuts = cutsFromBounds(times, total || durOfLogs([]) || 10, 10);
+        } else { const step = Math.max(0.5, +$w('wlEven').value || 3), T = total || step * 10, b = []; for (let t = step; t < T - 0.25; t += step) b.push(t); cuts = cutsFromBounds(b, T, 10); }
+        if (!cuts.length) cuts = [blankCut('S01_C0010', 'S01', 0, total || 3)];
+        const data = projectFrom(title, cuts, previsRel);
+        for (const d of ['미디어', '프리비즈', '레퍼런스/캐릭터', '레퍼런스/배경', '레퍼런스/소품', '생성단위', '생성영상']) await dirsAdd(d);
+        await kvSet('proj:' + PID, data); await projTouch(PID, title);
+        busy(null); done(await openProject(PID));
+      } catch (e) { busy(null); say('만들지 못했습니다: ' + e.message); }
+    };
+  });
+}
+async function detect(blob, th) {
+  const r = await runFF(['-i', '/in/v', '-vf', `scale=256:-2,select='gt(scene,${th || 0.1})',showinfo`, '-an', '-f', 'null', '-'], { v: blob }, [], { allowFail: true });
+  const out = []; for (const l of r.logs) { const m = /pts_time:([0-9.]+)/.exec(l); if (m && l.includes('showinfo')) out.push(+m[1]); }
+  return out;
+}
+
+/* 프로젝트 ZIP 받기 · 열기 */
+const SKIP_DIR = /^\.(cache|backup)(\/|$)/;
+async function projectZip(prefix) {
+  const keys = (await VFS.keys(prefix)).filter(k => !SKIP_DIR.test(k));
+  const entries = []; for (const k of keys) { const b = await VFS.blob(k); if (b) entries.push({ name: k, blob: b }); }
+  if (!prefix) entries.unshift({ name: '프로젝트.json', blob: new Blob([JSON.stringify({ ...DATA, webExport: { at: new Date().toISOString(), version: WEB_VERSION } }, null, 1)], { type: 'application/json' }) });
+  return entries;
+}
+async function importProjectZip(file) {
+  busy('ZIP을 읽는 중…');
+  const z = await readZip(file), pj = Object.keys(z.idx).find(n => n.split('/').pop() === '프로젝트.json');
+  if (!pj) throw new Error('프로젝트.json이 없는 ZIP입니다 (제작보드에서 받은 프로젝트 ZIP을 골라 주세요)');
+  const base = pj.slice(0, -'프로젝트.json'.length), data = JSON.parse(await (await zipEntry(z, pj)).text()); delete data.webExport;
+  PID = await newProjectId(); const names = Object.keys(z.idx).filter(n => n.startsWith(base) && n !== pj && !n.endsWith('/'));
+  let k = 0; for (const n of names) { k++; busy(`파일 넣는 중… ${k}/${names.length}`); await VFS.put(n.slice(base.length), await zipEntry(z, n)); }
+  await kvSet('proj:' + PID, data); await projTouch(PID, data.title || '가져온 프로젝트'); busy(null);
+  return openProject(PID);
+}
+async function loadSample() {
+  busy('샘플 프로젝트를 받는 중…');
+  const man = await (await fetch('/sample/manifest.json', { cache: 'no-cache' })).json();
+  PID = await newProjectId(); let k = 0;
+  for (const rel of man.files) { k++; busy(`샘플 파일 받는 중… ${k}/${man.files.length}`); const r = await fetch('/sample/files/' + rel.split('/').map(encodeURIComponent).join('/')); if (!r.ok) throw new Error(rel + ' 파일을 받지 못했습니다'); await VFS.put(rel, await r.blob()); }
+  const data = await (await fetch('/sample/project.json', { cache: 'no-cache' })).json();
+  for (const d of ['미디어', '생성단위', '생성영상']) await dirsAdd(d);
+  await kvSet('proj:' + PID, data); await projTouch(PID, data.title); busy(null);
+  return openProject(PID);
+}
+
+/* ================= 미디어 브라우저: 연결한 PC 폴더 (File System Access API) ================= */
+const PCH = new Map(); // id → 디렉터리 핸들
+async function pcRestore() { const L = (await kvGet('pcdirs')) || []; for (const x of L) PCH.set(x.id, x.h); }
+async function pcHandle(p) { // /pc/<id>/a/b
+  const parts = p.split('/').slice(2).filter(Boolean); if (!parts.length) return null;
+  let h = PCH.get(parts[0]); if (!h) return null;
+  if (h.queryPermission && (await h.queryPermission({ mode: 'read' })) !== 'granted') { try { if ((await h.requestPermission({ mode: 'read' })) !== 'granted') return null; } catch { return null; } }
+  for (let i = 1; i < parts.length; i++) { const n = parts[i]; try { h = await h.getDirectoryHandle(n); } catch { try { h = await h.getFileHandle(n); } catch { return null; } } }
+  return h;
+}
+const pcUrls = []; const pcUrl = f => { const u = URL.createObjectURL(f); pcUrls.push(u); if (pcUrls.length > 400) URL.revokeObjectURL(pcUrls.shift()); return u; };
+async function pcConnect() {
+  if (!window.showDirectoryPicker) { alert('이 브라우저는 PC 폴더 연결을 지원하지 않습니다.\n크롬이나 엣지를 쓰거나, ＋ 버튼으로 파일을 골라 가져오세요.'); return null; }
+  let h; try { h = await window.showDirectoryPicker({ mode: 'read' }); } catch { return null; }
+  const id = 'f' + Date.now().toString(36); PCH.set(id, h);
+  const L = (await kvGet('pcdirs')) || []; L.push({ id, name: h.name, h }); await kvSet('pcdirs', L.slice(-12));
+  return { id, name: h.name };
+}
+
+/* ================= window.board ================= */
+const B = {};
+B.load = async () => {
+  await swReady;
+  await pcRestore().catch(() => {});
+  const last = localStorage.getItem('jb-web-pid'), L = await projList();
+  if (SAMPLE) { // 소개 페이지의 ‘샘플로 둘러보기’ — 이미 받은 샘플이 있으면 그것을 엶
+    const s = L.find(x => x.sample || /^샘플 — /.test(x.title || ''));
+    try { return s ? await openProject(s.id) : await loadSample(); } catch (e) { busy(null); return welcome('샘플을 열지 못했습니다: ' + e.message); }
+  }
+  if (last && L.some(x => x.id === last) && !START) { try { return await openProject(last); } catch {} }
+  return welcome();
+};
+B.save = save;
+B.backup = backup;
+B.changeDir = async () => { await saveChain.catch(() => {}); return welcome(); };
+B.renameProject = async name => { name = String(name || '').trim(); if (!name) throw new Error('이름이 비어 있습니다'); DATA.title = name; await save(DATA); return projectInfo(DATA); };
+B.open = async rel => { // 폴더 열기 → ZIP으로 받기 · 파일 → 새 탭
+  rel = rel || '';
+  if (rel && await VFS.exists(rel)) { window.open(vfsUrl(rel), '_blank'); return ''; }
+  const name = (rel ? sanitize(rel.split('/').pop()) : sanitize(DATA.title || '프로젝트')) + '.zip';
+  busy('ZIP 파일로 묶는 중…');
+  try {
+    let entries = await projectZip(rel);
+    // 프리미어 XML: 영상도 같은 폴더 구조로 함께 넣음 (XML은 편집_프리미어/, 영상은 원래 경로)
+    if (rel === '편집_프리미어' && lastPremiere) { for (const r of lastPremiere) { const b = await VFS.blob(r); if (b && !entries.some(e => e.name === r)) entries.push({ name: r, blob: b }); } }
+    else if (rel) entries = entries.map(e => ({ ...e, name: e.name.slice(rel.length + 1) }));
+    if (!entries.length) { busy(null); alert('아직 이 폴더에 파일이 없습니다.'); return ''; }
+    download(await makeZip(entries), name);
+  } finally { busy(null); }
+  return '';
+};
+B.choosePrevis = async () => {
+  const fs = checkSize(await pickFiles(ACC_VIDEO, false)); if (!fs.length) return null;
+  const f = fs[0], rel = '프리비즈/' + sanitize(f.name); await VFS.put(rel, f); thumbCacheClear();
+  return { rel, url: fresh(vfsUrl(rel)), path: DIR + '/' + rel };
+};
+B.detectCuts = async (rel, th) => { const b = await VFS.blob(rel); if (!b) throw new Error('3D 릴 파일이 없습니다'); return detect(b, th); };
+B.addRef = async group => {
+  const fs = checkSize(await pickFiles(ACC_IMAGE, true)); if (!fs.length) return [];
+  if (!(await checkProjectRoom(fs.reduce((a, f) => a + f.size, 0)))) return [];
+  const out = []; for (const f of fs) { const rel = await uniqueRel(`레퍼런스/${group}/${sanitize(f.name)}`); await VFS.put(rel, f); out.push({ file: rel, name: stemOf(f.name) }); }
+  return out;
+};
+async function importTakeFiles(unitFolder, files) {
+  files = checkSize(files.filter(f => VIDEO_RE.test(f.name))); if (!files.length) return [];
+  if (!(await checkProjectRoom(files.reduce((a, f) => a + f.size, 0)))) return [];
+  const out = []; for (const f of files) { const rel = await uniqueRel('생성영상/' + unitFolder + '/' + sanitize(f.name)); await VFS.put(rel, f); out.push({ file: rel, name: baseOf(rel), at: Date.now() }); }
+  return out;
+}
+B.importTakes = async folder => importTakeFiles(folder, await pickFiles(ACC_VIDEO, true));
+B.importTakePaths = async (folder, paths) => { const fs = []; for (const p of paths || []) { const x = await fileAt(p); if (!x) continue; if (x.rel && x.rel.startsWith('생성영상/' + folder + '/')) continue; fs.push(new File([x.blob], x.name)); } return importTakeFiles(folder, fs); };
+B.setPrevisPath = async p => {
+  const x = await fileAt(p); if (!x || !VIDEO_RE.test(x.name)) throw new Error('영상 파일을 찾을 수 없습니다');
+  if (x.rel) return { rel: x.rel, url: fresh(vfsUrl(x.rel)), path: p };
+  if (x.blob.size > LIMIT.file) throw new Error(`웹 버전은 파일 하나 ${MB_(LIMIT.file)}까지입니다 (${MB_(x.blob.size)})`);
+  const rel = await uniqueRel('프리비즈/' + sanitize(x.name)); await VFS.put(rel, x.blob); thumbCacheClear();
+  return { rel, url: fresh(vfsUrl(rel)), path: DIR + '/' + rel };
+};
+B.pathOf = pathOf;
+
+/* 컷 썸네일 */
+let thumbVid = null;
+const thumbCacheClear = async () => { for (const k of await VFS.keys('.cache/thumbs')) await VFS.del(k); };
+B.makeThumbs = async (list, previsRel) => {
+  const b = await VFS.blob(previsRel); if (!b) return {};
+  const out = {}; let v = null;
+  try {
+    for (const { key, t } of list) {
+      const rel = `.cache/thumbs/${key}.jpg`;
+      if (!(await VFS.exists(rel))) { if (!v) v = await loadVideo(b); await seekTo(v, t + 0.02); const j = await grab(v, 180); if (!j) continue; await VFS.put(rel, j); }
+      out[key] = vfsUrl(rel); emit('thumbs:progress', { key, url: out[key] });
+    }
+  } catch (e) { console.warn('썸네일', e); } finally { if (v) freeVideo(v); }
+  return out;
+};
+
+/* 생성 영상 필름스트립 */
+B.takeStrip = async rel => {
+  const r = await VFS.get(rel); if (!r) return null;
+  const key = (rel + '|' + r.size + '|' + r.mtime).split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+  const dir = '.cache/takes/' + key, metaRel = dir + '/meta.json';
+  const mb = await VFS.blob(metaRel); if (mb) { const m = JSON.parse(await mb.text()); return { ...m, frames: m.frames.map(f => vfsUrl(dir + '/' + f)) }; }
+  let v; try { v = await loadVideo(r.blob); } catch { return { duration: null, step: 1, frames: [] }; }
+  const duration = v.duration, frames = [];
+  try { for (let i = 0; i < Math.min(600, Math.ceil(duration)); i++) { await seekTo(v, i + 0.5); const j = await grab(v, 96, 0.6); if (!j) continue; const f = `f_${String(i + 1).padStart(3, '0')}.jpg`; await VFS.put(dir + '/' + f, j); frames.push(f); } }
+  finally { freeVideo(v); }
+  await VFS.put(metaRel, new Blob([JSON.stringify({ duration, step: 1, frames })]));
+  return { duration, step: 1, frames: frames.map(f => vfsUrl(dir + '/' + f)) };
+};
+
+/* 오디오 파형 */
+const waveMem = new Map();
+B.audioWave = async file => {
+  const x = file.startsWith('/') ? await fileAt(file) : (await VFS.blob(file)) ? { blob: await VFS.blob(file), rel: file } : null;
+  if (!x) return { none: true, missing: true };
+  const key = file + '|' + x.blob.size; if (waveMem.has(key)) return waveMem.get(key);
+  let r;
+  try {
+    if (x.blob.size > 300 * 1048576) throw new Error('big');
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext, ac = new AC(1, 2, 44100);
+    const buf = await ac.decodeAudioData(await x.blob.arrayBuffer()); const ch = buf.getChannelData(0), W = 2400, H = 96, step = Math.max(1, Math.floor(ch.length / W));
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#E6F2FF';
+    for (let i = 0; i < W; i++) { let m = 0; for (let j = i * step, e = Math.min(ch.length, j + step); j < e; j += 4) { const a = Math.abs(ch[j]); if (a > m) m = a; } const h = Math.max(1, Math.sqrt(m) * H); g.fillRect(i, (H - h) / 2, 1, h); }
+    const png = await new Promise(res => c.toBlob(res, 'image/png')); r = { url: URL.createObjectURL(png), dur: buf.duration };
+  } catch { let dur = null; try { const v = await loadVideo(x.blob); dur = v.duration; freeVideo(v); } catch {} r = { none: true, dur }; }
+  waveMem.set(key, r); return r;
+};
+
+/* CSV */
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+B.csv = async rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+
+/* ---------- 생성 패키지 ---------- */
+const EX_ITEMS = ['prompt', 'settings', 'refs', 'previs', 'plan', 'cuts', 'info'];
+const SLOT_OWN = { prompt: '프롬프트.txt', settings: '설정값.txt', refs: '참조 이미지', previs: '참조 영상' };
+const txt = s => new Blob([String(s).replace(/\r?\n/g, '\r\n')], { type: 'text/plain' });
+async function renderPrevis(src, pieces) { // → Blob(mp4) | null
+  const args = [], filters = []; let n = 0; const has = !!src;
+  for (const pc of pieces) {
+    if (pc.dur <= 0.001) continue;
+    if (pc.type === 'black' || !has) { args.push('-f', 'lavfi', '-t', pc.dur.toFixed(4), '-i', 'color=c=black:s=1280x720:r=24'); filters.push(`[${n}:v]fps=24,scale=1280:720,setsar=1,format=yuv420p,trim=duration=${pc.dur.toFixed(4)},setpts=PTS-STARTPTS[v${n}]`); }
+    else {
+      const inDur = Math.max(1 / 24, pc.b - pc.a); args.push('-ss', pc.a.toFixed(4), '-t', (inDur + 0.05).toFixed(4), '-i', '/in/src');
+      let f = `[${n}:v]trim=duration=${inDur.toFixed(4)},setpts=PTS-STARTPTS`; if (Math.abs(pc.speed - 1) > 1e-3) f += `,setpts=PTS/${pc.speed.toFixed(6)}`;
+      f += ',fps=24,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p';
+      if (pc.hold > 0.001) f += `,tpad=stop_mode=clone:stop_duration=${pc.hold.toFixed(4)}`;
+      f += `,trim=duration=${pc.dur.toFixed(4)},setpts=PTS-STARTPTS[v${n}]`; filters.push(f);
+    }
+    n++;
+  }
+  if (!n) return null;
+  const fc = filters.join(';') + ';' + Array.from({ length: n }, (_, i) => `[v${i}]`).join('') + `concat=n=${n}:v=1:a=0[out]`;
+  const r = await runFF(['-loglevel', 'error', '-y', ...args, '-filter_complex', fc, '-map', '[out]', '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', 'out.mp4'], has ? { src } : {}, ['out.mp4']);
+  return r.out['out.mp4'] ? new Blob([r.out['out.mp4']], { type: 'video/mp4' }) : null;
+}
+B.exportUnits = async payload => {
+  const items = new Set(payload.items || EX_ITEMS), all = EX_ITEMS.every(x => items.has(x)), results = [], total = payload.units.length;
+  const src = payload.previs ? await VFS.blob(payload.previs) : null;
+  const P2 = (dir, rel) => dir + '/' + rel.split('/').map(sanitize).join('/');
+  await dirsAdd('생성단위');
+  for (let k = 0; k < total; k++) {
+    const u = payload.units[k], dir = '생성단위/' + sanitize(u.folder);
+    const step = msg => { checkCancel(); emit('export:progress', { k, total, folder: u.folder, msg }); };
+    if (jobCancel) { results.push({ folder: u.folder, ok: false, cancelled: true, untouched: true }); continue; }
+    try {
+      // 같은 단위의 예전 폴더(이름이 바뀐 것) 정리
+      const tops = new Set((await VFS.keys('생성단위')).map(x => x.split('/')[0]));
+      for (const f of tops) if (f !== sanitize(u.folder) && f.startsWith(u.prefix + '_')) { if (all) await VFS.rm('생성단위/' + f); else for (const kk of await VFS.keys('생성단위/' + f)) await VFS.move('생성단위/' + f + '/' + kk, dir + '/' + kk); }
+      step('예전 파일 정리 중');
+      const slots = u.slots.filter(sl => !sl.cut || items.has('cuts'));
+      if (all) await VFS.rm(dir);
+      else {
+        if (items.has('plan')) await VFS.rm(dir + '/배치도');
+        if (items.has('info')) await VFS.rm(dir + '/참고');
+        for (const sl of slots) for (const [it, nm] of Object.entries(SLOT_OWN)) if (items.has(it)) { const p = P2(dir, sl.dir + '/' + nm); await VFS.rm(p); await VFS.del(p); }
+      }
+      await dirsAdd(dir);
+      step('문서 쓰는 중');
+      const missing = [];
+      for (const sl of slots) {
+        const sd = P2(dir, sl.dir);
+        if (items.has('prompt')) await VFS.put(sd + '/프롬프트.txt', txt(sl.prompt));
+        if (items.has('settings')) await VFS.put(sd + '/설정값.txt', txt(sl.settings));
+        if (items.has('refs')) for (const r of sl.refs) { const b = await VFS.blob(r.src); if (b) await VFS.put(sd + '/참조 이미지/' + sanitize(r.name) + extOf(r.src), b); else if (!missing.includes(r.src)) missing.push(r.src); }
+        await dirsAdd(sd);
+      }
+      let previsOk = false, previsErr = null;
+      if (items.has('previs') && payload.renderPrevis) {
+        const made = {};
+        try {
+          let n = 0; const need = slots.filter(sl => sl.video && u.videos[sl.video]);
+          for (const sl of need) {
+            n++; step(`프리비즈 영상 만드는 중 ${n}/${need.length} (브라우저 안에서 처리 — 시간이 걸립니다)`);
+            const out = P2(dir, sl.dir) + '/참조 영상/@Video1_프리비즈.mp4';
+            if (!made[sl.video]) made[sl.video] = await renderPrevis(src, u.videos[sl.video]);
+            if (made[sl.video]) await VFS.put(out, made[sl.video]);
+          }
+          previsOk = !!made.unit;
+          if (made.unit && items.has('info')) {
+            const r = await runFF(['-loglevel', 'error', '-y', '-i', '/in/v', '-frames:v', '1', 'first.png'], { v: made.unit }, ['first.png'], { allowFail: true });
+            if (r.out['first.png']) await VFS.put(dir + '/참고/첫프레임.png', new Blob([r.out['first.png']], { type: 'image/png' }));
+            const r2 = await runFF(['-loglevel', 'error', '-y', '-sseof', '-0.1', '-i', '/in/v', '-update', '1', '-frames:v', '1', 'last.png'], { v: made.unit }, ['last.png'], { allowFail: true });
+            if (r2.out['last.png']) await VFS.put(dir + '/참고/마지막프레임.png', new Blob([r2.out['last.png']], { type: 'image/png' }));
+          }
+        } catch (e) { if (e.cancelled) throw e; previsErr = e.message; }
+      }
+      if (items.has('info')) {
+        await VFS.put(dir + '/참고/단위 요약.txt', txt(u.info.summary));
+        await VFS.put(dir + '/참고/컷정보.csv', new Blob([u.info.cutsCsv]));
+        await VFS.put(dir + '/참고/컷정보.md', new Blob([u.info.cutsMd]));
+        await VFS.put(dir + '/참고/단위정보.json', new Blob([JSON.stringify(u.info.json, null, 1)]));
+      }
+      results.push({ folder: u.folder, rel: dir, ok: true, missing, previsOk, previsErr });
+    } catch (e) {
+      if (e.cancelled) { results.push({ folder: u.folder, ok: false, cancelled: true }); continue; }
+      results.push({ folder: u.folder, ok: false, error: e.message });
+    }
+  }
+  if (jobCancel) return results;
+  await VFS.put('생성단위/_생성단위_목록.csv', new Blob([payload.summaryCsv]));
+  await VFS.put('장면구성표_전체.csv', new Blob([payload.sheetCsv]));
+  return results;
+};
+
+/* ---------- 프리미어 XML ---------- */
+let lastPremiere = null;
+const xe = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rateXml = fps => { const nt = Math.abs(fps - Math.round(fps)) > 0.01; return `<rate><timebase>${Math.round(fps)}</timebase><ntsc>${nt ? 'TRUE' : 'FALSE'}</ntsc></rate>`; };
+function speedFilter(pct) {
+  return `<filter><effect><name>Time Remap</name><effectid>timeremap</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype>` +
+    `<parameter authoringApp="PremierePro"><parameterid>variablespeed</parameterid><name>variablespeed</name><valuemin>0</valuemin><valuemax>1</valuemax><value>0</value></parameter>` +
+    `<parameter authoringApp="PremierePro"><parameterid>speed</parameterid><name>speed</name><valuemin>-100000</valuemin><valuemax>100000</valuemax><value>${pct.toFixed(4)}</value></parameter>` +
+    `<parameter authoringApp="PremierePro"><parameterid>reverse</parameterid><name>reverse</name><value>FALSE</value></parameter>` +
+    `<parameter authoringApp="PremierePro"><parameterid>frameblending</parameterid><name>frameblending</name><value>FALSE</value></parameter></effect></filter>`;
+}
+B.exportPremiere = async job => {
+  const FPS = 24, files = {}; let fileN = 0;
+  for (const c of [...job.v1, ...job.v2]) {
+    if (c.rel in files) continue; const b = await VFS.blob(c.rel);
+    if (!b) { files[c.rel] = null; continue; }
+    files[c.rel] = { id: 'file-' + (++fileN), rel: c.rel, name: baseOf(c.rel), m: await probe(b), written: false };
+  }
+  let clipN = 0;
+  // 영상 경로: ZIP을 푼 폴더 기준 상대 경로 → 프리미어에서 ‘미디어 연결’로 첫 파일만 찾아 주면 나머지는 자동으로 연결됨
+  const pathUrl = rel => '../' + rel.split('/').map(encodeURIComponent).join('/');
+  const fileXml = f => { if (f.written) return `<file id="${f.id}"/>`; f.written = true; const fr = Math.max(1, Math.round(f.m.duration * FPS));
+    return `<file id="${f.id}"><name>${xe(f.name)}</name><pathurl>${xe(pathUrl(f.rel))}</pathurl>${rateXml(FPS)}<duration>${fr}</duration>` +
+      `<media><video><samplecharacteristics>${rateXml(FPS)}<width>${f.m.width}</width><height>${f.m.height}</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance></samplecharacteristics></video>` +
+      (f.m.audio ? `<audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>2</channelcount></audio>` : '') + `</media></file>`; };
+  const clipXml = (c, kind) => { const f = files[c.rel]; if (!f) return ''; const fr = Math.max(1, Math.round(f.m.duration * FPS)), id = 'clipitem-' + (++clipN), speed = c.speed && Math.abs(c.speed - 100) > 1e-3 ? speedFilter(c.speed) : '';
+    if (kind === 'audio') return `<clipitem id="${id}"><name>${xe(c.name)}</name><enabled>TRUE</enabled><duration>${fr}</duration>${rateXml(FPS)}<start>${c.start}</start><end>${c.end}</end><in>${c.inF}</in><out>${c.outF}</out>${fileXml(f)}<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem>`;
+    return `<clipitem id="${id}"><name>${xe(c.name)}</name><enabled>TRUE</enabled><duration>${fr}</duration>${rateXml(FPS)}<start>${c.start}</start><end>${c.end}</end><in>${c.inF}</in><out>${c.outF}</out>${fileXml(f)}${speed}` + (c.label ? `<labels><label2>${xe(c.label)}</label2></labels>` : '') + `</clipitem>`; };
+  const missing = Object.entries(files).filter(([, f]) => !f).map(([r]) => r);
+  const v1 = job.v1.map(c => clipXml(c, 'video')).join(''), v2 = job.v2.map(c => clipXml(c, 'video')).join('');
+  const a1 = job.v2.filter(c => files[c.rel] && files[c.rel].m.audio && !(c.speed && Math.abs(c.speed - 100) > 1e-3)).map(c => clipXml(c, 'audio')).join('');
+  const fmt = `<format><samplecharacteristics>${rateXml(FPS)}<width>1920</width><height>1080</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance><colordepth>24</colordepth></samplecharacteristics></format>`;
+  const markers = (job.markers || []).map(m => `<marker><name>${xe(m.name)}</name><comment>${xe(m.comment || '')}</comment><in>${m.f}</in><out>-1</out></marker>`).join('');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="sequence-1"><name>${xe(job.seqName)}</name><duration>${job.durationF}</duration>${rateXml(FPS)}` +
+    `<timecode>${rateXml(FPS)}<string>00:00:00:00</string><frame>0</frame><displayformat>NDF</displayformat></timecode>` +
+    `<media><video>${fmt}<track>${v1}<enabled>TRUE</enabled><locked>FALSE</locked></track><track>${v2}<enabled>TRUE</enabled><locked>FALSE</locked></track></video>` +
+    `<audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format><track>${a1}<enabled>TRUE</enabled><locked>FALSE</locked></track></audio></media>${markers}</sequence></xmeml>\n`;
+  const rel = '편집_프리미어/' + sanitize(job.fileBase) + '.xml';
+  await VFS.put(rel, new Blob([xml], { type: 'application/xml' }));
+  lastPremiere = Object.values(files).filter(Boolean).map(f => f.rel);
+  return { path: DIR + '/' + rel, rel, missing, clips: clipN };
+};
+
+/* ---------- 팀 공유 (.zip = share.json + files/…) ---------- */
+B.sharePick = async name => name || ('공유_' + stamp() + '.zip');
+B.shareDropPlan = async st => { if (!/^[\d-]+$/.test(String(st))) return false; await VFS.rm('공유/배치도 영상/' + st); return true; };
+B.shareExport = async ({ name, data, files, filePath }) => {
+  const fname = baseOf(filePath || name || ('공유_' + stamp() + '.zip'));
+  const list = [], missing = [];
+  for (const rel of [...new Set(files || [])]) { const b = await VFS.blob(rel); if (b) list.push({ name: 'files/' + rel, blob: b }); else missing.push(rel); }
+  const entries = [{ name: 'share.json', blob: new Blob([JSON.stringify({ ...data, fileList: list.map(x => x.name.slice(6)) })]) }, ...list];
+  let zip; try { zip = await makeZip(entries, (k, n) => emit('share:progress', { k, n })); } catch (e) { if (e.cancelled) return { cancelled: true }; throw e; }
+  download(zip, fname.endsWith('.zip') ? fname : fname + '.zip');
+  return { path: fname, size: zip.size, files: list.length, missing };
+};
+let shareSrc = null;
+B.shareOpen = async () => {
+  const [f] = await pickFiles('.zip,.json,application/zip,application/json', false); if (!f) return null;
+  let data, z = null;
+  if (/\.json$/i.test(f.name)) data = JSON.parse(await f.text());
+  else { z = await readZip(f); if (!z.idx['share.json']) throw new Error('share.json이 없는 파일입니다'); data = JSON.parse(await (await zipEntry(z, 'share.json')).text()); }
+  if (data.kind !== 'jejak-board-share') throw new Error('제작보드 공유 파일이 아닙니다');
+  const legacy = data.files || []; delete data.files;
+  const rels = z ? Object.keys(z.idx).filter(n => n.startsWith('files/')).map(n => n.slice(6)) : legacy.map(x => x.rel);
+  data.fileStatus = {}; for (const rel of rels) { const r = await VFS.get(rel); data.fileStatus[rel] = r ? ((z && r.size === z.idx['files/' + rel].size) || !z ? 'same' : 'differ') : 'new'; }
+  data.source = f.name; shareSrc = { z, legacy };
+  return data;
+};
+B.shareApply = async rels => {
+  const bk = `.backup/프로젝트_가져오기전_${stamp()}.json`; await VFS.put(bk, new Blob([JSON.stringify(DATA)]));
+  const s = shareSrc || {}; let wrote = 0; const remap = {};
+  for (const rel of rels || []) {
+    let out = rel; const ent = s.z ? s.z.idx['files/' + rel] : null, leg = !s.z ? (s.legacy || []).find(x => x.rel === rel) : null;
+    if (!ent && !leg) continue;
+    const cur = await VFS.get(rel);
+    if (cur) { if (ent ? cur.size === ent.size : true) continue; const ex = extOf(rel), base = rel.slice(0, rel.length - ex.length); let k = 2; while (await VFS.exists(`${base}_받음${k}${ex}`)) k++; out = `${base}_받음${k}${ex}`; remap[rel] = out; }
+    const blob = ent ? await zipEntry(s.z, 'files/' + rel) : new Blob([Uint8Array.from(atob(leg.b64), c => c.charCodeAt(0))]);
+    await VFS.put(out, blob); wrote++; emit('share:progress', { k: wrote, n: rels.length, apply: true });
+  }
+  shareSrc = null;
+  return { wrote, remap, backup: bk };
+};
+
+/* ---------- 작업 · 배치도 영상 ---------- */
+B.jobStart = async () => { jobCancel = false; jobActive = true; return true; };
+B.jobEnd = async () => { jobCancel = false; jobActive = false; return true; };
+B.jobCancel = async () => { if (!jobActive) return false; jobCancel = true; ffKill(); return true; };
+const planJobs = new Map(); let planN = 0;
+B.planOpen = async (rel, fps) => { const id = ++planN; planJobs.set(id, { rel, fps: fps || 24, frames: [] }); return id; };
+B.planFrame = async (id, buf) => { if (jobCancel) throw new Cancelled(); const j = planJobs.get(id); if (!j) throw new Error('배치도 영상 작업이 없습니다'); j.frames.push(new Uint8Array(buf instanceof ArrayBuffer ? buf : buf.buffer || buf)); return true; };
+B.planAbort = async id => { planJobs.delete(id); return true; };
+B.planClose = async id => {
+  const j = planJobs.get(id); if (!j) return false; planJobs.delete(id); if (!j.frames.length) return true;
+  const write = {}; j.frames.forEach((f, i) => { write[`pf_${String(i).padStart(5, '0')}.jpg`] = f; });
+  const r = await runFF(['-loglevel', 'error', '-y', '-framerate', String(j.fps), '-i', 'pf_%05d.jpg', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-crf', '22', '-movflags', '+faststart', 'plan.mp4'], {}, ['plan.mp4'], { write });
+  await VFS.put(j.rel, new Blob([r.out['plan.mp4']], { type: 'video/mp4' })); return true;
+};
+B.planTrim = async (srcRel, outRel, a, b) => {
+  const src = await VFS.blob(srcRel); if (!src) throw new Error('배치도 영상이 없습니다');
+  const r = await runFF(['-loglevel', 'error', '-y', '-ss', String(Math.max(0, a)), '-i', '/in/src', '-t', String(Math.max(0.05, b - a)), '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-crf', '22', '-movflags', '+faststart', 'trim.mp4'], { src }, ['trim.mp4']);
+  await VFS.put(outRel, new Blob([r.out['trim.mp4']], { type: 'video/mp4' })); return true;
+};
+
+/* ---------- 기타 ---------- */
+B.openLog = async () => { const L = (await kvGet('log')) || []; if (!L.length) return 'none'; download(new Blob([L.join('\n')], { type: 'text/plain' }), 'app_errors.log'); return 'ok'; };
+B.log = msg => { kvGet('log').then(L => kvSet('log', [...(L || []), new Date().toISOString() + ' ' + String(msg).slice(0, 2000)].slice(-300))).catch(() => {}); };
+B.appUpdate = async () => { throw new Error('웹 버전은 접속할 때마다 자동으로 최신 버전이 됩니다'); };
+B.relaunch = () => location.reload();
+B.on = (ch, fn) => { (LIS[ch] = LIS[ch] || []).push(fn); return () => { LIS[ch] = (LIS[ch] || []).filter(f => f !== fn); }; };
+
+/* ---------- 미디어 브라우저 ---------- */
+B.mbRoots = async () => {
+  await swReady; const quick = [{ name: '＋ PC 폴더 연결하기', path: '/pc/+' }];
+  for (const [id, h] of PCH) quick.push({ name: h.name, path: '/pc/' + id });
+  return { home: { name: '연결한 PC 폴더', path: '/pc' }, quick, drives: [], project: DIR, sep: '/' };
+};
+B.mbList = async dir => {
+  if (dir === '/pc/+') {
+    const hint = { dirs: [...PCH].map(([id, h]) => ({ name: h.name, path: '/pc/' + id })), files: [], error: PCH.size ? '' : '왼쪽 ‘＋ PC 폴더 연결하기’를 누르고 영상·이미지가 있는 폴더를 고르세요. 연결한 폴더의 파일을 타임라인으로 끌어다 놓을 수 있습니다. (크롬·엣지 · 파일은 서버로 올라가지 않습니다)' };
+    if (!(navigator.userActivation && navigator.userActivation.isActive)) return hint; // 화면을 열 때는 창을 띄우지 않음
+    const r = await pcConnect();
+    if (!r) return { dirs: [], files: [], error: '폴더를 연결하지 않았습니다. 왼쪽 ‘＋ PC 폴더 연결하기’를 눌러 영상·이미지가 있는 폴더를 고르세요. (크롬·엣지에서 됩니다 · 파일은 서버로 올라가지 않습니다)' };
+    setTimeout(() => { const b = document.getElementById('mbRefresh'); if (b) b.click(); }, 50);
+    return { dirs: [{ name: r.name, path: '/pc/' + r.id }], files: [] };
+  }
+  if (dir === '/pc') return { dirs: [...PCH].map(([id, h]) => ({ name: h.name, path: '/pc/' + id })), files: [] };
+  if (dir.startsWith('/pc/')) {
+    const h = await pcHandle(dir); if (!h) return { dirs: [], files: [], error: '이 폴더를 열 권한이 없습니다 — 새로 고침(⟳) 후 다시 눌러 허용해 주세요' };
+    const dirs = [], files = [];
+    for await (const [n, c] of h.entries()) { if (n.startsWith('.')) continue; const p = dir + '/' + n;
+      if (c.kind === 'directory') dirs.push({ name: n, path: p }); else { const kind = MB_KIND(n); if (!kind) continue; const f = await c.getFile(); files.push({ name: n, path: p, kind, size: f.size, mtime: f.lastModified, url: kind === 'image' ? pcUrl(f) : '' }); } }
+    const cmp = (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true });
+    return { dirs: dirs.sort(cmp), files: files.sort(cmp) };
+  }
+  const rel = relOfPath(dir); if (rel == null) return { dirs: [], files: [], error: '폴더를 열 수 없습니다' };
+  const keys = await VFS.keys(rel), pre = rel ? rel + '/' : '', dset = new Set(), files = [];
+  for (const d of await dirsAll()) if (d.startsWith(pre) && d.length > pre.length && !d.slice(pre.length).includes('/')) dset.add(d.slice(pre.length));
+  for (const k of keys) { const rest = k.slice(pre.length); if (rest.includes('/')) { dset.add(rest.split('/')[0]); continue; } const kind = MB_KIND(rest); if (!kind) continue; const r = await VFS.get(k); files.push({ name: rest, path: DIR + '/' + k, kind, size: r ? r.size : 0, mtime: r ? r.mtime : 0, url: vfsUrl(k) }); }
+  const cmp = (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true });
+  return { dirs: [...dset].filter(n => !(rel === '' && n.startsWith('.'))).map(n => ({ name: n, path: DIR + '/' + pre + n })).sort(cmp), files: files.sort(cmp) };
+};
+B.mbHasSub = async dirs => { const out = {}; for (const d of dirs || []) { try { const r = await B.mbList(d); out[d] = !!(r.dirs && r.dirs.length); } catch { out[d] = false; } } return out; };
+const mbThumbMem = new Map();
+B.mbThumb = async p => {
+  if (mbThumbMem.has(p)) return mbThumbMem.get(p);
+  const x = await fileAt(p); if (!x) return null;
+  let r = { url: null, dur: null };
+  try { const v = await loadVideo(x.blob); r.dur = v.duration; await seekTo(v, Math.min(1, v.duration / 3)); const j = await grab(v, 180); freeVideo(v); if (j) r.url = URL.createObjectURL(j); } catch {}
+  mbThumbMem.set(p, r); return r;
+};
+B.mbImport = async (paths, destDir) => {
+  let dest = destDir && relOfPath(destDir); if (!dest || /^\.(cache|backup)/.test(dest)) dest = '미디어';
+  const got = []; for (const p of paths || []) { const x = await fileAt(p); if (x) got.push({ p, x }); }
+  const okSize = new Set(checkSize(got.map(g => ({ name: g.x.name, size: g.x.rel ? 0 : g.x.blob.size, p: g.p }))).map(f => f.p));
+  const list = got.filter(g => okSize.has(g.p) && MB_KIND(g.x.name));
+  if (!(await checkProjectRoom(list.filter(g => !g.x.rel).reduce((a, g) => a + g.x.blob.size, 0)))) return [];
+  const out = [];
+  for (const { p, x } of list) { if (x.rel) { out.push({ path: p, same: true }); continue; } const rel = await uniqueRel(dest + '/' + sanitize(x.name)); await VFS.put(rel, x.blob); out.push({ path: DIR + '/' + rel, rel }); }
+  await dirsAdd(dest);
+  return out;
+};
+B.mbPick = async () => (await pickFiles(ACC_MEDIA, true)).map(pathOf);
+B.mbMkdir = async (dir, name) => { const rel = relOfPath(dir); if (rel == null) throw new Error('프로젝트 안에만 폴더를 만들 수 있습니다'); const r = (rel ? rel + '/' : '') + sanitize(name); await dirsAdd(r); return DIR + '/' + r; };
+B.mbReveal = async p => { const rel = relOfPath(p); if (rel == null) { const x = await fileAt(p); if (x) download(x.blob, x.name); return true; } return B.open(rel); };
+
+B._zip = { makeZip, readZip, zipEntry }; // 점검용
+
+/* 웹 전용: 저장 공간 */
+B.webInfo = async () => { let est = null; try { est = await navigator.storage.estimate(); } catch {} return { used: await VFS.size(), limit: LIMIT, est, version: WEB_VERSION }; };
+
+/* ================= 서비스 워커 준비 ================= */
+const swReady = (async () => {
+  if (!('serviceWorker' in navigator)) throw new Error('이 브라우저는 서비스 워커를 지원하지 않습니다. 크롬·엣지 최신 버전을 써 주세요.');
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
+  await navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' });
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 3000); });
+  if (!navigator.serviceWorker.controller) { location.reload(); await new Promise(() => {}); }
+})();
+
+window.board = B;
+})();

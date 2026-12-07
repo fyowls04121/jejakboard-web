@@ -1,0 +1,6 @@
+이 폴더에 포함된 외부 라이브러리
+
+ffmpeg/  — @ffmpeg/ffmpeg 0.12.15 (ffmpeg.wasm), MIT License
+           https://github.com/ffmpegwasm/ffmpeg.wasm
+core/    — @ffmpeg/core 0.12.10 (FFmpeg를 WebAssembly로 빌드한 것, x264 포함), GPL-2.0-or-later
+           https://github.com/ffmpegwasm/ffmpeg.wasm  ·  https://ffmpeg.org/legal.html

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생성형 AI 영상 제작보드 — 웹</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><a class="homelink" href="/" title="소개 페이지로">제작보드</a><span class="projname" id="projTitle"></span><button class="btn sm" id="bProjects" type="button" title="다른 프로젝트 열기 · 새 프로젝트 만들기">프로젝트 목록</button></div>
+    <div class="tgroup" role="group" aria-label="편집">
+      <button class="ibtn" id="bUndo" type="button" title="되돌리기 (Ctrl+Z)" disabled>↶</button>
+      <button class="ibtn" id="bRedo" type="button" title="다시 실행 (Ctrl+Y 또는 Ctrl+Shift+Z)" disabled>↷</button>
+    </div>
+    <div class="savegrp">
+      <button class="ibtn" id="bSave" type="button" title="지금 저장 (Ctrl+S) — 이 브라우저에 저장하고 사본도 남김"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 2.5h9l2 2v9h-11z"/><path d="M5 2.5v3.5h5.5V2.5M5 13.5v-4h6v4"/></svg></button>
+      <span class="lastsave" id="lastSave">마지막 저장 —</span>
+    </div>
+    <span class="spacer"></span>
+    <button class="ibtn theme" id="bTheme" type="button" title="라이트 모드로 바꾸기"></button>
+    <div class="tgroup" role="group" aria-label="팀 공유">
+      <span class="glabel">팀 공유</span>
+      <button class="btn sm" id="bShareOut" type="button" title="내 작업을 팀원에게 보낼 공유 파일(.zip)로 저장">보내기</button>
+      <button class="btn sm" id="bShareIn" type="button" title="팀원이 보낸 공유 파일로 덮어쓰기">가져오기</button>
+    </div>
+    <div class="tgroup" role="group" aria-label="내보내기">
+      <span class="glabel">내보내기</span>
+      <button class="btn sm" id="bOpenDir" type="button" title="프로젝트 전체(파일 포함)를 ZIP으로 내려받기 — 다른 컴퓨터에서 ‘프로젝트 ZIP 열기’로 이어서 작업">프로젝트 ZIP 받기</button>
+      <button class="btn sm" id="bPremiere" type="button" title="프리미어 프로에서 열 수 있는 XML로 내보내기">프리미어 XML</button>
+      <button class="btn sm primary" id="bExportAll" type="button" title="생성 단위마다 프롬프트마다 폴더를 만들어 프롬프트·설정값·참조 이미지·참조 영상(프리비즈)을 묶습니다">생성 패키지 만들기</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="left" id="leftMon">
+      <div class="mon-h pvh"><span class="mon-t">프로그램: <b>프리비즈 (3D 릴)</b></span><span class="tag" id="pvTag">편집 길이 기준 재생</span></div>
+      <div class="screen mon-pv" id="pvScreen">
+        <div class="pip-rs" title="끌어서 크기 조절"></div>
+        <video id="pv" muted playsinline preload="auto"></video>
+        <div class="slate" id="pvSlate" hidden></div>
+        <div class="ovl"><div class="cutname"><span class="idx" id="pvIdx"></span><span id="pvName"></span></div><div class="tc" id="pvTc"></div></div>
+      </div>
+      <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="재생 위치"><div class="rail"></div><div class="unitmarks" id="unitMarks"></div><div class="fill" id="pvProg"></div><div id="cutMarks"></div><div class="knob" id="knob"></div></div>
+      <div class="transport">
+        <span class="tc-big mono" id="pvGlobal"></span>
+        <div class="tctrl" role="group" aria-label="재생">
+          <button class="ibtn" id="bPrev" type="button" title="이전 컷 (↑)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><rect x="2" y="3" width="2" height="10"/><path d="M14 3v10L8 8z"/><path d="M9 3v10L3.5 8z" transform="translate(0)"/></svg></button>
+          <button class="ibtn" id="bStepB" type="button" title="한 프레임 뒤로 (← · Shift+←는 5프레임)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M11 3v10L5 8z"/><rect x="3" y="3" width="2" height="10"/></svg></button>
+          <button class="ibtn play" id="bPlay" type="button" title="재생 / 일시정지 (Space)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg></button>
+          <button class="ibtn" id="bStepF" type="button" title="한 프레임 앞으로 (→ · Shift+→는 5프레임)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M5 3v10l6-5z"/><rect x="11" y="3" width="2" height="10"/></svg></button>
+          <button class="ibtn" id="bNext" type="button" title="다음 컷 (↓)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><rect x="12" y="3" width="2" height="10"/><path d="M2 3v10l6-5z"/><path d="M7 3v10l5.5-5z"/></svg></button>
+          <span class="tsep"></span>
+          <button class="ibtn" id="bLoop" type="button" aria-pressed="false" title="반복 재생 켜기/끄기"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M3 7a5 5 0 0 1 8.6-3.4L13 2v4.5H8.5l1.7-1.7A3 3 0 0 0 5 7z"/><path d="M13 9a5 5 0 0 1-8.6 3.4L3 14V9.5h4.5l-1.7 1.7A3 3 0 0 0 11 9z"/></svg></button>
+          <select id="loopMode" class="sel" aria-label="반복 범위" title="반복 범위"><option value="cut">현재 컷</option><option value="unit">현재 생성 단위</option><option value="scene">현재 씬</option></select>
+        </div>
+        <div class="monctl" role="group" aria-label="모니터 보기">
+          <button class="ibtn" type="button" data-mon="stack" title="세로로 보기 (위아래)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="1.5" width="10" height="5.5" rx="1"/><rect x="4.5" y="9" width="7" height="5.5" rx="1"/></svg></button>
+          <button class="ibtn" type="button" data-mon="pip" title="플로팅 (큰 화면 위에 작은 화면 · 작은 화면은 끌어서 옮기고 모서리로 크기 조절 · 두 번 누르면 서로 바꾸기)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="13" height="11" rx="1"/><rect x="8" y="8" width="5" height="4" rx=".5" fill="currentColor"/></svg></button>
+          <button class="ibtn" type="button" data-mon="side" title="양옆으로 보기"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="4" width="6.3" height="8" rx="1"/><rect x="8.7" y="4" width="6.3" height="8" rx="1"/></svg></button>
+          <span class="tsep"></span>
+          <button class="ibtn wide" type="button" id="bMonZoom">100%</button>
+          <button class="ibtn" type="button" id="bMonSwap" title="프리비즈와 생성 영상 위치 바꾸기"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h11l-3-3M14 11H3l3 3"/></svg></button>
+        </div>
+      </div>
+
+      <div class="mon-h second gvh"><span class="mon-t">생성 영상 <span class="note" id="gvNote"></span></span><span class="tag" id="genTag">생성 단위별 선택한 테이크</span><button class="btn sm on" id="bSync" type="button" aria-pressed="true" title="프리비즈와 같은 시간으로 함께 재생">함께 재생</button></div>
+      <div class="screen small mon-gv" id="gvScreen">
+        <div class="pip-rs" title="끌어서 크기 조절"></div>
+        <video id="gv" muted playsinline preload="auto" hidden></video>
+        <div class="empty" id="gvEmpty"><strong>이 구간의 생성 영상이 없습니다</strong><span>생성 단위에 영상을 가져오면 프리비즈와 함께 재생됩니다.</span></div>
+      </div>
+    </section>
+    <div class="split v" id="splitV" role="separator" aria-orientation="vertical" title="끌어서 왼쪽·오른쪽 크기 조절 (두 번 누르면 기본 크기)"></div>
+    <section class="right">
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab on" data-tab="cut" type="button">컷</button>
+        <button role="tab" class="tab" data-tab="unit" type="button">생성 단위</button>
+        <button role="tab" class="tab" data-tab="lib" type="button">레퍼런스</button>
+        <button role="tab" class="tab" data-tab="set" type="button">설정</button>
+      </div>
+      <div class="pane" id="pane-cut"></div>
+      <div class="pane" id="pane-unit" hidden></div>
+      <div class="pane" id="pane-lib" hidden></div>
+      <div class="pane" id="pane-set" hidden></div>
+    </section>
+  </main>
+  <div class="split h" id="splitH" role="separator" aria-orientation="horizontal" title="끌어서 타임라인 높이 조절 (두 번 누르면 기본 크기)"></div>
+  <div class="bottom" id="bottomRow">
+  <section class="mb" id="mb" aria-label="미디어 브라우저 · 프로젝트">
+    <div class="mb-tabs" role="tablist">
+      <button class="mbt on" type="button" role="tab" data-mbt="browser" title="연결한 PC 폴더를 둘러보고 영상을 타임라인으로 끌어다 놓습니다 (크롬·엣지)">미디어 브라우저</button>
+      <button class="mbt" type="button" role="tab" data-mbt="project" title="이 프로젝트에 저장된 파일 (브라우저 안 · 가져온 파일은 ‘미디어’ 폴더에 들어감)">프로젝트</button>
+    </div>
+    <div class="mb-bar">
+      <button class="ibtn" type="button" id="mbBack" title="뒤로">‹</button><button class="ibtn" type="button" id="mbFwd" title="앞으로">›</button><button class="ibtn" type="button" id="mbUp" title="상위 폴더">↑</button>
+      <span class="mb-path" id="mbPath" title=""></span>
+      <button class="ibtn" type="button" id="mbImport" title="">＋</button>
+      <button class="ibtn" type="button" id="mbNewDir" title="새 폴더" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4.5h4l1.5 1.5h7.5v7.5h-13z"/><path d="M8 8v4M6 10h4"/></svg></button>
+      <button class="ibtn" type="button" id="mbRefresh" title="새로 고침">⟳</button>
+      <input class="mb-q" id="mbQ" type="search" placeholder="이 폴더에서 찾기" aria-label="이 폴더에서 찾기">
+    </div>
+    <div class="mb-body" id="mbBody"><div class="mb-tree" id="mbTree" role="tree"></div><div class="mb-isplit" id="mbISplit" title="끌어서 폴더 목록 넓이 조절"></div><div class="mb-grid" id="mbGrid"></div></div>
+    <div class="mb-foot"><span id="mbInfo"></span><span class="spacer"></span><input type="range" id="mbSize" min="72" max="240" step="4" aria-label="미리보기 크기" title="미리보기 크기"></div>
+  </section>
+  <div class="split v" id="splitB" role="separator" aria-orientation="vertical" title="끌어서 미디어 브라우저 넓이 조절 (두 번 누르면 기본 크기)"></div>
+  <section class="tl-wrap">
+    <div class="tl-bar">
+      <span class="tc-big mono" id="tlTc">00:00:00</span>
+      <nav class="scenes" id="sceneChips" aria-label="씬 이동"></nav>
+      <div class="tgroup tools" role="group" aria-label="도구">
+        <button class="ibtn on" type="button" data-tool="v" title="선택 도구 (V)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M4 1.5v12l3.2-3 2.3 5 1.8-.8-2.3-5h4.3z"/></svg></button>
+        <button class="ibtn" type="button" data-tool="c" title="자르기 도구 (C) — 클립을 누르면 그 자리에서 둘로 · Shift+누르기: 모든 줄"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2.5l8.5 8.5M13 2.5L4.5 11" stroke-linecap="round"/><circle cx="3.6" cy="12.6" r="2"/><circle cx="12.4" cy="12.6" r="2"/></svg></button>
+      </div>
+      <button class="ibtn snapbtn" id="bSnap" type="button" aria-pressed="true" title="스냅"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="butt"><path d="M3.5 2v6a4.5 4.5 0 0 0 9 0V2"/><path d="M3.5 2h3M9.5 2h3" stroke="var(--snaptip,currentColor)"/></svg></button>
+      <span class="help" tabindex="0" title="V 선택 도구 · C 자르기 도구 (Shift+누르기: 모든 줄)&#10;빈 곳(또는 프리비즈·생성 영상 위)에서 끌기: 여러 개 고르기 · Ctrl/Shift+클릭: 하나씩 더하기·빼기&#10;Alt를 누른 채 끌기: 복사 (프리비즈 컷은 놓은 컷 경계에 끼워 넣기)&#10;우클릭: 삭제 · 레이블 색 · 상태 · 줄 잠금 · (생성 단위 줄) 생성 단위 추가&#10;컷 오른쪽 끝 끌기: 길이 (두 번 누르면 원래 길이)&#10;막대 끌기: 옮기기 · 양 끝 끌기: 길이 · 자석 버튼: 스냅&#10;Delete: 고른 것 지우기 (프리비즈 컷은 컷 삭제 — 뒤가 당겨짐) · Alt+휠: 확대/축소 · 재생 선 잡고 끌기: 끝에 가면 자동 스크롤">?</span>
+      <span class="spacer"></span>
+      <label class="note" for="newTool" id="newToolLbl" style="white-space:nowrap">새 생성 단위 도구</label>
+      <select id="newTool" class="sel" title="생성 단위 줄에서 우클릭으로 추가할 때 쓸 도구 — 도구의 최소~최대 길이 안으로만 만들어집니다"></select>
+      <button class="btn sm" id="bResetAll" type="button" title="길이를 바꾼 모든 컷을 3D 릴 길이로">전체 원래 길이로</button>
+      <button class="btn sm" id="bResetCancel" type="button" hidden>취소</button>
+      <div class="tgroup zoom" role="group" aria-label="확대/축소">
+        <button class="ibtn" id="zOut" type="button" title="축소 (Alt+휠)">−</button>
+        <button class="ibtn wide" id="zFit" type="button" title="전체 보기">전체</button>
+        <button class="ibtn" id="zIn" type="button" title="확대 (Alt+휠)">＋</button>
+      </div>
+    </div>
+    <div class="tl" id="tl"><div class="tl-inner" id="tlInner"></div></div>
+    <div class="hbar" id="hbar" title="가운데를 끌면 이동 · 양 끝을 끌면 확대/축소 · 두 번 누르면 전체 보기"><div class="hb-track" id="hbTrack"><div class="hb-thumb" id="hbThumb"><i class="hb-h l"></i><i class="hb-h r"></i></div></div></div>
+  </section>
+  </div>
+  <footer class="status">
+    <span class="keys">Space 재생 · ↑/↓ 컷 이동 · ←/→ 한 프레임 (Shift 5프레임) · Ctrl+Z 되돌리기 · Delete 고른 것 지우기 · 배치도 W 이동 · E 회전 · S 키</span>
+    <span class="spacer"></span>
+    <span class="meta mono"><span>컷 <b id="mCuts">0</b></span><span>편집 길이 <b id="mLen">0</b></span><span id="mDiff"></span><span>생성 단위 <b id="mUnits">0</b></span></span>
+    <span class="saved mono" id="savedMsg"></span>
+  </footer>
+</div>
+
+<div class="lb" id="lb" hidden>
+  <div class="lb-bar"><span class="t" id="lbT"></span><button class="btn" id="lbX" type="button">닫기</button></div>
+  <div class="lb-body" id="lbB"></div>
+</div>
+<div class="modal" id="exportModal" hidden>
+  <div class="modal-card">
+    <h3>생성 패키지 만들기</h3>
+    <p class="note">고른 생성 단위마다 폴더를 만들어, 아래에서 고른 것만 넣습니다.<br>폴더 위치: <span class="mono" id="exDir"></span></p>
+    <div class="row" style="margin:6px 0 2px"><b style="font-size:12px">넣을 것</b><span class="spacer"></span><button class="btn sm" type="button" id="exItemsAll">모두 / 모두 해제</button></div>
+    <div class="exitems" id="exItems"></div>
+    <p class="note" style="margin:4px 0 8px">다시 만들면: 모두 고르면 단위 폴더를 통째로 지우고 새로 만들고, 일부만 고르면 그 항목 파일만 지우고 새로 씁니다 (나머지는 그대로). 만드는 중에는 ‘닫기’가 ‘취소’로 바뀝니다.</p>
+    <div class="exlist" id="exList"></div>
+    <div class="row"><span class="note" id="exStatus"></span><span class="spacer"></span><button class="btn" id="exCancel" type="button">닫기</button><button class="btn primary" id="exGo" type="button">패키지 만들기</button></div>
+  </div>
+</div>
+<div class="modal" id="premModal" hidden>
+  <div class="modal-card">
+    <h3>프리미어 프로로 내보내기</h3>
+    <p class="note">타임라인 배치를 프리미어에서 열 수 있는 XML 파일로 저장합니다. 프리미어에서 <b>파일 → 가져오기</b>로 이 XML을 고르면 같은 배치의 시퀀스가 만들어집니다. 웹 버전은 XML과 영상 파일을 ZIP 하나로 받습니다. ZIP을 풀고 XML을 가져온 뒤 ‘미디어 오프라인’이 뜨면 첫 파일만 ‘미디어 연결’로 찾아 주면 나머지는 같은 폴더 구조로 자동 연결됩니다.</p>
+    <div class="row"><label class="ck"><input type="radio" name="premScope" value="all" checked> 전체</label><label class="ck"><input type="radio" name="premScope" value="scene"> 현재 씬만 <span class="note" id="premSceneName"></span></label></div>
+    <label class="ck"><input type="checkbox" id="premV1" checked> V1 — 3D 릴 (컷마다 잘라서, 바꾼 길이·속도 반영)</label>
+    <label class="ck"><input type="checkbox" id="premV2" checked> V2 — 생성 영상 (생성 단위마다 고른 테이크, 소리가 있으면 A1에)</label>
+    <label class="ck"><input type="checkbox" id="premMk" checked> 컷 마커 (컷 ID와 장면 설명)</label>
+    <div class="row"><span class="note" id="premStatus"></span><span class="spacer"></span><button class="btn" id="premCancel" type="button">닫기</button><button class="btn primary" id="premGo" type="button">XML 만들기</button></div>
+  </div>
+</div>
+<div class="modal" id="shareOutModal" hidden>
+  <div class="modal-card">
+    <h3>공유 내보내기</h3>
+    <p class="note">고른 범위와 항목을 공유 파일 하나(.zip)로 저장합니다. 팀원은 위쪽 <b>가져오기</b>로 이 파일을 열어 원하는 항목만 덮어쓸 수 있습니다.</p>
+    <div class="shgrp"><b>씬</b><label class="ck"><input type="radio" name="shScope" value="all" checked> 전체</label><label class="ck"><input type="radio" name="shScope" value="scenes"> 고른 씬만</label></div>
+    <div class="row" id="shScenes"></div>
+    <div class="shgrp"><b>항목</b><label class="ck"><input type="radio" name="shItemScope" value="all" checked> 전체</label><label class="ck"><input type="radio" name="shItemScope" value="pick"> 고른 항목만</label></div>
+    <div class="shitems" id="shItems"></div>
+    <div class="shgrp"><b>추가</b></div>
+    <div class="shitems"><label class="ck"><input type="checkbox" id="shPlanVid"><span><b>배치도 영상(mp4)도 넣기</b><span class="sub">고른 씬마다 배치도(평면도·인물 위치·동선·카메라)를 영상으로 만들어 함께 넣습니다. 받는 쪽은 프로젝트의 공유\배치도 영상 폴더에 풀립니다 (확인용). 씬 길이에 따라 몇 분 걸릴 수 있고, 만드는 중에 ‘취소’를 누를 수 있습니다.</span></span></label></div>
+    <div class="row"><span class="note" id="shOutStatus"></span><span class="spacer"></span><button class="btn" id="shOutCancel" type="button">닫기</button><button class="btn primary" id="shOutGo" type="button">파일로 저장</button></div>
+  </div>
+</div>
+<div class="modal" id="shareInModal" hidden>
+  <div class="modal-card">
+    <h3>가져오기</h3>
+    <div id="shInInfo" class="note"></div>
+    <div class="shgrp"><b>덮어쓸 항목</b><label class="ck"><input type="checkbox" id="shInAll" checked> 파일에 든 항목 전체</label></div>
+    <div class="shitems" id="shInItems"></div>
+    <p class="note">가져오기 전 내 프로젝트를 .backup 폴더에 따로 저장합니다. 가져온 뒤 Ctrl+Z로 길이·배치도·상태·생성 단위 구성을 되돌릴 수 있고, 프롬프트·레퍼런스·생성 영상까지 되돌리려면 백업 파일을 쓰세요.</p>
+    <div class="row"><span class="note" id="shInStatus"></span><span class="spacer"></span><button class="btn" id="shInCancel" type="button">닫기</button><button class="btn primary" id="shInGo" type="button">덮어쓰기</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="board-web.js"></script>
+<script src="app.js"></script>
+<script src="web-extra.js"></script>
+</body>
+</html>
