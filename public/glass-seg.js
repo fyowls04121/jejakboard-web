@@ -17,19 +17,19 @@
       svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
       defs = document.createElementNS(svg.namespaceURI, 'defs'); svg.appendChild(defs); document.body.appendChild(svg);
     }
-    // 알약(캡슐) 모양 렌즈의 휨 지도: 가장자리 띠에서 안쪽을 끌어오고, 전체를 가운데로 살짝 모아 확대
-    const r = h / 2, bez = Math.min(r * 0.9, 18), cx = w / 2, cy = h / 2, mag = 0.08;
+    // 알약(캡슐) 모양 렌즈의 휨 지도: 가장자리 얇은 띠에서만 안쪽을 끌어와 휘게 하고, 가운데는 0 (글자·아이콘은 그대로)
+    const r = h / 2, rim = Math.max(4, Math.min(r * 0.7, 10)), cy = h / 2;
     const dx = new Float32Array(w * h), dy = new Float32Array(w * h); let m = 0.001;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const px = x + .5, py = y + .5;
       const qx = Math.max(r, Math.min(w - r, px)), vx = px - qx, vy = py - cy, len = Math.hypot(vx, vy) || 1e-6;
-      const edge = r - len; let ox = -(px - cx) * mag, oy = -(py - cy) * mag;
-      if (edge < bez && edge > -1) { const t = 1 - Math.max(0, edge) / bez, a = t * t * bez * 0.75; ox -= vx / len * a; oy -= vy / len * a; }
+      const edge = r - len; let ox = 0, oy = 0;
+      if (edge < rim) { const t = 1 - Math.max(0, edge) / rim, a = Math.pow(t, 2.2) * rim * 0.85; ox = -vx / len * a; oy = -vy / len * a; }
       const i = y * w + x; dx[i] = ox; dy[i] = oy; m = Math.max(m, Math.abs(ox), Math.abs(oy));
     }
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const g = cv.getContext('2d'), im = g.createImageData(w, h);
-    for (let i = 0; i < w * h; i++) { im.data[i * 4] = 128 + dx[i] / m * 127; im.data[i * 4 + 1] = 128 + dy[i] / m * 127; im.data[i * 4 + 2] = 128; im.data[i * 4 + 3] = 255; }
+    for (let i = 0; i < w * h; i++) { im.data[i * 4] = Math.round(128 + dx[i] / m * 127); im.data[i * 4 + 1] = Math.round(128 + dy[i] / m * 127); im.data[i * 4 + 2] = 128; im.data[i * 4 + 3] = 255; }
     g.putImageData(im, 0, 0);
     const id = 'gref-' + key, NS = 'http://www.w3.org/2000/svg';
     const f = document.createElementNS(NS, 'filter');
@@ -55,7 +55,7 @@
   box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 -1.5px 2px rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.4),
     inset 6px 0 10px -8px rgba(255,255,255,.7),inset -6px 0 10px -8px rgba(255,255,255,.5),
     0 10px 24px -10px rgba(16,24,32,.45),0 2px 6px rgba(16,24,32,.12);
-  transition:transform 300ms cubic-bezier(.23,1,.32,1),width 300ms cubic-bezier(.23,1,.32,1),height 300ms cubic-bezier(.23,1,.32,1),opacity 220ms ease}
+  transition:transform 300ms cubic-bezier(.23,1,.32,1),opacity 220ms ease}
 .gseg.sliding .glens,.gseg.moving .glens{opacity:1}
 .gseg.sliding > .gthumb,.gseg.moving > .gthumb{opacity:0!important;transition-duration:300ms,300ms,300ms,140ms}
 [data-theme="light"] .gseg .glens{background:radial-gradient(120% 90% at 28% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 50%),rgba(255,255,255,.05);
@@ -71,9 +71,9 @@
     const ln = document.createElement('span'); ln.className = 'glens'; ln.setAttribute('aria-hidden', 'true'); root.appendChild(ln);
     const items = () => [...root.querySelectorAll(sel)].filter(b => b.offsetParent !== null);
     let drag = null, raf = 0, mvT = 0, lastEl = null;
-    // 움직이는 동안 렌즈는 22% 커져서 홈 밖으로 살짝 부풂 (크기를 직접 키워 굴절 지도와 딱 맞춤)
+    // 움직이는 동안 렌즈는 살짝 커져서 홈 밖으로 부풂 (크기는 바로 바꿔 굴절 지도와 늘 딱 맞춤 · 움직임만 부드럽게)
     const lens = (w, h, x, y, instant) => {
-      const g = root.classList.contains('sliding') || root.classList.contains('moving') ? 1.22 : 1;
+      const g = root.classList.contains('sliding') || root.classList.contains('moving') ? 1.14 : 1;
       const W = Math.round(w * g), H = Math.round(h * g);
       if (instant) ln.style.transition = 'none';
       ln.style.width = W + 'px'; ln.style.height = H + 'px';
@@ -105,7 +105,7 @@
       // 렌즈는 손가락을 따라 (양 끝 항목 밖으로는 안 나감)
       const it = items(), first = it[0], last = it[it.length - 1], rr = root.getBoundingClientRect();
       const w = b.offsetWidth, x = Math.max(first.offsetLeft, Math.min(last.offsetLeft + last.offsetWidth - w, e.clientX - rr.left - w / 2));
-      for (const el of [th, ln]) el.style.transition = 'width 160ms ease,height 160ms ease,opacity 200ms ease';
+      th.style.transition = 'width 160ms ease,height 160ms ease,opacity 200ms ease'; ln.style.transition = 'opacity 200ms ease';
       th.style.width = w + 'px'; th.style.height = b.offsetHeight + 'px'; th.style.transform = `translate(${x}px,${b.offsetTop}px)`;
       lens(w, b.offsetHeight, x, b.offsetTop);
       if (b !== drag.last) { drag.last = b; lastEl = b; b.click(); }
