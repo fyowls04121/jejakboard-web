@@ -328,7 +328,7 @@ function limitHtml() {
   <ul><li>파일 하나 <b>${MB_(LIMIT.file)}</b>까지, 프로젝트 하나 <b>${MB_(LIMIT.project)}</b>까지 권장 (브라우저 저장 공간 기준)</li>
   <li>영상 자르기·묶기는 브라우저 안(ffmpeg.wasm)에서 돌아가서 데스크톱 앱보다 느립니다</li>
   <li>다른 컴퓨터·브라우저로 옮길 때는 <b>프로젝트 ZIP으로 받기</b> → 다른 곳에서 <b>프로젝트 ZIP 열기</b></li>
-  <li>앞으로 설치형 앱으로 발전시켜, 프리미어 프로처럼 대용량 파일도 제한 없이 다루게 만들 계획입니다</li></ul></div>`;
+  <li>앞으로 설치형 앱으로 발전시켜, 대용량 이미지·영상 파일도 용량 제한 없이 첨부하게 만들 계획입니다</li></ul></div>`;
 }
 async function welcome(msg, mode) {
   if (!document.getElementById('wlCss')) { const st = document.createElement('style'); st.id = 'wlCss'; st.textContent = WCSS; document.head.appendChild(st); }
