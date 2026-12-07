@@ -158,6 +158,7 @@ h1 .soft{color:var(--faint);white-space:nowrap}
 .units span{flex:var(--w,1);display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:8px;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;color:var(--on-accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent));box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .units span.b{color:var(--ink);background:linear-gradient(180deg,var(--glass-2),var(--glass));box-shadow:var(--hi),0 0 0 1.5px var(--accent)}
 .units small{font-weight:600;opacity:.8}
+.units span.e{opacity:.55;box-shadow:var(--hi),0 0 0 1px var(--glass-line);border:1px dashed color-mix(in srgb,var(--ink) 30%,transparent)}
 .ph{position:absolute;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--accent);left:calc(64px + (100% - 76px) * var(--p,0));box-shadow:0 0 10px var(--accent)}
 .ph::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
 .tiny{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:14px;color:var(--muted)}
@@ -285,16 +286,17 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
             <div class="models"><span class="mc on">Seedance 2.5</span><span class="mc">Kling 4.0</span><span class="mc">Veo 3.1</span></div></div>
           <div class="box"><h4><span>참조 이미지</span><span>3 / 30</span></h4>
             <div class="refs">
-              <figure><img src="/sample/files/레퍼런스/캐릭터/하늘_교복.jpg" alt="" loading="eager"><b>@1</b></figure>
-              <figure><img src="/sample/files/레퍼런스/소품/종이비행기.jpg" alt=""><b>@2</b></figure>
-              <figure><img src="/sample/files/레퍼런스/배경/교실_창가.jpg" alt=""><b>@3</b></figure>
+              <figure><img src="/sample/files/레퍼런스/캐릭터/홍길동_교복.jpg" alt="" loading="eager"><b>@1</b></figure>
+              <figure><img src="/sample/files/레퍼런스/배경/교실_창가.jpg" alt=""><b>@2</b></figure>
+              <figure><img src="/sample/files/레퍼런스/소품/종이비행기.jpg" alt=""><b>@3</b></figure>
             </div></div>
           <span class="btn pri pkg" aria-hidden="true">생성 패키지 만들기</span>
         </div>
       </div>
       <div class="tl" aria-hidden="true">
-        <div class="row"><span class="lab">프리비즈</span><div class="lane"><div class="cuts"><i style="--w:3"></i><i style="--w:2.5"></i><i style="--w:3.5"></i><i style="--w:3"></i></div></div></div>
-        <div class="row"><span class="lab">생성 단위</span><div class="lane"><div class="units"><span style="--w:5.5">U01 <small>Seedance 2.5</small></span><span class="b" style="--w:6.5">U02 <small>Kling 4.0</small></span></div></div></div>
+        
+        <div class="row"><span class="lab">생성 단위</span><div class="lane"><div class="units"><span style="--w:5.5">U01 <small>Seedance 2.5</small></span><span class="b" style="--w:6.5">U02 <small>Kling 4.0</small></span><span class="b e" style="--w:5.5">U03 <small>생성 전</small></span><span class="b e" style="--w:3.5">U04 <small>생성 전</small></span></div></div></div>
+        <div class="row"><span class="lab">프리비즈</span><div class="lane"><div class="cuts"><i style="--w:3"></i><i style="--w:2.5"></i><i style="--w:3.5"></i><i style="--w:3"></i><i style="--w:3"></i><i style="--w:2.5"></i><i style="--w:3.5"></i></div></div></div>
         <span class="ph" id="ph"></span>
       </div>
     </div>
@@ -345,8 +347,8 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
    │  ├─ 프롬프트.txt
    │  ├─ 설정값.txt           <span class="c">← 넣을 순서 · 길이 · 화질</span>
    │  ├─ <span class="d">참조 이미지/</span>
-   │  │  ├─ 01_@Image1_하늘_교복.jpg
-   │  │  └─ 02_@Image2_종이비행기.jpg
+   │  │  ├─ 01_@Image1_홍길동_교복.jpg
+   │  │  └─ 02_@Image2_교실_창가.jpg
    │  └─ <span class="d">참조 영상/</span>
    │     └─ @Video1_프리비즈.mp4  <span class="c">← 이 구간만</span>
    ├─ <span class="d">Kling 4.0/</span> …
@@ -426,7 +428,7 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
   // 제품 화면: 생성 영상의 타임코드(분:초:프레임)와 타임라인 재생 선
   const v = document.getElementById('heroVid'), tc = document.getElementById('tc'), ph = document.getElementById('ph'), pb = document.getElementById('heroPlay');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const U02 = [0, 5.5 / 12]; // 타임라인에서 U01이 차지하는 구간
+  const U02 = [0, 5.5 / 21]; // 타임라인에서 U01이 차지하는 구간
   const P = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>', PL = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
   function tick() {
     const t = v.currentTime || 0, f = Math.floor((t % 1) * 24), s = Math.floor(t) % 60, m = Math.floor(t / 60);

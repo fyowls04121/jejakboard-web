@@ -214,6 +214,15 @@ const TRNAME = { previs: '프리비즈', gen: '생성 영상', units: '생성 �
 const TRK_OF = { thumbs: 'previs', gen: 'gen', units: 'units', dlgs: 'dlg', aud1: 'a1', aud2: 'a2', aud3: 'a3' };
 const isLocked = t => !!(P && P.locks && P.locks[t]);
 function lockGuard(t) { if (!isLocked(t)) return false; toast(`${TRNAME[t]} 줄이 잠겨 있습니다 — 줄 이름을 우클릭하거나 🔒를 눌러 풀 수 있습니다`, 3000); return true; }
+/* 줄 보이기/숨기기 (눈 표시) — 숨긴 줄은 흐리게, 프리비즈·생성 영상은 모니터 화면도 꺼짐 */
+const EYE_ON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z"/><path d="M2 2l12 12"/></svg>';
+const isHidden = t => !!(P && P.hide && P.hide[t]);
+const eyeBtn = t => `<button type="button" class="eye${isHidden(t) ? ' on' : ''}" data-eye="${t}" title="${TRNAME[t]} 줄 ${isHidden(t) ? '보이기' : '숨기기'}" aria-pressed="${isHidden(t)}">${isHidden(t) ? EYE_OFF : EYE_ON}</button>`;
+function applyHide() {
+  for (const [id, t] of [['pvScreen', 'previs'], ['gvScreen', 'gen']]) { const el = $(id); if (!el) continue; el.classList.toggle('off', isHidden(t)); el.dataset.off = `${TRNAME[t]} 줄을 숨겼습니다 — 타임라인의 눈 표시를 누르면 다시 보입니다`; }
+}
+function toggleHide(t) { P.hide = { ...(P.hide || {}), [t]: !isHidden(t) }; touch(); const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; toast(`${TRNAME[t]} 줄 ${isHidden(t) ? '숨김' : '보임'}`); }
 function toggleLock(t) { P.locks = { ...(P.locks || {}), [t]: !isLocked(t) }; touch(); const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; toast(`${TRNAME[t]} 줄 ${isLocked(t) ? '잠금' : '잠금 풀림'}`); }
 /* 여러 개 선택 (드래그 박스 · Ctrl/Shift+클릭) — 키: 컷 id · 단위 key · 대사 key */
 const MS = { cuts: new Set(), units: new Set(), gens: new Set(), dlgs: new Set(), auds: new Set(), a1: new Set() };
@@ -1243,7 +1252,7 @@ function waveOf(file) { const w = WAVES[file]; if (w === undefined) { WAVES[file
 function renderTimeline() {
   layout(); syncToolSel();
   const W = Math.ceil(EDUR * pps) + 80;
-  const lane = (cls, label, inner, o = {}) => { const t = TRK_OF[cls], lk = t ? `<button type="button" class="lk${isLocked(t) ? ' on' : ''}" data-lock="${t}" title="${TRNAME[t]} 줄 ${isLocked(t) ? '잠금 풀기' : '잠그기'}">${isLocked(t) ? '🔒' : '🔓'}</button>` : ''; return `<div class="trk ${cls}${t && isLocked(t) ? ' locked' : ''}${o.gap ? ' gapT' : ''}"${o.h ? ` style="min-height:${o.h}px"` : ''}><div class="lbl">${label}${lk}</div><div class="lane${o.rh ? ' rows' : ''}" style="width:${W}px${o.rh ? `;--rh:${o.rh}px` : ''}">${inner}</div></div>`; };
+  const lane = (cls, label, inner, o = {}) => { const t = TRK_OF[cls], lk = t ? `<button type="button" class="lk${isLocked(t) ? ' on' : ''}" data-lock="${t}" title="${TRNAME[t]} 줄 ${isLocked(t) ? '잠금 풀기' : '잠그기'}">${isLocked(t) ? '🔒' : '🔓'}</button>` : ''; const ey = t && t !== 'a1' && t !== 'a2' && t !== 'a3' ? eyeBtn(t) : ''; return `<div class="trk ${cls}${t && isLocked(t) ? ' locked' : ''}${t && isHidden(t) ? ' hid' : ''}${o.gap ? ' gapT' : ''}"${o.h ? ` style="min-height:${o.h}px"` : ''}><div class="lbl"><span class="lbt">${label}</span>${ey}${lk}</div><div class="lane${o.rh ? ' rows' : ''}" style="width:${W}px${o.rh ? `;--rh:${o.rh}px` : ''}">${inner}</div></div>`; };
   // 눈금: 프레임 단위(24fps). 많이 확대하면 프레임 칸과 타임코드(시:분:초:프레임)가 보임
   const fpx = pps / 24, stepF = [1, 2, 3, 4, 6, 12, 24, 48, 120, 240, 360, 720, 1440].find(f => f * fpx >= 72) || 1440, frameMode = stepF < 24;
   const minorF = fpx >= 5 ? 1 : [2, 3, 4, 6, 12, 24, 48, 120, 240].find(f => f * fpx >= 6 && stepF % f === 0) || stepF;
@@ -1282,7 +1291,7 @@ function renderTimeline() {
     const html = items.map(({ d, a, b, r }) => { const col = whoColor(d.who), inner = isInner(d.text), txt = inner ? innerText(d.text) : d.text;
       const lcol = labelDlg(d); return `<div class="blk dl${inner ? ' inner' : ''}${d.key === selDlg ? ' cur' : ''}${MS.dlgs.has(d.key) ? ' msel' : ''}" data-dk="${d.key}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;top:${3 + r * 22}px;height:19px;bottom:auto;border-color:${lcol};--lc:${lcol}" title="${esc(d.who + (inner ? ' (속마음)' : '') + ': ' + txt + (dlgTrD(d) && dlgTrD(d).en ? '\nEN: ' + dlgTrD(d).en : '') + '\n' + fs2(a) + '–' + fs2(b) + '초 · ' + fs2(b - a) + '초\n끌기: 옮기기 · 양 끝 끌기: 길이 · Delete: 지우기 · Alt+끌기: 복사')}"><span class="ln"><b style="color:${col}">${esc(d.who)}</b> ${esc(txt)}</span><span class="dh l" data-dh="a"></span><span class="dh r" data-dh="b"></span></div>`; }).join('');
     const lk = `<button type="button" class="lk${isLocked('dlg') ? ' on' : ''}" data-lock="dlg" title="대사 줄 ${isLocked('dlg') ? '잠금 풀기' : '잠그기'}">${isLocked('dlg') ? '🔒' : '🔓'}</button>`;
-    return `<div class="trk dlgs gapT${isLocked('dlg') ? ' locked' : ''}" style="min-height:${nr * 22 + 6}px"><div class="lbl">대사${lk}</div><div class="lane${nr > 1 ? ' rows' : ''}" style="width:${W}px;--rh:22px">${html}</div></div>`;
+    return `<div class="trk dlgs gapT${isLocked('dlg') ? ' locked' : ''}${isHidden('dlg') ? ' hid' : ''}" style="min-height:${nr * 22 + 6}px"><div class="lbl"><span class="lbt">대사</span>${eyeBtn('dlg')}${lk}</div><div class="lane${nr > 1 ? ' rows' : ''}" style="width:${W}px;--rh:22px">${html}</div></div>`;
   };
   const audLane = tr => {
     const tk = 'a' + tr, mu = !!(P.amute && P.amute[tk]), lk = `<button type="button" class="lk${isLocked(tk) ? ' on' : ''}" data-lock="${tk}" title="${TRNAME[tk]} 줄 ${isLocked(tk) ? '잠금 풀기' : '잠그기'}">${isLocked(tk) ? '🔒' : '🔓'}</button>`;
@@ -1301,24 +1310,25 @@ function renderTimeline() {
   const rows = [
     lane('ruler', '시간', ticks),
     lane('scn', '씬', scn),
-    lane('thumbs', '프리비즈', C().map((c, i) => thumb(i)).join('')),
-    lane('gen', '생성 영상', gen, uRow.n > 1 ? { h: uRow.n * GH + 6, rh: GH } : {}),
     lane('units', '생성 단위', units, uRow.n > 1 ? { h: uRow.n * UH + 6, rh: UH } : {}),
+    lane('gen', '생성 영상', gen, uRow.n > 1 ? { h: uRow.n * GH + 6, rh: GH } : {}),
+    lane('thumbs', '프리비즈', C().map((c, i) => thumb(i)).join('')),
     lane('stl', '상태', C().map((c, i) => blk(i, 'stb', `<span class="ln st"><i class="dot" style="background:${STC[c.status || '대기']}"></i><span class="stt">${esc(c.status || '대기')}</span></span>`, ` title="${c.id} · ${c.status || '대기'}"`)).join(''), { gap: 1 }),
     dlgLane(),
     ...[1, 2, 3].map(tr => audLane(tr)),
   ];
   $('tlInner').innerHTML = rows.join('') + `${snapHitT != null ? `<div class="snapline" id="snapline" style="left:${snapHitT * pps}px"></div>` : ''}<div class="ph${pps / 24 >= 8 ? ' wide' : ''}" id="ph" style="left:${phX()}px;--fw:${pps / 24}px"></div>`;
-  paint();
+  paint(); applyHide();
 }
 function markSel() { document.querySelectorAll('#tlInner .trk.thumbs .blk[data-i]').forEach(b => b.classList.toggle('rsel', +b.dataset.i === selReel)); document.querySelectorAll('#tlInner .trk.gen .blk.gv').forEach(b => b.classList.toggle('tsel', b.dataset.u === selTake)); }
 function markDlg() { document.querySelectorAll('#tlInner .blk.dl').forEach(b => b.classList.toggle('cur', b.dataset.dk === selDlg)); }
 function markTimeline() { document.querySelectorAll('#tlInner .blk[data-i]').forEach(b => b.classList.toggle('cur', +b.dataset.i === cur)); }
-function scrollTo(t) { const tl = $('tl'); const x = 84 + t * pps; if (x < tl.scrollLeft + 84 || x > tl.scrollLeft + tl.clientWidth - 40) tl.scrollTo({ left: Math.max(0, x - 200), behavior: 'smooth' }); }
+function scrollTo(t) { const tl = $('tl'); const x = 104 + t * pps; if (x < tl.scrollLeft + 104 || x > tl.scrollLeft + tl.clientWidth - 40) tl.scrollTo({ left: Math.max(0, x - 200), behavior: 'smooth' }); }
 function scrollTimeline() { scrollTo(ES[cur]); }
 
 $('tlInner').addEventListener('click', e => {
   const lkb = e.target.closest('[data-lock]'); if (lkb) { toggleLock(lkb.dataset.lock); return; }
+  const eyb = e.target.closest('[data-eye]'); if (eyb) { toggleHide(eyb.dataset.eye); return; }
   const mub = e.target.closest('[data-mute]'); if (mub) { const k = mub.dataset.mute; histBefore(`${TRNAME[k]} ${P.amute && P.amute[k] ? '소리 켜기' : '음소거'}`); P.amute = { ...(P.amute || {}), [k]: !(P.amute && P.amute[k]) }; touch(); const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; applyVideo(true); return; }
   if (e.target.closest('.blk.au')) { const a1 = e.target.closest('.blk.a1[data-u]'); if (a1 && !tlMoved) { const u = P.units.find(x => x.id === a1.dataset.u); if (u) msPick('a1', u.key, e); } return; }
   if (e.target.closest('.handle') || e.target.closest('.uh') || e.target.closest('[data-dk]') || tlMoved) return;
@@ -1614,7 +1624,7 @@ function scrubAuto() {
   cancelAnimationFrame(scrubRAF);
   const step = () => {
     if (tlMode !== 'scrub') { scrubRAF = 0; return; }
-    const r = tlEl.getBoundingClientRect(), L = r.left + 84, R = r.right - (tlEl.offsetWidth - tlEl.clientWidth) - 2, Z = 40;
+    const r = tlEl.getBoundingClientRect(), L = r.left + 104, R = r.right - (tlEl.offsetWidth - tlEl.clientWidth) - 2, Z = 40;
     let v = 0;
     if (scrubX > R - Z) v = Math.min(60, (scrubX - (R - Z)) * 0.6);
     else if (scrubX < L + Z) v = -Math.min(60, ((L + Z) - scrubX) * 0.6);
@@ -1806,7 +1816,7 @@ tlEl.addEventListener('scroll', () => { saveView(); hbUpdate(); }, { passive: tr
 // 휠: 타임라인 좌우 이동 (프리미어처럼) · Alt+휠: 확대/축소 · 위아래는 스크롤바
 tlEl.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!dx) return; e.preventDefault(); tlEl.scrollLeft += dx * (e.deltaMode === 1 ? 40 : 1); }, { passive: false }); // 휠 = 좌우 이동 (프리미어처럼) · 위아래는 오른쪽 스크롤바로
 /* 타임라인 아래 가로 바 — 프리미어처럼 가운데 끌기 = 이동, 양 끝 끌기 = 확대/축소 */
-const hbLbl = () => { const r = tlEl.querySelector('.ruler .lane'); return r ? r.getBoundingClientRect().left - $('tlInner').getBoundingClientRect().left : 84; };
+const hbLbl = () => { const r = tlEl.querySelector('.ruler .lane'); return r ? r.getBoundingClientRect().left - $('tlInner').getBoundingClientRect().left : 104; };
 const hbTotal = () => Math.max(1e-3, (tlEl.scrollWidth - hbLbl()) / pps);
 function hbUpdate() {
   const tr = $('hbTrack'), th = $('hbThumb'); if (!tr || !th) return; const L = hbLbl(); $('hbar').style.setProperty('--hbl', (L + 2) + 'px');

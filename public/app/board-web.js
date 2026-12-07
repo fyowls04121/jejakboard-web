@@ -436,7 +436,14 @@ B.load = async () => {
   const last = localStorage.getItem('jb-web-pid'), L = await projList();
   if (SAMPLE) { // 소개 페이지의 ‘샘플로 둘러보기’ — 이미 받은 샘플이 있으면 그것을 엶
     const s = L.find(x => x.title === SAMPLE_TITLE); // 예전 샘플(다른 제목)은 목록에만 남김
-    try { return s ? await openProject(s.id) : await loadSample(); } catch (e) { busy(null); return welcome('샘플을 열지 못했습니다: ' + e.message); }
+    try {
+      if (s) { // 샘플이 새로 바뀌었으면 새로 받고, 예전 것은 이름을 바꿔 목록에 남김
+        const mine = await kvGet('proj:' + s.id), cur = await (await fetch('/sample/project.json', { cache: 'no-cache' })).json().catch(() => null);
+        if (!cur || !mine || (mine.sampleRev || 0) === (cur.sampleRev || 0)) return await openProject(s.id);
+        const t = SAMPLE_TITLE + ' (이전 버전)'; mine.title = t; await kvSet('proj:' + s.id, mine); await projTouch(s.id, t);
+      }
+      return await loadSample();
+    } catch (e) { busy(null); return welcome('샘플을 열지 못했습니다: ' + e.message); }
   }
   if (NEW) { try { return await createBlank(); } catch (e) { return welcome('새 프로젝트를 만들지 못했습니다: ' + e.message); } }
   if (last && L.some(x => x.id === last) && !START) { try { return await openProject(last); } catch {} }
