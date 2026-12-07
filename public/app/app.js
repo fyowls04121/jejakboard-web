@@ -81,7 +81,7 @@ let saveT = null;
    그 밖의 모든 변경(입력·체크·메뉴 등)은 touch() 뒤 잠깐 멈추면 한 단계로 자동 기록 */
 let lenUndo = [], lenRedo = [];
 const ukey = () => 'k' + Math.random().toString(36).slice(2, 10);
-const HX = new Set(['gen', 'view','lw', 'tlh', 'bw', 'lastTool', 'reelV2', 'reelV3', 'placeV1', 'placeS01v2', 'placeS01v3']); // 기록하지 않는 화면 설정·이전 표시
+const HX = new Set(['gen', 'modelsV2', 'view','lw', 'tlh', 'bw', 'lastTool', 'reelV2', 'reelV3', 'placeV1', 'placeS01v2', 'placeS01v3']); // 기록하지 않는 화면 설정·이전 표시
 function snapState() { const o = {}; for (const k of Object.keys(P)) if (!HX.has(k)) o[k] = P[k]; return JSON.stringify(o); }
 const sameState = (a, b) => a === b;
 let histBase = null, histResync = false, autoT = null, ptrDown = false;
@@ -349,16 +349,16 @@ function restoreDlg(i, w, t) {
   toast(`${c.id}에 대사를 다시 넣었습니다 — 타임라인에서 길이를 맞추세요`, 3500);
 }
 const preset = u => P.presets[u.tool] || null;
-// 생성형 AI 모델 기본값 (특정 서비스 이름 대신 영상 모델 A·B… / 이미지 모델 A·B…)
-const MODEL_DEFAULTS = {"seedance2":{"kind":"video","name":"영상 모델 A","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"4~15초. 참조 이미지 최대 9장(@image1~). 영상·오디오 참조 개수는 쓰는 서비스에서 확인하세요."},"seedance25":{"kind":"video","name":"영상 모델 B","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"4~30초. 참조 이미지 최대 30장 · 영상 10개 · 오디오 10개. 긴 구간을 한 번에 만들 때."},"minimax_h3":{"kind":"video","name":"영상 모델 C","minSec":1,"maxSec":10,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"off":true,"note":"1~10초. 참조 이미지 9장 · 영상 3개 · 오디오 3개. 짧은 컷을 하나씩 만들 때."},"hailuo02":{"kind":"video","name":"영상 모델 D","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"off":true,"note":"6초 또는 10초로만 만듭니다. 시작 이미지(첫 프레임) 1장으로 만드는 방식."},"img_a":{"kind":"image","name":"이미지 모델 A","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"참조 이미지 최대 10장. 컷의 첫 장면·키프레임 이미지를 만들 때."},"img_b":{"kind":"image","name":"이미지 모델 B","minSec":0,"maxSec":0,"fixed":[],"maxImages":4,"maxVideos":0,"maxAudio":0,"off":true,"note":"참조 이미지 최대 4장. 인물·의상·배경 설정 이미지를 만들 때."},"img_c":{"kind":"image","name":"이미지 모델 C","minSec":0,"maxSec":0,"fixed":[],"maxImages":1,"maxVideos":0,"maxAudio":0,"off":true,"note":"이미지 1장을 고쳐 그리는 편집형."}};
+// 많이 쓰는 생성형 AI 모델 (2026년 말 기준) — 제한 값은 설정 탭에서 고칠 수 있음
+const MODEL_DEFAULTS = {"seedance25":{"kind":"video","name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"ByteDance. 4~30초. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."},"seedance2":{"kind":"video","name":"Seedance 2.0","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"ByteDance. 4~15초. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."},"kling4":{"kind":"video","name":"Kling 4.0","minSec":3,"maxSec":30,"fixed":[],"maxImages":10,"maxVideos":5,"maxAudio":0,"note":"Kuaishou. 최대 30초, 소리 포함. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."},"veo31":{"kind":"video","name":"Veo 3.1","minSec":4,"maxSec":8,"fixed":[4,6,8],"maxImages":3,"maxVideos":0,"maxAudio":0,"note":"Google. 4·6·8초로만 생성, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."},"hailuo02":{"kind":"video","name":"Hailuo 2.3","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"note":"MiniMax. 6초 또는 10초. 시작 이미지(첫 프레임) 1장으로 만드는 방식. 빠르고 저렴해 초안용."},"gpt_image":{"kind":"image","name":"GPT Image","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"OpenAI (ChatGPT). 글자·구도 지시를 잘 따름. 참조 개수는 쓰는 서비스에서 확인하세요."},"nano_banana":{"kind":"image","name":"Nano Banana","minSec":0,"maxSec":0,"fixed":[],"maxImages":14,"maxVideos":0,"maxAudio":0,"note":"Google (Gemini). 인물 얼굴 유지·사진풍에 강함. 참조 개수는 쓰는 서비스에서 확인하세요."},"midjourney":{"kind":"image","name":"Midjourney","minSec":0,"maxSec":0,"fixed":[],"maxImages":5,"maxVideos":0,"maxAudio":0,"off":true,"note":"그림체·분위기 연출에 강함. 참조 개수는 쓰는 서비스에서 확인하세요."},"seedream":{"kind":"image","name":"Seedream","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"off":true,"note":"ByteDance. 저렴하고 여러 번 고쳐 그리기에 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."}};
 const SEED25 = MODEL_DEFAULTS.seedance25;
 const isImg = pr => !!pr && pr.kind === 'image';
 const kindOf = pr => (pr && pr.kind) || 'video';
 const lenTxt = pr => !pr ? '' : isImg(pr) ? '참조 이미지 ' + pr.maxImages + '장까지' : (pr.fixed && pr.fixed.length ? pr.fixed.join('·') + '초' : pr.minSec + '~' + pr.maxSec + '초');
 const curTool = () => (P.presets[P.lastTool] ? P.lastTool : (Object.keys(P.presets).find(k => !P.presets[k].off && kindOf(P.presets[k]) === 'video') || Object.keys(P.presets)[0]));
 // 준비된 프롬프트의 모델 번호(2.0 / 2.5) → 지금 프로젝트의 모델 이름
-const genML = m => (P.presets[m === '2.0' ? 'seedance2' : 'seedance25'] || {}).name || ('영상 모델 ' + m);
-const genTxt = s => String(s || '').replace(/Seedance 2\.0/g, genML('2.0')).replace(/Seedance 2\.5/g, genML('2.5'));
+const genML = m => (P.presets[m === '2.0' ? 'seedance2' : 'seedance25'] || {}).name || ('Seedance ' + m);
+const genTxt = s => String(s || '').replace(/Seedance 2\.0|영상 모델 A/g, genML('2.0')).replace(/Seedance 2\.5|영상 모델 B/g, genML('2.5'));
 // 모델 고르기 버튼 (켠 모델만, 지금 고른 모델은 꺼져 있어도 보임)
 function modelChips(cur) {
   const grp = (kind, label) => { const ks = Object.keys(P.presets).filter(k => kindOf(P.presets[k]) === kind && (!P.presets[k].off || k === cur)); return ks.length ? `<div class="mrow"><span class="mlab">${label}</span>${ks.map(k => `<button type="button" class="mchip${k === cur ? ' on' : ''}" data-model="${k}" title="${esc(P.presets[k].note || '')}">${esc(P.presets[k].name)}<small>${esc(lenTxt(P.presets[k]))}</small></button>`).join('')}</div>` : ''; };
@@ -2597,12 +2597,16 @@ function boot2() {
     const ent = Object.entries(P.presets), at = ent.findIndex(([k]) => k === 'seedance2') + 1;
     ent.splice(at, 0, ['seedance25', clone(SEED25)]); P.presets = Object.fromEntries(ent); touch();
   }
-  { const OLD = /seedance|시댄스|미니맥스|minimax|hailuo/i, fresh = !Object.values(P.presets).some(p => p && p.kind);
-    for (const [k, d] of Object.entries(MODEL_DEFAULTS)) { const pr = P.presets[k];
-      if (!pr) { if (fresh) { P.presets[k] = clone(d); touch(); } continue; }
-      if (!pr.kind) { pr.kind = d.kind; touch(); }
-      if (OLD.test(pr.name) || OLD.test(pr.note || '')) { pr.name = d.name; pr.note = d.note; touch(); } }
-    for (const pr of Object.values(P.presets)) if (pr && !pr.kind) { pr.kind = 'video'; touch(); } }
+  if (!P.modelsV2) { // 모델 목록을 실제 모델 이름(영상 5 · 이미지 4)으로 — 직접 만든 모델은 그대로
+    const IMG_MAP = {"img_a":"gpt_image","img_b":"nano_banana","img_c":"midjourney"}, used = k => P.units.some(u => u.tool === k);
+    const auto = p => !p || /^(영상|이미지) 모델 [A-D]$|^(시댄스|미니맥스|Seedance|MiniMax|Hailuo)/i.test(p.name || '');
+    for (const [o, n] of Object.entries(IMG_MAP)) if (P.presets[o]) { for (const u of P.units) if (u.tool === o) u.tool = n; delete P.presets[o]; }
+    if (P.presets.minimax_h3 && auto(P.presets.minimax_h3)) { if (used('minimax_h3')) Object.assign(P.presets.minimax_h3, { kind: 'video', name: 'MiniMax H3', off: undefined }); else delete P.presets.minimax_h3; }
+    const out = {};
+    for (const [k, d] of Object.entries(MODEL_DEFAULTS)) { const pr = P.presets[k]; out[k] = auto(pr) ? clone(d) : { ...pr, kind: pr.kind || d.kind }; if (used(k)) delete out[k].off; }
+    for (const [k, p] of Object.entries(P.presets)) if (!out[k]) out[k] = { ...p, kind: p.kind || 'video' };
+    P.presets = out; if (!P.presets[P.lastTool]) P.lastTool = 'seedance25'; P.modelsV2 = 1; touch();
+  }
   migrateReelV2();
   const preMig = migratePlacements();
   migrateReelV3();
