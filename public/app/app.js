@@ -91,8 +91,8 @@ window.addEventListener('blur', () => { ptrDown = false; });
 // 입력칸을 벗어나면 그 칸에서 고친 것을 한 단계로 끊음 (다른 칸 입력과 섞이지 않게)
 document.addEventListener('focusout', e => { if (autoT && e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) setTimeout(() => { if (autoT && !ptrDown) autoCommit(); }, 0); }, true);
 function histSync() { clearTimeout(autoT); autoT = null; histResync = false; histBase = snapState(); }
-const HFN = { prompt: '프롬프트', notes: '메모', refs: '레퍼런스', marks: '배치도', plan: '평면도', status: '상태', len: '길이', fit: '맞춤', srcIn: '3D 릴 구간', srcOut: '3D 릴 구간', label: '레이블 색', shot: '샷', loc: '장소', desc: '설명', cast: '등장', costume: '의상', snd: '소리', tool: '생성 도구', extraRefs: '레퍼런스', excludeRefs: '레퍼런스', takes: '생성 영상', pick: '고른 테이크', a: '구간', b: '구간', noAudio: '소리' };
-const HTN = { refs: '레퍼런스 목록', tags: '태그', charColors: '인물 색', scenes: '씬 정보', presets: '생성 도구 설정', locks: '줄 잠금', lockScen: '시나리오 잠금', lockPlan: '배치도 잠금', title: '제목', audio: '오디오', amute: '오디오 음소거', dlg: '대사', previs: '3D 릴', units: '생성 단위', cuts: '컷', nextUnit: '생성 단위' };
+const HFN = { prompt: '프롬프트', notes: '메모', refs: '레퍼런스', marks: '배치도', plan: '평면도', status: '상태', len: '길이', fit: '맞춤', srcIn: '3D 릴 구간', srcOut: '3D 릴 구간', label: '레이블 색', shot: '샷', loc: '장소', desc: '설명', cast: '등장', costume: '의상', snd: '소리', tool: '모델', extraRefs: '레퍼런스', excludeRefs: '레퍼런스', takes: '생성 영상', pick: '고른 테이크', a: '구간', b: '구간', noAudio: '소리' };
+const HTN = { refs: '레퍼런스 목록', tags: '태그', charColors: '인물 색', scenes: '씬 정보', presets: '생성형 AI 모델 설정', locks: '줄 잠금', lockScen: '시나리오 잠금', lockPlan: '배치도 잠금', title: '제목', audio: '오디오', amute: '오디오 음소거', dlg: '대사', previs: '3D 릴', units: '생성 단위', cuts: '컷', nextUnit: '생성 단위' };
 function histLabel(oldJ, newJ) {
   try {
     const o = JSON.parse(oldJ), n = JSON.parse(newJ), J = JSON.stringify;
@@ -349,8 +349,21 @@ function restoreDlg(i, w, t) {
   toast(`${c.id}에 대사를 다시 넣었습니다 — 타임라인에서 길이를 맞추세요`, 3500);
 }
 const preset = u => P.presets[u.tool] || null;
-const SEED25 = { name: 'Seedance 2.5', minSec: 4, maxSec: 30, fixed: [], maxImages: 30, maxVideos: 10, maxAudio: 10, note: '4~30초, 24fps. 레퍼런스 이미지 최대 30장 · 영상 10개 · 오디오 10개 (합쳐서 50개까지). 480p/720p/1080p.' };
-const curTool = () => (P.presets[P.lastTool] ? P.lastTool : 'seedance2');
+// 생성형 AI 모델 기본값 (특정 서비스 이름 대신 영상 모델 A·B… / 이미지 모델 A·B…)
+const MODEL_DEFAULTS = {"seedance2":{"kind":"video","name":"영상 모델 A","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"4~15초. 참조 이미지 최대 9장(@image1~). 영상·오디오 참조 개수는 쓰는 서비스에서 확인하세요."},"seedance25":{"kind":"video","name":"영상 모델 B","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"4~30초. 참조 이미지 최대 30장 · 영상 10개 · 오디오 10개. 긴 구간을 한 번에 만들 때."},"minimax_h3":{"kind":"video","name":"영상 모델 C","minSec":1,"maxSec":10,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"off":true,"note":"1~10초. 참조 이미지 9장 · 영상 3개 · 오디오 3개. 짧은 컷을 하나씩 만들 때."},"hailuo02":{"kind":"video","name":"영상 모델 D","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"off":true,"note":"6초 또는 10초로만 만듭니다. 시작 이미지(첫 프레임) 1장으로 만드는 방식."},"img_a":{"kind":"image","name":"이미지 모델 A","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"참조 이미지 최대 10장. 컷의 첫 장면·키프레임 이미지를 만들 때."},"img_b":{"kind":"image","name":"이미지 모델 B","minSec":0,"maxSec":0,"fixed":[],"maxImages":4,"maxVideos":0,"maxAudio":0,"off":true,"note":"참조 이미지 최대 4장. 인물·의상·배경 설정 이미지를 만들 때."},"img_c":{"kind":"image","name":"이미지 모델 C","minSec":0,"maxSec":0,"fixed":[],"maxImages":1,"maxVideos":0,"maxAudio":0,"off":true,"note":"이미지 1장을 고쳐 그리는 편집형."}};
+const SEED25 = MODEL_DEFAULTS.seedance25;
+const isImg = pr => !!pr && pr.kind === 'image';
+const kindOf = pr => (pr && pr.kind) || 'video';
+const lenTxt = pr => !pr ? '' : isImg(pr) ? '참조 이미지 ' + pr.maxImages + '장까지' : (pr.fixed && pr.fixed.length ? pr.fixed.join('·') + '초' : pr.minSec + '~' + pr.maxSec + '초');
+const curTool = () => (P.presets[P.lastTool] ? P.lastTool : (Object.keys(P.presets).find(k => !P.presets[k].off && kindOf(P.presets[k]) === 'video') || Object.keys(P.presets)[0]));
+// 준비된 프롬프트의 모델 번호(2.0 / 2.5) → 지금 프로젝트의 모델 이름
+const genML = m => (P.presets[m === '2.0' ? 'seedance2' : 'seedance25'] || {}).name || ('영상 모델 ' + m);
+const genTxt = s => String(s || '').replace(/Seedance 2\.0/g, genML('2.0')).replace(/Seedance 2\.5/g, genML('2.5'));
+// 모델 고르기 버튼 (켠 모델만, 지금 고른 모델은 꺼져 있어도 보임)
+function modelChips(cur) {
+  const grp = (kind, label) => { const ks = Object.keys(P.presets).filter(k => kindOf(P.presets[k]) === kind && (!P.presets[k].off || k === cur)); return ks.length ? `<div class="mrow"><span class="mlab">${label}</span>${ks.map(k => `<button type="button" class="mchip${k === cur ? ' on' : ''}" data-model="${k}" title="${esc(P.presets[k].note || '')}">${esc(P.presets[k].name)}<small>${esc(lenTxt(P.presets[k]))}</small></button>`).join('')}</div>` : ''; };
+  return grp('video', '영상') + grp('image', '이미지') + '<button type="button" class="mmore" data-gomodels>모델 켜고 끄기 · 이름 바꾸기 →</button>';
+}
 function limOf(tool) { const pr = P.presets[tool]; const mn = Math.max(.2, +(pr && pr.minSec) || .2), mx = Math.max(mn, +(pr && pr.maxSec) || Infinity); return { mn, mx, pr }; }
 // 도구의 최소~최대 길이 안으로 구간을 맞춤. keep: 'a' = 시작 고정, 'b' = 끝 고정
 function fitRange(a, b, tool, keep = 'a') {
@@ -375,16 +388,16 @@ function unitIssues(u) {
   const [A, B] = unitRange(u), L = B - A, pr = preset(u), out = [];
   if (L < 0.2) out.push(['bad', '구간이 너무 짧습니다.']);
   if (pr) {
-    if (L > pr.maxSec + 1e-3) out.push(['bad', `${pr.name} 최대 ${pr.maxSec}초를 ${fs2(L - pr.maxSec)}초 넘습니다.`]);
-    if (L < pr.minSec - 1e-3) out.push(['bad', `${pr.name} 최소 ${pr.minSec}초보다 ${fs2(pr.minSec - L)}초 짧습니다.`]);
-    if (pr.fixed && pr.fixed.length && !pr.fixed.some(f => Math.abs(f - L) < FR)) out.push(['warn', `${pr.name}는 ${pr.fixed.join('초 / ')}초로만 생성됩니다. ${pr.fixed.find(f => f >= L - FR) ? pr.fixed.find(f => f >= L - FR) + '초로 생성 후 잘라 쓰기' : '구간을 나누세요'}.`]);
+    if (!isImg(pr) && L > pr.maxSec + 1e-3) out.push(['bad', `${pr.name} 최대 ${pr.maxSec}초를 ${fs2(L - pr.maxSec)}초 넘습니다.`]);
+    if (!isImg(pr) && L < pr.minSec - 1e-3) out.push(['bad', `${pr.name} 최소 ${pr.minSec}초보다 ${fs2(pr.minSec - L)}초 짧습니다.`]);
+    if (!isImg(pr) && pr.fixed && pr.fixed.length && !pr.fixed.some(f => Math.abs(f - L) < FR)) out.push(['warn', `${pr.name}는 ${pr.fixed.join('초 / ')}초로만 생성됩니다. ${pr.fixed.find(f => f >= L - FR) ? pr.fixed.find(f => f >= L - FR) + '초로 생성 후 잘라 쓰기' : '구간을 나누세요'}.`]);
     const n = unitRefs(u).length;
     if (pr.maxImages != null && n > pr.maxImages) out.push(['bad', `레퍼런스 이미지 ${n}장 — ${pr.name}는 ${pr.maxImages}장까지입니다. 빼거나 합치세요.`]);
-  } else out.push(['warn', '생성 도구를 고르세요.']);
+  } else out.push(['warn', '생성형 AI 모델을 고르세요.']);
   for (const v of P.units) if (v !== u) { const [a, b] = unitRange(v); if (a < B - 1e-3 && b > A + 1e-3) { out.push(['warn', `${v.id}와 구간이 겹칩니다.`]); break; } }
   return out;
 }
-function unitFolder(u) { const cs = unitCuts(u); const [A, B] = unitRange(u); const f = cs.length ? C()[cs[0]].id + (cs.length > 1 ? '-' + C()[cs[cs.length - 1]].id : '') : '빈구간'; return `${u.id}_${f}_${fs2(A)}-${fs2(B)}s`; }
+function unitFolder(u) { return u.id; }
 function unitAt(t) { return P.units.find(u => { const [a, b] = unitRange(u); return t >= a - 1e-4 && t < b - 1e-4; }) || null; }
 
 /* ---------- playback engine ---------- */
@@ -982,7 +995,7 @@ function draftPrompt(u) {
   const tagOf = name => { const k = refs.findIndex(r => P.refs[r].name.startsWith(name)); return k >= 0 ? `@image${k + 1}` : ''; };
   const lines = [];
   const scenes = [...new Set(cs.map(i => C()[i].scene))].map(s => P.scenes.find(x => x.id === s)).filter(Boolean);
-  lines.push(`${scenes.map(s => s.title).join(' / ')} — ${cs.length}개 샷을 한 영상으로 이어서 생성. 총 ${fs2(unitRange(u)[1] - A)}초, 실사풍 로맨스 판타지.`);
+  lines.push(`${scenes.map(s => s.title).join(' / ')} — ${cs.length}개 샷을 ${isImg(pr) ? '대표 장면 이미지 한 장으로' : '한 영상으로 이어서'} 생성.${isImg(pr) ? '' : ` 총 ${fs2(unitRange(u)[1] - A)}초.`}`);
   const bg = refs.filter(r => P.refs[r].group === '배경').map(r => `@image${refs.indexOf(r) + 1}(${P.refs[r].name})`);
   if (bg.length) lines.push(`배경: ${bg.join(', ')}`);
   const chars = [...new Set(cs.flatMap(i => C()[i].cast))].filter(n => tagOf(n)).map(n => `${n} ${tagOf(n)}`);
@@ -995,7 +1008,7 @@ function draftPrompt(u) {
     lines.push(`[${fs2(s)}–${fs2(e)}초] ${c.shot ? c.shot + '. ' : ''}${body}${who ? ' 등장: ' + who + '.' : ''}`);
     for (const d of dlgStartIn(i, A, unitRange(u)[1], i === cs[0])) lines.push('   ' + dlgLine(d, A, unitRange(u)[1], '입은 움직이지 않음'));
   }
-  if (u.tool === 'hailuo02') lines.push('\n(Hailuo 02/2.3는 텍스트 레퍼런스 대신 첫프레임.png를 시작 이미지로 쓰세요.)');
+  if (pr && !isImg(pr) && pr.maxImages === 1 && !pr.maxVideos) lines.push(`\n(${pr.name}는 참조 이미지 대신 첫프레임.png를 시작 이미지로 쓰세요.)`);
   return lines.join('\n');
 }
 function renderUnitPane() { return paneKeep('unit', renderUnitPane0); }
@@ -1011,33 +1024,34 @@ function renderUnitPane0() {
       <h3><span class="mono" style="color:var(--accent);font-size:16px">${u.id}</span><span class="spacer"></span>
         <button class="btn sm" type="button" id="uPlay">▶ 이 구간 재생</button><button class="btn sm" type="button" id="uExport" title="이 생성 단위의 생성 패키지(폴더)만 만들기">이 단위 패키지 만들기</button><button class="btn sm" type="button" id="uOpen">ZIP으로 받기</button><button class="btn sm danger" type="button" id="uDel">삭제</button></h3>
       <div class="form">
-        <label class="f half">생성 도구<select id="uTool">${Object.entries(P.presets).map(([k, p]) => `<option value="${k}"${u.tool === k ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+        <div class="f full mpick"><span>생성형 AI 모델</span><div class="mchips">${modelChips(u.tool)}</div></div>
         <label class="f">상태<select id="uStatus">${STATUS.map(s => `<option${s === (u.status || '대기') ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
-        <label class="f">길이 <span class="note">(${pr ? pr.minSec + '~' + pr.maxSec + '초' : ''})</span><input class="mono" value="${fs2(b - a)}초" disabled></label>
+        <label class="f">길이 <span class="note">(${pr ? lenTxt(pr) : ''})</span><input class="mono" value="${fs2(b - a)}초" disabled></label>
         <label class="f half">시작 (편집 시간, 초)<input id="uA" type="number" step="0.0417" value="${a.toFixed(3)}"></label>
         <label class="f half">끝 (편집 시간, 초)<input id="uB" type="number" step="0.0417" value="${b.toFixed(3)}"></label>
       </div>
-      <div class="msgs">${iss.map(([k, m]) => `<div class="m-${k}">${k === 'bad' ? '✕' : '!'} ${esc(m)}</div>`).join('') || '<div class="m-ok">✓ 도구 제한 안에 있습니다.</div>'}${pr && ((b - a) < pr.minSec - 1e-3 || (b - a) > pr.maxSec + 1e-3) ? '<div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="uFit">제한에 맞추기 (시작 고정)</button><span class="note">컷 길이를 바꾸면 단위 길이도 같이 바뀌어 제한을 벗어날 수 있습니다.</span></div>' : ''}${pr && pr.note ? `<div class="note">${esc(pr.note)}</div>` : ''}</div>
+      <div class="msgs">${iss.map(([k, m]) => `<div class="m-${k}">${k === 'bad' ? '✕' : '!'} ${esc(m)}</div>`).join('') || '<div class="m-ok">✓ 모델 제한 안에 있습니다.</div>'}${pr && !isImg(pr) && ((b - a) < pr.minSec - 1e-3 || (b - a) > pr.maxSec + 1e-3) ? '<div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="uFit">제한에 맞추기 (시작 고정)</button><span class="note">컷 길이를 바꾸면 단위 길이도 같이 바뀌어 제한을 벗어날 수 있습니다.</span></div>' : ''}${pr && pr.note ? `<div class="note">${esc(pr.note)}</div>` : ''}</div>
       <p class="note" style="margin:8px 0 0">폴더 이름: <span class="mono">생성단위\\${esc(unitFolder(u))}</span></p>
       <p class="note" style="margin:4px 0 0">포함 컷: ${cs.map(i => `<button class="btn sm" type="button" data-gocut="${i}">${C()[i].id.slice(4)}</button>`).join(' ')}</p>
     </section>
     <section class="panel">
-      <h3>레퍼런스 ${refs.length}장 ${pr && pr.maxImages != null ? `<span class="note">/ 최대 ${pr.maxImages}</span>` : ''}${genOf('u', u) ? '<span class="note">— 직접 쓰는 프롬프트용 번호입니다. 생성 단위 프롬프트는 위 ‘올릴 사진’ 순서를 따르세요</span>' : ''}<span class="spacer"></span><span class="note">누르면 빼기·넣기</span><button class="btn sm" type="button" id="uAddRef">추가</button></h3>
+      <h3>레퍼런스 ${refs.length}장 ${pr && pr.maxImages != null ? `<span class="note">/ 최대 ${pr.maxImages}</span>` : ''}${(!isImg(pr) && genOf('u', u)) ? '<span class="note">— 직접 쓰는 프롬프트용 번호입니다. 생성 단위 프롬프트는 위 ‘올릴 사진’ 순서를 따르세요</span>' : ''}<span class="spacer"></span><span class="note">누르면 빼기·넣기</span><button class="btn sm" type="button" id="uAddRef">추가</button></h3>
       <div class="refs">${GROUPS.flatMap(g => all.filter(k => P.refs[k] && P.refs[k].group === g)).map(k => { const on = refs.includes(k); return `<button class="ref${on ? '' : ' off'}" type="button" data-toggle="${k}">${on ? `<i class="num">@image${refs.indexOf(k) + 1}</i>` : ''}<img src="${urlOf(P.refs[k].file)}" alt="" loading="lazy"><span>${esc(P.refs[k].name)}</span></button>`; }).join('') || '<p class="note">포함된 컷에 레퍼런스가 없습니다.</p>'}</div>
     </section>
-    <section class="panel genbox" id="uGen">${genBox('u', u)}</section>
+    ${isImg(pr) ? '' : `<section class="panel genbox" id="uGen">${genBox('u', u)}</section>`}
     <section class="panel">
-      <h3>직접 쓰는 프롬프트 <span class="note">${genOf('u', u) ? '— 위 생성 단위 프롬프트가 있으면 패키지에는 그쪽이 들어갑니다' : ''}</span><span class="spacer"></span><button class="btn sm" type="button" id="uDraft">컷 정보로 초안 만들기</button><button class="btn sm" type="button" id="uCopy">복사</button></h3>
-      <label class="f full"><textarea id="uPrompt" style="min-height:${genOf('u', u) ? 90 : 220}px">${esc(u.prompt)}</textarea></label>
+      <h3>직접 쓰는 프롬프트 <span class="note">${(!isImg(pr) && genOf('u', u)) ? '— 위 생성 단위 프롬프트가 있으면 패키지에는 그쪽이 들어갑니다' : ''}</span><span class="spacer"></span><button class="btn sm" type="button" id="uDraft">컷 정보로 초안 만들기</button><button class="btn sm" type="button" id="uCopy">복사</button></h3>
+      <label class="f full"><textarea id="uPrompt" style="min-height:${(!isImg(pr) && genOf('u', u)) ? 90 : 220}px">${esc(u.prompt)}</textarea></label>
       <label class="f full" style="margin-top:6px">메모 (시드, 설정값, 수정할 점)<textarea id="uNotes" class="short">${esc(u.notes)}</textarea></label>
     </section>
     <section class="panel">
-      <h3>생성 영상 <span class="spacer"></span><button class="btn sm" type="button" id="uImport">＋ 영상 가져오기</button></h3>
-      <div class="takes">${(u.takes || []).map(t => `<span class="take${t.file === u.pick ? ' sel' : ''}"><button type="button" data-pick="${esc(t.file)}">${t.file === u.pick ? '● ' : ''}${esc(t.name)}</button><button class="x" type="button" data-unpick="${esc(t.file)}" title="목록에서 빼기 (파일은 남음)">✕</button></span>`).join('') || '<p class="note">Seedance·MiniMax에서 받은 영상을 가져오면 생성영상\\' + u.id + ' 폴더로 복사되고, 프리비즈와 함께 재생됩니다.</p>'}</div>
+      ${isImg(pr) ? `<h3>만든 이미지 <span class="spacer"></span><button class="btn sm" type="button" id="uImgRef">＋ 이미지 가져오기 (레퍼런스로)</button></h3>
+      <p class="note">이미지 모델로 만든 그림을 가져오면 이 단위 컷들의 레퍼런스로 들어가, 다음 영상 생성 단위에서 참조 이미지로 씁니다.</p>` : `<h3>생성 영상 <span class="spacer"></span><button class="btn sm" type="button" id="uImport">＋ 영상 가져오기</button></h3>`}
+      <div class="takes"${isImg(pr) ? ' hidden' : ''}>${(u.takes || []).map(t => `<span class="take${t.file === u.pick ? ' sel' : ''}"><button type="button" data-pick="${esc(t.file)}">${t.file === u.pick ? '● ' : ''}${esc(t.name)}</button><button class="x" type="button" data-unpick="${esc(t.file)}" title="목록에서 빼기 (파일은 남음)">✕</button></span>`).join('') || '<p class="note">생성형 AI 모델로 만든 영상을 가져오면 생성영상\\' + u.id + ' 폴더로 복사되고, 프리비즈와 함께 재생됩니다.</p>'}</div>
     </section>`;
   }
-  pane.innerHTML = `<section class="panel"><h3>생성 단위 ${P.units.length}개<span class="spacer"></span><button class="btn sm" type="button" id="uNewCut">현재 컷으로 만들기</button><button class="btn sm" type="button" id="uNewScene">현재 씬 전체로 만들기</button><button class="btn sm" type="button" id="uAutoSplit" title="현재 씬을 컷 경계에서 끊어, 고른 도구의 최대 길이 안으로 자동으로 나눕니다">현재 씬 자동 나누기</button></h3>
-    ${P.units.length ? `<div style="overflow:auto"><table class="ul"><thead><tr><th>ID</th><th>구간</th><th>길이</th><th>도구</th><th>컷</th><th>상태</th><th>테이크</th><th>점검</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">아래 타임라인의 ‘생성 단위’ 줄에서 원하는 구간을 끌면 만들어집니다. 예: 0초부터 15초까지 끌면 Seedance 한 번에 넣을 묶음이 됩니다.</p>'}</section>${det}`;
+  pane.innerHTML = `<section class="panel"><h3>생성 단위 ${P.units.length}개<span class="spacer"></span><button class="btn sm" type="button" id="uNewCut">현재 컷으로 만들기</button><button class="btn sm" type="button" id="uNewScene">현재 씬 전체로 만들기</button><button class="btn sm" type="button" id="uAutoSplit" title="현재 씬을 컷 경계에서 끊어, 고른 모델의 최대 길이 안으로 자동으로 나눕니다">현재 씬 자동 나누기</button></h3>
+    ${P.units.length ? `<div style="overflow:auto"><table class="ul"><thead><tr><th>단위</th><th>구간</th><th>길이</th><th>모델</th><th>컷</th><th>상태</th><th>테이크</th><th>점검</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">아래 타임라인의 ‘생성 단위’ 줄에서 원하는 구간을 끌면 만들어집니다. 예: 0초부터 15초까지 끌면 생성형 AI 모델에 한 번에 넣을 묶음이 됩니다.</p>'}</section>${det}`;
   pane.querySelectorAll('tr[data-u]').forEach(tr => tr.onclick = () => { selUnit = tr.dataset.u; renderUnitPane(); renderTimeline(); const [a] = unitRange(P.units.find(x => x.id === selUnit)); seekE(a); scrollTo(a); });
   $('uNewCut').onclick = () => createUnit(ES[cur], ES[cur] + len(cur));
   $('uNewScene').onclick = () => { const sc = C()[cur].scene, idx = C().map((c, k) => c.scene === sc ? k : -1).filter(k => k >= 0); createUnit(ES[idx[0]], ES[idx[idx.length - 1]] + len(idx[idx.length - 1])); };
@@ -1055,11 +1069,14 @@ function renderUnitPane0() {
     histBefore('씬 자동 나누기');
     for (const [s0, e0] of out) { const u = { id: newUnitId(), a: posToAnchor(s0), b: posToAnchor(e0), tool, prompt: '', notes: '', extraRefs: [], excludeRefs: [], takes: [], pick: null, status: '대기' }; P.units.push(u); made++; }
     renumberUnits(); touch(); layout(); renderTimeline(); renderUnitPane();
-    toast(`${sc}를 ${pr ? pr.name : ''} ${mn}~${max}초 기준으로 ${made}개 단위로 나눴습니다`, 3500);
+    toast(isImg(pr) ? `${sc}를 ${pr.name} 단위 ${made}개로 만들었습니다` : `${sc}를 ${pr ? pr.name : ''} ${mn}~${max}초 기준으로 ${made}개 단위로 나눴습니다`, 3500);
   };
   if (!u) return;
   const upd = () => { touch(); layout(); renderUnitPane(); renderTimeline(); };
-  $('uTool').onchange = e => { histBefore(`${u.id} 도구 바꾸기`); u.tool = e.target.value; P.lastTool = u.tool; syncToolSel(); const ch = fitUnit(u, 'a'); upd(); if (ch) { const { mn, mx, pr } = limOf(u.tool); toast(`${pr.name} 제한(${mn}~${mx}초)에 맞춰 길이를 ${fs2(unitRange(u)[1] - unitRange(u)[0])}초로 바꿨습니다`, 3500); } };
+  pane.querySelectorAll('[data-model]').forEach(bt => bt.onclick = () => { if (bt.dataset.model === u.tool) return; histBefore(`${u.id} 모델 바꾸기`); u.tool = bt.dataset.model; P.lastTool = u.tool; syncToolSel(); const ch = fitUnit(u, 'a'); upd(); if (ch) { const { mn, mx, pr } = limOf(u.tool); toast(`${pr.name} 제한(${mn}~${mx}초)에 맞춰 길이를 ${fs2(unitRange(u)[1] - unitRange(u)[0])}초로 바꿨습니다`, 3500); } });
+  pane.querySelectorAll('[data-gomodels]').forEach(bt => bt.onclick = () => { setTab('set'); setTimeout(() => { const s = $('sModels'); if (s) s.scrollIntoView({ block: 'start' }); }, 30); });
+  if ($('uImgRef')) $('uImgRef').onclick = () => $('uAddRef').click();
+  if ($('uTool')) $('uTool').onchange = e => { histBefore(`${u.id} 도구 바꾸기`); u.tool = e.target.value; P.lastTool = u.tool; syncToolSel(); const ch = fitUnit(u, 'a'); upd(); if (ch) { const { mn, mx, pr } = limOf(u.tool); toast(`${pr.name} 제한(${mn}~${mx}초)에 맞춰 길이를 ${fs2(unitRange(u)[1] - unitRange(u)[0])}초로 바꿨습니다`, 3500); } };
   if ($('uFit')) $('uFit').onclick = () => { histBefore(`${u.id} 제한에 맞추기`); fitUnit(u, 'a'); upd(); };
   $('uStatus').onchange = e => { histBefore(`${u.id} 상태 → ${e.target.value}`); u.status = e.target.value; touch(); renderTimeline(); };
   $('uA').onchange = e => { histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), b = unitRange(u)[1]; const v = snapF(Math.max(0, Math.min(b - mn, Math.max(b - mx, +e.target.value)))); u.a = posToAnchor(v); fitUnit(u, 'b'); upd(); };
@@ -1076,7 +1093,7 @@ function renderUnitPane0() {
   pane.querySelectorAll('[data-gocut]').forEach(b => b.onclick = () => { setCut(+b.dataset.gocut, { seek: true }); });
   pane.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => { const k = b.dataset.toggle; u.excludeRefs = u.excludeRefs || []; if (u.excludeRefs.includes(k)) u.excludeRefs = u.excludeRefs.filter(x => x !== k); else u.excludeRefs.push(k); upd(); });
   $('uAddRef').onclick = () => openPicker(u.extraRefs || [], list => { u.extraRefs = list; u.excludeRefs = (u.excludeRefs || []).filter(k => !list.includes(k)); upd(); });
-  $('uImport').onclick = async () => { const got = await api.importTakes(u.id); if (!got.length) return; u.takes = [...(u.takes || []), ...got]; if (!u.pick) u.pick = got[0].file; touch(true); renderUnitPane(); renderTimeline(); gvUnit = undefined; applyVideo(true); toast(`${got.length}개를 생성영상\\${u.id}로 가져왔습니다`); };
+  if ($('uImport')) $('uImport').onclick = async () => { const got = await api.importTakes(u.id); if (!got.length) return; u.takes = [...(u.takes || []), ...got]; if (!u.pick) u.pick = got[0].file; touch(true); renderUnitPane(); renderTimeline(); gvUnit = undefined; applyVideo(true); toast(`${got.length}개를 생성영상\\${u.id}로 가져왔습니다`); };
   pane.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { u.pick = b.dataset.pick; touch(); renderUnitPane(); renderTimeline(); gvUnit = undefined; applyVideo(true); });
   pane.querySelectorAll('[data-unpick]').forEach(b => b.onclick = () => { u.takes = u.takes.filter(t => t.file !== b.dataset.unpick); if (u.pick === b.dataset.unpick) u.pick = u.takes[0]?.file || null; touch(); renderUnitPane(); renderTimeline(); gvUnit = undefined; applyVideo(true); });
 }
@@ -1124,6 +1141,7 @@ function tagMenu(c, kind, btn) {
 }
 function charNames() { const out = MKS().slice(1).map(x => x[1]); for (const d of P.dlg || []) { const w = String(d.who || '').trim(); if (w && !out.some(o => nk(o) === nk(w))) out.push(w); } return out; }
 function setCharColor(name, hx) { const n = nk(name); histBefore(`${name} 색 바꾸기`); P.charColors = { ...(P.charColors || {}) }; if (hx) P.charColors[n] = hx.toUpperCase(); else delete P.charColors[n]; mksCache = null; touch(); refreshColors(); }
+let modelDetOpen = false;
 function renderSetPane() {
   const pane = $('pane-set');
   pane.innerHTML = `<section class="panel"><h3>프로젝트 (이 브라우저에 저장)</h3>
@@ -1143,17 +1161,20 @@ function renderSetPane() {
       <div class="row"><input class="tgin" data-tgin="${k}" placeholder="${k === 'cast' ? '새 인물 이름' : '예: 춘향 노랑 드레스'}"><button class="btn sm" type="button" data-tgnew="${k}">＋ 추가</button></div></div>`).join('')}
     <p class="note">여기서 만든 태그는 컷 탭에서 시나리오 잠금을 풀면 ‘＋’ 목록에 나옵니다. 삭제하면 그 태그를 쓰던 컷에서도 빠집니다 (Ctrl+Z로 되돌리기).</p>
   </section></div>
-  <section class="panel"><h3>생성 도구 제한 <span class="spacer"></span><button class="btn sm" type="button" id="sAddPreset">＋ 도구 추가</button></h3>
-    <p class="note">생성 단위를 점검할 때 쓰는 값입니다. 서비스 정책이 바뀌면 여기서 고치세요.</p>
-    ${Object.entries(P.presets).map(([k, p]) => `<div class="form" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
-      <label class="f half">이름<input data-pk="${k}" data-pf="name" value="${esc(p.name)}"></label>
-      <label class="f">최소(초)<input type="number" data-pk="${k}" data-pf="minSec" value="${p.minSec}"></label>
+  <section class="panel" id="sModels"><h3>생성형 AI 모델 <span class="spacer"></span><button class="btn sm" type="button" data-addm="video">＋ 영상 모델</button><button class="btn sm" type="button" data-addm="image">＋ 이미지 모델</button></h3>
+    <p class="note">쓰는 모델만 켜 두세요. 켠 모델만 생성 단위에서 고를 수 있습니다. 이름은 실제로 쓰는 서비스 이름으로 바꿔도 됩니다.</p>
+    ${[['video', '영상 모델'], ['image', '이미지 모델']].map(([kind, lab]) => `<div class="mrow"><span class="mlab">${lab}</span>${Object.entries(P.presets).filter(([, p]) => kindOf(p) === kind).map(([k, p]) => `<button type="button" class="mchip tog${p.off ? '' : ' on'}" data-mon="${k}" title="${esc(p.note || '')}">${esc(p.name)}<small>${p.off ? '꺼짐' : '켜짐'} · ${esc(lenTxt(p))}</small></button>`).join('') || '<span class="note">없음</span>'}</div>`).join('')}
+    <details class="mdet"${modelDetOpen ? ' open' : ''}><summary>모델별 이름 · 제한 값 고치기 (길이 · 참조 개수)</summary>
+    ${Object.entries(P.presets).map(([k, p]) => { const img = isImg(p); return `<div class="form" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
+      <label class="f half">이름 <span class="note">${img ? '이미지 모델' : '영상 모델'}${p.off ? ' · 꺼짐' : ''}</span><input data-pk="${k}" data-pf="name" value="${esc(p.name)}"></label>
+      ${img ? '' : `<label class="f">최소(초)<input type="number" data-pk="${k}" data-pf="minSec" value="${p.minSec}"></label>
       <label class="f">최대(초)<input type="number" data-pk="${k}" data-pf="maxSec" value="${p.maxSec}"></label>
-      <label class="f">고정 길이(쉼표)<input data-pk="${k}" data-pf="fixed" value="${(p.fixed || []).join(', ')}"></label>
-      <label class="f">이미지 최대<input type="number" data-pk="${k}" data-pf="maxImages" value="${p.maxImages}"></label>
-      <label class="f">영상 최대<input type="number" data-pk="${k}" data-pf="maxVideos" value="${p.maxVideos}"></label>
-      <label class="f">오디오 최대<input type="number" data-pk="${k}" data-pf="maxAudio" value="${p.maxAudio}"></label>
-      <label class="f full">메모<input data-pk="${k}" data-pf="note" value="${esc(p.note || '')}"></label></div>`).join('')}
+      <label class="f">고정 길이(쉼표)<input data-pk="${k}" data-pf="fixed" value="${(p.fixed || []).join(', ')}"></label>`}
+      <label class="f">참조 이미지 최대<input type="number" data-pk="${k}" data-pf="maxImages" value="${p.maxImages}"></label>
+      ${img ? '' : `<label class="f">참조 영상 최대<input type="number" data-pk="${k}" data-pf="maxVideos" value="${p.maxVideos}"></label>
+      <label class="f">참조 오디오 최대<input type="number" data-pk="${k}" data-pf="maxAudio" value="${p.maxAudio}"></label>`}
+      <label class="f full">메모<input data-pk="${k}" data-pf="note" value="${esc(p.note || '')}"></label></div>`; }).join('')}
+    </details>
   </section>
   <section class="panel"><h3>앱 정보</h3><p class="mono" style="margin:0 0 8px">제작보드 ${esc(INFO.version || '')}</p>
     <div class="row" hidden><button class="btn sm primary" type="button" id="sUpdate">업데이트</button><span class="note" id="sUpdMsg"></span></div>
@@ -1185,7 +1206,9 @@ function renderSetPane() {
   $('sPrevis').onclick = async () => { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } P.previs = r.rel; INFO.previsUrl = r.url; pv.src = r.url; touch(true); thumbs = {}; requestThumbs(); renderSetPane(); toast('3D 릴을 연결했습니다'); };
   $('sDetect').onclick = async () => { if (!INFO.previsUrl) return toast('3D 릴 파일이 없습니다'); $('sDetMsg').textContent = '찾는 중… (몇십 초 걸립니다)'; try { detected = (await api.detectCuts(P.previs, 0.05)).map(snapF); $('sDetMsg').textContent = '찾은 경계 ' + detected.length + '개'; } catch (e) { $('sDetMsg').textContent = '실패: ' + e.message; } };
   pane.querySelectorAll('[data-pk]').forEach(inp => inp.onchange = () => { const p = P.presets[inp.dataset.pk], f = inp.dataset.pf; let v = inp.value; if (f === 'fixed') v = v.split(/[,\s]+/).map(Number).filter(n => n > 0); else if (f !== 'name' && f !== 'note') v = +v; p[f] = v; touch(); renderTimeline(); });
-  $('sAddPreset').onclick = () => { const k = 'tool' + Date.now().toString(36); P.presets[k] = { name: '새 도구', minSec: 1, maxSec: 10, fixed: [], maxImages: 4, maxVideos: 0, maxAudio: 0, note: '' }; touch(); renderSetPane(); };
+  pane.querySelectorAll('[data-addm]').forEach(bt => bt.onclick = () => { const img = bt.dataset.addm === 'image', k = 'tool' + Date.now().toString(36); P.presets[k] = img ? { kind: 'image', name: '새 이미지 모델', minSec: 0, maxSec: 0, fixed: [], maxImages: 4, maxVideos: 0, maxAudio: 0, note: '' } : { kind: 'video', name: '새 영상 모델', minSec: 1, maxSec: 10, fixed: [], maxImages: 4, maxVideos: 0, maxAudio: 0, note: '' }; modelDetOpen = true; touch(); renderSetPane(); syncToolSel(); toast('모델을 추가했습니다 — 아래에서 이름과 제한 값을 고치세요'); });
+  pane.querySelectorAll('[data-mon]').forEach(bt => bt.onclick = () => { const p = P.presets[bt.dataset.mon]; if (!p.off && Object.values(P.presets).filter(x => !x.off).length < 2) return toast('모델은 하나 이상 켜 두어야 합니다'); if (p.off) delete p.off; else p.off = true; touch(); const y = $('sModels') && $('sModels').getBoundingClientRect().top; renderSetPane(); syncToolSel(); renderTimeline(); if (tab === 'unit') renderUnitPane(); void y; });
+  { const d = pane.querySelector('.mdet'); if (d) d.ontoggle = () => { modelDetOpen = d.open; }; }
 }
 
 /* ---------- lightbox / picker ---------- */
@@ -1229,7 +1252,7 @@ function renderTimeline() {
   // 생성 단위가 겹치면 대사처럼 줄을 나눔 (생성 영상·A1도 같은 줄)
   const uRow = {}; { const ends = []; [...P.units].sort((x, y) => unitRange(x)[0] - unitRange(y)[0]).forEach(u => { const [a, b] = unitRange(u); let r = ends.findIndex(e => e <= a + 1e-3); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = b; uRow[u.key] = r; }); uRow.n = Math.max(1, ends.length); }
   const UH = 40, GH = 54, AH = 28, rowSt = (u, h) => uRow.n > 1 ? `;top:${3 + uRow[u.key] * h}px;height:${h - 5}px;bottom:auto` : '';
-  const units = P.units.map(u => { const [a, b] = unitRange(u); const bad = unitIssues(u).some(x => x[0] === 'bad'); const pr = preset(u); return `<div class="blk un${bad ? ' bad' : ''}${u.id === selUnit ? ' cur' : ''}${MS.units.has(u.key) ? ' msel' : ''}" data-u="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--lc:${labelUnit(u)}${rowSt(u, UH)}" title="${u.id} · 우클릭: 삭제 · 상태 · 레이블 색 · 줄 잠금 · Alt+끌기: 복사"><span class="ln"><b>${u.id}</b> ${fs2(b - a)}s ${esc(pr ? pr.name : '')}</span><span class="ln note">${esc(u.status || '대기')}${(u.takes || []).length ? ' · 테이크 ' + u.takes.length : ''}</span><span class="uh l" data-uh="a"></span><span class="uh r" data-uh="b"></span></div>`; }).join('');
+  const units = P.units.map(u => { const [a, b] = unitRange(u); const bad = unitIssues(u).some(x => x[0] === 'bad'); const pr = preset(u); return `<div class="blk un${bad ? ' bad' : ''}${u.id === selUnit ? ' cur' : ''}${MS.units.has(u.key) ? ' msel' : ''}" data-u="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--lc:${labelUnit(u)}${rowSt(u, UH)}" title="${u.id} · ${fs2(b - a)}초${pr ? ' · ' + esc(pr.name) : ''} — 우클릭: 삭제 · 상태 · 레이블 색 · 줄 잠금 · Alt+끌기: 복사"><span class="ln"><b>${u.id}</b> ${esc(pr ? pr.name : '')}</span><span class="ln note">${esc(u.status || '대기')}${(u.takes || []).length ? ' · 테이크 ' + u.takes.length : ''}</span><span class="uh l" data-uh="a"></span><span class="uh r" data-uh="b"></span></div>`; }).join('');
   const gen = P.units.map(u => {
     const [a, b] = unitRange(u), L = b - a, st = `left:${a * pps + 1}px;width:${Math.max(4, L * pps - 2)}px${rowSt(u, GH)}`;
     const take = u.pick && (u.takes || []).find(t => t.file === u.pick);
@@ -1943,8 +1966,8 @@ function genKo(A, B) {
   return out.join('') || '<p class="note">이 구간에 컷이 없습니다.</p>';
 }
 // 생성 패키지 안 폴더 이름 (프롬프트 하나 = 폴더 하나)
-const genModelDir = (g, m) => `Seedance ${m}${m === g.rec ? ' ★추천' : ''}`;
-const genPartDir = (p, n) => `파트${n + 1} (${fs2(p.range[0])}-${fs2(p.range[1])}초)`;
+const genModelDir = (g, m) => `${genML(m)}${m === g.rec ? ' ★추천' : ''}`;
+const genPartDir = (p, n) => `파트${n + 1}`;
 function genSlotRel(kind, o, g, m, part) { const ps = genParts(g, m); return (kind === 'u' ? '' : `컷별\\${o.id}\\`) + genModelDir(g, m) + (kind === 'u' && ps ? '\\' + genPartDir(ps[part], part) : ''); }
 function genWhere(kind, o, g, m, part) {
   const rel = genSlotRel(kind, o, g, m, part);
@@ -1968,13 +1991,13 @@ function genBox(kind, o) {
   if (!g) return `<h3>${ttl}</h3><p class="note">${kind === 'u' ? '이 생성 단위는 프롬프트를 만든 뒤에 새로 생겼거나 나뉜 단위라 준비된 프롬프트가 없습니다.' : '이 컷은 준비된 프롬프트가 없습니다 (새로 생긴 컷).'}</p>`;
   const m = genModel(o, g), ps = genParts(g, m), part = Math.min(o.gpart || 0, ps ? ps.length - 1 : 0), sl = genSlot(g, m, part);
   const k = genKey(g, m, part), edited = o.gp && o.gp[k] != null, stale = genStale(kind, o, g);
-  const tog = ['2.0', '2.5'].filter(x => g[x]).map(x => `<button type="button" class="gtb${x === m ? ' on' : ''}" data-gm="${x}">Seedance ${x}${x === g.rec ? ' <i>★추천</i>' : ''}</button>`).join('');
+  const tog = ['2.0', '2.5'].filter(x => g[x]).map(x => `<button type="button" class="gtb${x === m ? ' on' : ''}" data-gm="${x}">${esc(genML(x))}${x === g.rec ? ' <i>★추천</i>' : ''}</button>`).join('');
   const [A0] = genRange(kind, o), r = ps ? ps[part].range : [0, genRange(kind, o)[1] - A0];
   const refRows = sl.refs.map(x => { const R = P.refs[x.key]; return `<div class="grf">${R ? `<img src="${urlOf(R.file)}" alt="" loading="lazy">` : '<span class="gmiss">없음</span>'}<b class="mono">${esc(x.tag)}</b><span>${esc(x.name)}<br><span class="note">${esc(x.role)}${R ? ' · ' + esc(R.file.split('/').pop()) : ' · 이 프로젝트 레퍼런스에 없음'}</span></span></div>`; }).join('') || '<p class="note">올릴 이미지가 없습니다 (프리비즈 영상만).</p>';
   return `<h3>${ttl} <span class="gtog">${tog}</span><span class="spacer"></span><button class="btn sm" type="button" data-gcopy>${kind === 'u' ? esc(o.id) + ' 생성 단위' : '컷'} 프롬프트 복사</button>${edited ? '<button class="btn sm" type="button" data-greset>원래 프롬프트로</button>' : ''}</h3>
-    <div class="gwhy">★ Seedance ${esc(g.rec)} 추천 — ${esc(g.why)}</div>
+    <div class="gwhy">★ ${esc(genML(g.rec))} 추천 — ${esc(genTxt(g.why))}</div>
     ${stale ? `<div class="m-warn">! ${esc(stale)}</div>` : ''}
-    ${ps ? `<div class="gparts"><span class="note">Seedance 2.0은 최대 15초라 ${ps.length}번 나눠 만듭니다:</span>${ps.map((p, n) => `<button type="button" class="gtb${n === part ? ' on' : ''}" data-gpart="${n}">파트 ${n + 1} · ${fs2(p.range[0])}–${fs2(p.range[1])}초</button>`).join('')}</div>` : ''}
+    ${ps ? `<div class="gparts"><span class="note">${esc(genML(m))} — 최대 ${(P.presets[m === '2.0' ? 'seedance2' : 'seedance25'] || {}).maxSec || 15}초라 ${ps.length}번 나눠 만듭니다:</span>${ps.map((p, n) => `<button type="button" class="gtb${n === part ? ' on' : ''}" data-gpart="${n}" title="${fs2(p.range[0])}–${fs2(p.range[1])}초">파트 ${n + 1}</button>`).join('')}</div>` : ''}
     <div class="gcols">
       <div class="gmain"><textarea class="gtext" spellcheck="false">${esc(genText(o, g, m, part))}</textarea><div class="note">${sl.meta ? `${sl.meta.shots}샷 · 대사 ${sl.meta.lines}줄 · 영어 ${sl.meta.words}단어` : ''}${edited ? ' · <span class="warn">고쳐 쓴 프롬프트</span>' : ''} — 고치면 이 모델${ps ? '·파트' : ''}의 프롬프트로 저장됩니다.</div></div>
       <div class="gside">
@@ -1999,8 +2022,8 @@ function bindGenBox(box, kind, o, rerender) {
 function genSettingsDoc(kind, o, g, m, part) {
   const ps = genParts(g, m), sl = genSlot(g, m, part);
   return [
-    `[${kind === 'u' ? '생성 단위' : '컷'}] ${o.id} · Seedance ${m}${ps ? ` · 파트 ${part + 1}/${ps.length} (${fs2(ps[part].range[0])}–${fs2(ps[part].range[1])}초)` : ''}`,
-    m === g.rec ? '★ 추천 모델 — ' + g.why : `(추천은 Seedance ${g.rec} — ${g.why})`, '',
+    `[${kind === 'u' ? '생성 단위' : '컷'}] ${o.id} · ${genML(m)}${ps ? ` · 파트 ${part + 1}/${ps.length} (${fs2(ps[part].range[0])}–${fs2(ps[part].range[1])}초)` : ''}`,
+    m === g.rec ? '★ 추천 모델 — ' + genTxt(g.why) : `(추천은 ${genML(g.rec)} — ${genTxt(g.why)})`, '',
     '[넣을 파일] — 이 폴더 안에 있습니다',
     `  참조 영상: 참조 영상\\@Video1_프리비즈.mp4  (@Video1)`,
     ...(sl.refs.length ? ['  참조 이미지: 참조 이미지 폴더의 파일을 이름 앞 번호 순서대로 (번호 = @Image 번호)', ...sl.refs.map((r, n) => `    ${r.tag}  ${r.name} — ${r.role}`)] : ['  참조 이미지: 없음']),
@@ -2029,9 +2052,9 @@ async function buildExport(u) {
   const ext = k => (P.refs[k].file.match(/\.[^.]+$/) || ['.png'])[0];
   const head = [
     `[생성 단위] ${u.id}`,
-    '폴더 안내: “Seedance 2.x” 폴더 하나 = 프롬프트 하나 (프롬프트.txt · 설정값.txt · 참조 이미지 · 참조 영상). ★추천 폴더부터 쓰세요. 컷 하나씩 만들 때는 컷별 폴더.',
+    '폴더 안내: 모델 이름 폴더 하나 = 프롬프트 하나 (프롬프트.txt · 설정값.txt · 참조 이미지 · 참조 영상). ★추천 폴더부터 쓰세요. 컷 하나씩 만들 때는 컷별 폴더.',
     `씬: ${[...new Set(cs.map(i => C()[i].scene))].map(s => s + ' ' + (P.scenes.find(x => x.id === s)?.title || '')).join(' / ')}`,
-    `도구: ${pr ? pr.name : '미정'}`,
+    `모델: ${pr ? pr.name : '미정'}`,
     `구간: 편집 ${fmt(A)} – ${fmt(B)} (${fs2(A)}초 – ${fs2(B)}초), 길이 ${fs2(B - A)}초`,
     `컷: ${cs.map(i => C()[i].id).join(', ')}`,
     ...(iss.length ? ['점검:', ...iss.map(([k, m]) => `  ${k === 'bad' ? '✕' : '!'} ${m}`)] : []),
@@ -2050,7 +2073,7 @@ async function buildExport(u) {
   }
   if (u.notes) head.push('[메모]', u.notes);
   const rows = [['컷 ID', '씬', '단위 안 시작(초)', '단위 안 끝(초)', '길이(초)', '3D 릴 시작(초)', '3D 릴 끝(초)', '재생 방식', '카메라', '장소', '등장', '장면 설명', '대사', '노래/효과음', '컷 프롬프트', '메모', '레퍼런스', '편집용 자막']];
-  const md = [`# ${u.id} 컷 정보`, '', `도구 ${pr ? pr.name : '미정'} · 길이 ${fs2(B - A)}초 · 편집 ${fs2(A)}–${fs2(B)}초`, '', '| 시간 | 컷 | 카메라 | 내용 | 대사 |', '|---|---|---|---|---|'];
+  const md = [`# ${u.id} 컷 정보`, '', `모델 ${pr ? pr.name : '미정'} · 길이 ${fs2(B - A)}초 · 편집 ${fs2(A)}–${fs2(B)}초`, '', '| 시간 | 컷 | 카메라 | 내용 | 대사 |', '|---|---|---|---|---|'];
   for (const i of cs) {
     const c = C()[i], s = Math.max(ES[i], A) - A, e = Math.min(ES[i] + len(i), B) - A;
     rows.push([c.id, c.scene, fs2(s), fs2(e), fs2(e - s), c.srcIn != null ? c.srcIn.toFixed(3) : '', c.srcOut != null ? c.srcOut.toFixed(3) : '', !hasSrc(i) ? '릴 없음' : fit(i) === 'speed' ? '속도 ×' + rate(i).toFixed(3) : '원래 속도', c.shot, c.loc, c.cast.join(' '), stripSubs(c.desc), dlgOfCut(i).map(d => (isInner(d[1]) ? '속마음 ' + d[0] + ': ' + innerText(d[1]) : d[0] + ': ' + d[1])).join(' / '), c.snd, c.prompt, c.notes, (c.refs || []).filter(k => P.refs[k]).map(k => P.refs[k].name).join(' / '), subsOf(c.desc).join(', ')]);
@@ -2068,14 +2091,15 @@ function genExport(u, A, B, cs) {
   const rname = (r, n) => `${String(n + 1).padStart(2, '0')}_${r.tag}_${(P.refs[r.key] ? P.refs[r.key].name : r.name).replace(/\s*·\s*/g, '_').replace(/\s+/g, '')}`;
   const refsOf = sl => sl.refs.filter(r => P.refs[r.key]).map((r, k) => ({ src: P.refs[r.key].file, name: rname(r, k) }));
   const add = (cutSlot, kind, o, g, m, part, video) => slots.push({ cut: cutSlot, dir: genSlotRel(kind, o, g, m, part).replace(/\\/g, '/'), prompt: genText(o, g, m, part), settings: genSettingsDoc(kind, o, g, m, part), refs: refsOf(genSlot(g, m, part)), video });
-  const g = genOf('u', u);
+  const g = isImg(preset(u)) ? null : genOf('u', u);
   if (g) for (const m of ['2.0', '2.5']) {
     if (!g[m]) continue; const ps = genParts(g, m);
     if (ps) ps.forEach((p, n) => { videos['p' + n] = piecesRange(A + p.range[0], A + p.range[1]); add(false, 'u', u, g, m, n, 'p' + n); });
     else add(false, 'u', u, g, m, 0, 'unit');
   } else {
     const rs = unitRefs(u);
-    slots.push({ cut: false, dir: '직접 작성 프롬프트', prompt: u.prompt && u.prompt.trim() ? u.prompt.trim() : draftPrompt(u), settings: `[생성 단위] ${u.id} · 직접 작성 프롬프트 (준비된 Seedance 프롬프트가 없는 단위)\n\n[넣을 파일]\n  참조 영상: 참조 영상\\@Video1_프리비즈.mp4\n  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n`, refs: rs.map((k, n) => ({ src: P.refs[k].file, name: `${String(n + 1).padStart(2, '0')}_@Image${n + 1}_${P.refs[k].name.replace(/\s*·\s*/g, '_').replace(/\s+/g, '')}` })), video: 'unit' });
+    const pr = preset(u), img = isImg(pr);
+    slots.push({ cut: false, dir: pr ? pr.name.replace(/[\\/:*?"<>|]/g, '_') : '직접 작성 프롬프트', prompt: u.prompt && u.prompt.trim() ? u.prompt.trim() : draftPrompt(u), settings: `[생성 단위] ${u.id} · ${pr ? pr.name : '모델 미정'}${img ? ' (이미지)' : ''}\n\n[넣을 파일]\n${img ? '  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n  (‘참고’ 폴더의 첫 프레임 이미지를 구도 참고로 함께 넣어도 됩니다)\n' : '  참조 영상: 참조 영상\\@Video1_프리비즈.mp4\n  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n'}`, refs: rs.map((k, n) => ({ src: P.refs[k].file, name: `${String(n + 1).padStart(2, '0')}_@Image${n + 1}_${P.refs[k].name.replace(/\s*·\s*/g, '_').replace(/\s+/g, '')}` })), video: img ? null : 'unit' });
   }
   for (const i of cs) {
     const c = C()[i], gc = genOf('c', c); if (!gc) continue;
@@ -2102,7 +2126,7 @@ const EX_ITEMS = [
   ['refs', '참조 이미지', '각 폴더의 참조 이미지 — 번호 순서대로 (@Image 번호)'],
   ['previs', '참조 영상 (프리비즈)', '각 폴더의 참조 영상\\@Video1_프리비즈.mp4 — 그 구간만의 3D 릴'],
   ['plan', '배치도 영상', '배치도\\배치도.mp4 — 평면도·인물 위치·동선·카메라 (확인용, 생성 도구에는 넣지 않음) · 컷별 폴더를 고르면 배치도\\컷별\\컷ID.mp4도'],
-  ['cuts', '컷별 폴더', '컷별\\컷ID\\Seedance… — 컷 하나씩 만들 때'],
+  ['cuts', '컷별 폴더', '컷별\\컷ID\\모델 이름… — 컷 하나씩 만들 때'],
   ['info', '참고 자료', '참고 — 단위 요약 · 컷 정보 · 첫/마지막 프레임'],
 ]
 /* 작업 중에는 ‘닫기’ 버튼이 ‘취소’가 됨 */
@@ -2451,14 +2475,15 @@ function syncToolSel() {
   const sel = $('newTool'); if (!sel) return;
   const u = P.units.find(x => x.id === selUnit);
   if (u && P.presets[u.tool]) P.lastTool = u.tool;
-  sel.innerHTML = Object.entries(P.presets).map(([k, p]) => `<option value="${k}"${k === curTool() ? ' selected' : ''}>${esc(p.name)} (${p.minSec}~${p.maxSec}초)</option>`).join('');
-  $('newToolLbl').textContent = u ? `${u.id} 생성 도구` : '새 생성 단위 도구';
+  const en = Object.entries(P.presets).filter(([k, p]) => !p.off || k === curTool()), opt = ([k, p]) => `<option value="${k}"${k === curTool() ? ' selected' : ''}>${esc(p.name)} (${lenTxt(p)})</option>`;
+  sel.innerHTML = [['video', '영상 모델'], ['image', '이미지 모델']].map(([kind, lab]) => { const xs = en.filter(([, p]) => kindOf(p) === kind); return xs.length ? `<optgroup label="${lab}">${xs.map(opt).join('')}</optgroup>` : ''; }).join('');
+  $('newToolLbl').textContent = u ? `${u.id} 모델` : '새 생성 단위 모델';
 }
 $('newTool').onchange = e => {
   P.lastTool = e.target.value;
   const u = P.units.find(x => x.id === selUnit);
   if (u) {
-    histBefore(`${u.id} 도구 바꾸기`); u.tool = e.target.value; const ch = fitUnit(u, 'a'); touch(); layout(); renderTimeline(); if (tab === 'unit') renderUnitPane();
+    histBefore(`${u.id} 모델 바꾸기`); u.tool = e.target.value; const ch = fitUnit(u, 'a'); touch(); layout(); renderTimeline(); if (tab === 'unit') renderUnitPane();
     const { mn, mx, pr } = limOf(u.tool), [a, b] = unitRange(u);
     toast(`${u.id}를 ${pr.name}(으)로 바꿨습니다` + (ch ? ` — 제한 ${mn}~${mx}초에 맞춰 ${fs2(b - a)}초로 조정` : ''), 3500);
   } else touch();
@@ -2568,11 +2593,16 @@ function migratePlacements() {
 function boot2() {
   document.title = `${projName()} — 제작보드 v${INFO.version || ''}`;
   if (!P.presets) P.presets = {};
-  if (!P.presets.seedance25) { // 시댄스 2.5 추가 (2.0 바로 뒤에)
+  if (!P.presets.seedance25 && P.presets.seedance2) { // 영상 모델 B 추가 (A 바로 뒤에)
     const ent = Object.entries(P.presets), at = ent.findIndex(([k]) => k === 'seedance2') + 1;
-    ent.splice(at, 0, ['seedance25', { ...SEED25 }]); P.presets = Object.fromEntries(ent); touch();
+    ent.splice(at, 0, ['seedance25', clone(SEED25)]); P.presets = Object.fromEntries(ent); touch();
   }
-  for (const pr of Object.values(P.presets)) if (pr && /^시댄스 (2\.0|2\.5)$/.test(pr.name)) { pr.name = 'Seedance ' + pr.name.slice(4); touch(); }
+  { const OLD = /seedance|시댄스|미니맥스|minimax|hailuo/i, fresh = !Object.values(P.presets).some(p => p && p.kind);
+    for (const [k, d] of Object.entries(MODEL_DEFAULTS)) { const pr = P.presets[k];
+      if (!pr) { if (fresh) { P.presets[k] = clone(d); touch(); } continue; }
+      if (!pr.kind) { pr.kind = d.kind; touch(); }
+      if (OLD.test(pr.name) || OLD.test(pr.note || '')) { pr.name = d.name; pr.note = d.note; touch(); } }
+    for (const pr of Object.values(P.presets)) if (pr && !pr.kind) { pr.kind = 'video'; touch(); } }
   migrateReelV2();
   const preMig = migratePlacements();
   migrateReelV3();

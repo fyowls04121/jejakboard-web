@@ -6,7 +6,18 @@ if (location.search) history.replaceState(null, '', location.pathname); // ?star
 
 const st = document.createElement('style');
 st.textContent = `.homelink{font-weight:800;color:var(--accent);text-decoration:none;margin-right:10px;letter-spacing:-.01em}
-.brand{display:flex;align-items:center;gap:8px;min-width:0}.brand .projname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:36vw}`;
+.brand{display:flex;align-items:center;gap:8px;min-width:0}.brand .projname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:36vw}
+.mpick>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.mrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.mlab{width:52px;font-size:12px;color:var(--muted);flex:none}
+#sModels .mlab{width:76px}
+.mchip{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:8px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;line-height:1.25}
+.mchip small{font-size:11px;color:var(--muted)}
+.mchip:hover{border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}
+.mchip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--panel2));box-shadow:inset 0 0 0 1px var(--accent)}
+.mchip.tog:not(.on){opacity:.55}
+.mmore{background:none;border:0;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:2px 0;margin-top:2px}
+.mdet{margin-top:10px}.mdet summary{cursor:pointer;font-size:13px;color:var(--muted)}`;
 document.head.appendChild(st);
 
 // 프로젝트 목록: 저장하고 시작 화면으로

@@ -223,7 +223,7 @@ const LIS = {};
 const emit = (ch, d) => { for (const fn of LIS[ch] || []) { try { fn(d); } catch (e) { console.error(e); } } };
 
 /* ================= 프로젝트 ================= */
-const SEED_PRESETS = {"seedance2":{"name":"Seedance 2.0","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"4~15초. 레퍼런스 이미지 최대 9장(@image1~). 영상·오디오 레퍼런스 개수는 사용하는 사이트에서 확인하세요."},"seedance25":{"name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"4~30초, 24fps. 레퍼런스 이미지 최대 30장 · 영상 10개 · 오디오 10개 (합쳐서 50개까지). 480p/720p/1080p."},"minimax_h3":{"name":"미니맥스 H3 (레퍼런스 투 비디오)","minSec":1,"maxSec":10,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"영상 1개당 최대 10초, 768p. 이미지 9장·영상 3개·오디오 3개까지."},"hailuo02":{"name":"미니맥스 Hailuo 02 / 2.3","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"note":"6초 또는 10초. 1080p는 6초까지. 시작 이미지 1장."}};
+const SEED_PRESETS = {"seedance2":{"kind":"video","name":"영상 모델 A","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"4~15초. 참조 이미지 최대 9장(@image1~). 영상·오디오 참조 개수는 쓰는 서비스에서 확인하세요."},"seedance25":{"kind":"video","name":"영상 모델 B","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"4~30초. 참조 이미지 최대 30장 · 영상 10개 · 오디오 10개. 긴 구간을 한 번에 만들 때."},"minimax_h3":{"kind":"video","name":"영상 모델 C","minSec":1,"maxSec":10,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"off":true,"note":"1~10초. 참조 이미지 9장 · 영상 3개 · 오디오 3개. 짧은 컷을 하나씩 만들 때."},"hailuo02":{"kind":"video","name":"영상 모델 D","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"off":true,"note":"6초 또는 10초로만 만듭니다. 시작 이미지(첫 프레임) 1장으로 만드는 방식."},"img_a":{"kind":"image","name":"이미지 모델 A","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"참조 이미지 최대 10장. 컷의 첫 장면·키프레임 이미지를 만들 때."},"img_b":{"kind":"image","name":"이미지 모델 B","minSec":0,"maxSec":0,"fixed":[],"maxImages":4,"maxVideos":0,"maxAudio":0,"off":true,"note":"참조 이미지 최대 4장. 인물·의상·배경 설정 이미지를 만들 때."},"img_c":{"kind":"image","name":"이미지 모델 C","minSec":0,"maxSec":0,"fixed":[],"maxImages":1,"maxVideos":0,"maxAudio":0,"off":true,"note":"이미지 1장을 고쳐 그리는 편집형."}};
 let DATA = null; // 마지막으로 저장한 프로젝트 내용
 async function projectInfo(data) {
   DATA = data;
@@ -287,9 +287,12 @@ function cutsFromCsv(text) {
   if (!cuts.length) throw new Error('CSV에서 컷을 찾지 못했습니다');
   return cuts;
 }
-function projectFrom(title, cuts, previs) {
+function projectFrom(title, cuts, previs, on) {
   const scenes = [...new Set(cuts.map(c => c.scene))].map(id => ({ id, title: '', costume: '' }));
-  return { version: 1, title, previs: previs || '', scenes, cuts, refs: {}, units: [], presets: JSON.parse(JSON.stringify(SEED_PRESETS)), nextUnit: 1 };
+  const presets = JSON.parse(JSON.stringify(SEED_PRESETS));
+  if (on && on.length) for (const [k, p] of Object.entries(presets)) { if (on.includes(k)) delete p.off; else p.off = true; }
+  const first = Object.keys(presets).find(k => !presets[k].off && presets[k].kind === 'video') || Object.keys(presets).find(k => !presets[k].off);
+  return { version: 1, title, previs: previs || '', scenes, cuts, refs: {}, units: [], presets, lastTool: first, nextUnit: 1 };
 }
 
 /* ================= 시작 화면 (프로젝트 고르기 · 새로 만들기 · 샘플) ================= */
@@ -310,6 +313,10 @@ const WCSS = `
 .wl-limit b{color:var(--warn)}.wl-limit ul{margin:6px 0 0;padding-left:18px}
 .wl-msg{min-height:18px;font-size:12px;color:var(--warn)}
 .wl a{color:var(--accent)}
+.wl-models{display:flex;flex-direction:column;gap:8px}.wl-mrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wl-mrow>span{width:72px;font-size:12px;color:var(--muted)}
+.wl .wl-mc{display:inline-flex;flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.wl-mc input{display:none}.wl-mc:has(input:checked){border-color:var(--accent);color:var(--fg);background:color-mix(in srgb,var(--accent) 16%,var(--panel2))}
+.wl-mc:has(input:checked)::before{content:"✓";color:var(--accent);font-weight:700}
 .wl-busy{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;text-align:center;padding:20px}`;
 function busy(msg) { let el = document.getElementById('wlBusy'); if (msg == null) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'wlBusy'; el.className = 'wl-busy'; document.body.appendChild(el); } el.textContent = msg; }
 const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -328,7 +335,7 @@ async function welcome(msg) {
     el.innerHTML = `<div class="wl-in">
       <p class="sub" style="margin:0 0 6px"><a href="/">← 소개 페이지</a></p>
       <h1>생성형 AI 영상 제작보드</h1>
-      <p class="sub">컷마다 레퍼런스·프리비즈·프롬프트를 한 화면에서 관리하고, AI 영상 툴에 넣을 ‘생성 패키지’를 자동으로 정리합니다.</p>
+      <p class="sub">컷마다 레퍼런스·프리비즈·프롬프트를 한 화면에서 관리하고, 생성형 AI 모델에 넣을 ‘생성 패키지’를 자동으로 정리합니다.</p>
       ${msg ? `<p class="wl-msg">${escH(msg)}</p>` : ''}
       ${limitHtml()}
       ${list.length ? `<div class="wl-card" style="margin-bottom:14px"><h2>이 브라우저에 저장된 프로젝트</h2><div class="wl-list">${list.map(p => `<div class="wl-item"><b>${escH(p.title || '제목 없음')}</b><small>${new Date(p.updated).toLocaleString('ko-KR')}</small><button class="btn sm primary" data-open="${p.id}">열기</button><button class="btn sm danger" data-del="${p.id}">삭제</button></div>`).join('')}</div></div>` : ''}
@@ -344,6 +351,8 @@ async function welcome(msg) {
           <label class="opt"><input type="radio" name="wlHow" value="csv"><span>장면구성표 CSV 가져오기<small>열: 컷 ID, 씬, 3D 릴 시작(초), 3D 릴 끝(초) 또는 길이(초), 카메라, 장소, 등장, 장면 설명, 대사 … (제작보드가 내보낸 ‘장면구성표_전체.csv’ 그대로 가능) <a href="/sample/장면구성표_예시.csv" download>예시 CSV 받기</a></small><input type="file" id="wlCsv" accept=".csv,text/csv" style="margin-top:4px"></span></label>
           <label class="opt"><input type="radio" name="wlHow" value="even"><span>일정한 길이로 나누기<small><input type="number" id="wlEven" value="3" min="0.5" step="0.5" style="width:70px"> 초마다 컷 하나 (프리비즈가 없으면 컷 10개)</small></span></label>
         </div>
+        <div><div style="font-size:12px;color:var(--muted);margin-bottom:6px">쓸 생성형 AI 모델 <span>— 여러 개 골라도 됩니다 · 나중에 설정 탭에서 바꿀 수 있습니다</span></div>
+          <div class="wl-models">${[['video', '영상 모델'], ['image', '이미지 모델']].map(([kind, lab]) => `<div class="wl-mrow"><span>${lab}</span>${Object.entries(SEED_PRESETS).filter(([, p]) => p.kind === kind).map(([k, p]) => `<label class="wl-mc" title="${escH(p.note)}"><input type="checkbox" name="wlModel" value="${k}"${p.off ? '' : ' checked'}>${escH(p.name)}</label>`).join('')}</div>`).join('')}</div></div>
         <div class="wl-msg" id="wlMsg"></div>
         <button class="btn primary" id="wlGo">프로젝트 만들기</button>
       </div>
@@ -366,6 +375,7 @@ async function welcome(msg) {
       if (pf && pf.size > LIMIT.file) return say(`프리비즈 영상이 ${MB_(pf.size)}입니다. 웹 버전은 파일 하나 ${MB_(LIMIT.file)}까지입니다 — 해상도를 낮추거나 나눠서 넣어 주세요.`);
       if (how === 'detect' && !pf) return say('자동으로 찾으려면 3D 프리비즈 영상을 골라 주세요. (없으면 CSV나 일정한 길이로 나누기를 고르세요)');
       if (how === 'csv' && !cf) return say('장면구성표 CSV 파일을 골라 주세요.');
+      if (!el.querySelector('input[name=wlModel]:checked')) return say('쓸 생성형 AI 모델을 하나 이상 골라 주세요.');
       try {
         busy('프로젝트를 만드는 중…');
         PID = await newProjectId(); let previsRel = '', total = 0;
@@ -377,7 +387,7 @@ async function welcome(msg) {
           const times = await detect(pf, 0.12); cuts = cutsFromBounds(times, total || durOfLogs([]) || 10, 10);
         } else { const step = Math.max(0.5, +$w('wlEven').value || 3), T = total || step * 10, b = []; for (let t = step; t < T - 0.25; t += step) b.push(t); cuts = cutsFromBounds(b, T, 10); }
         if (!cuts.length) cuts = [blankCut('S01_C0010', 'S01', 0, total || 3)];
-        const data = projectFrom(title, cuts, previsRel);
+        const data = projectFrom(title, cuts, previsRel, [...el.querySelectorAll('input[name=wlModel]:checked')].map(x => x.value));
         for (const d of ['미디어', '프리비즈', '레퍼런스/캐릭터', '레퍼런스/배경', '레퍼런스/소품', '생성단위', '생성영상']) await dirsAdd(d);
         await kvSet('proj:' + PID, data); await projTouch(PID, title);
         busy(null); done(await openProject(PID));
