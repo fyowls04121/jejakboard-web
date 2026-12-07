@@ -2701,8 +2701,18 @@ async function mbGo(p, { push = true } = {}) {
   const r = await api.mbList(p); if (mbKey(mbCur()) !== mbKey(p)) return;
   MB.list = r; MB.kids[mbKey(p)] = r.dirs || []; mbRenderGrid(); mbRenderTree();
 }
+// 지금 보는 위치를 읽히는 말로: ‘이 프로젝트 › 레퍼런스 › 캐릭터’, ‘PC 폴더 › 연결한 폴더 이름 › 하위 폴더’ (웹의 가상 경로는 감춤)
+function mbLabel(p) {
+  const j = a => a.filter(Boolean).join(' › '), proj = MB.roots && MB.roots.project;
+  if (proj && mbUnder(p, proj)) return j(['이 프로젝트', ...mbNorm(p).slice(mbNorm(proj).length).split(/[\/]/)]);
+  if (p === '/pc/+') return 'PC 폴더 연결하기';
+  if (p === '/pc') return '연결한 PC 폴더';
+  const m = /^\/pc\/([^/]+)(\/.*)?$/.exec(p);
+  if (m) { const r = ((MB.roots && MB.roots.quick) || []).find(x => x.path === '/pc/' + m[1]); return j(['PC 폴더', r ? r.name : '연결한 폴더', ...(m[2] || '').split('/')]); }
+  return p;
+}
 function mbBar() {
-  const p = mbCur(); $('mbPath').textContent = '‎' + p; $('mbPath').title = p;
+  const p = mbCur(), lb = mbLabel(p); $('mbPath').textContent = '‎' + lb; $('mbPath').title = lb;
   $('mbBack').disabled = !MB.hist[MBS.tab].length; $('mbFwd').disabled = !MB.fut[MBS.tab].length;
   const par = mbParent(p); $('mbUp').disabled = !par || (MBS.tab === 'project' && !mbUnder(par, MB.roots.project));
   const proj = MBS.tab === 'project'; $('mbNewDir').hidden = !proj;

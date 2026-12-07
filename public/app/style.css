@@ -496,7 +496,7 @@ footer.status .saved{min-width:96px;text-align:right}
 .mb-bar{display:flex;align-items:center;gap:3px;padding:4px 6px;border-bottom:1px solid var(--line);flex:none;min-width:0}
 .mb-bar .ibtn{height:24px;min-width:24px;padding:0 4px;font-size:14px;flex:none}
 .mb-bar .ibtn:disabled{opacity:.35}
-.mb-path{flex:1;min-width:30px;font-family:var(--f-mono);font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+.mb-path{flex:1;min-width:30px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
 .mb-q{width:110px;min-width:60px;flex:0 1 110px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px 6px;color:var(--fg);font-size:11.5px}
 .mb-body{flex:1;min-height:0;display:grid;grid-template-columns:var(--mbtw,130px) 4px minmax(0,1fr)}
 .mb-tree{overflow:auto;padding:4px 0;min-width:0}
