@@ -3,35 +3,35 @@
 
 /* --- 색: 단단한 면(타임라인 블록·고정 라벨용) + 유리 면 --- */
 :root,:root[data-theme="dark"]{
-  --bg:#0c0c0d; --panel:#151517; --card:#1c1c1f; --panel2:#1c1c1f; --line:#2a2a2e; --fg:#ededef; --muted:#a1a1a8; --dim:#6e6e76;
-  --brand:#5b9bff; --brand-hi:#a9c9ff; --brand-ink:#05101f; --accent:#5b9bff; --accent-hi:#a9c9ff; --accent-ink:#05101f;
-  --info:#7fb2e0; --ok:#86cf8f; --warn:#e9c46a; --bad:#ff8a7a; --rev:#b9a3f5;
-  --glass:rgba(255,255,255,.028); --glass-2:rgba(255,255,255,.065); --gline:rgba(255,255,255,.09);
-  --ghi:inset 0 1px 0 rgba(255,255,255,.08);
-  --gshadow:0 18px 40px -22px rgba(0,0,0,.85);
-  --blob1:#1b1b1e; --blob2:#161618; --blob3:#1d1d21;
+  --bg:#101820; --panel:#16212b; --card:#1c2834; --panel2:#1c2834; --line:#283848; --fg:#f0f5f7; --muted:#a9bccb; --dim:#7394ac;
+  --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#9fc0d6; --accent-hi:#d4e4ee; --accent-ink:#101820;
+  --info:#8fb6d3; --ok:#8fd0a2; --warn:#e8c872; --bad:#f2937f; --rev:#b9b0ee;
+  --glass:rgba(240,245,247,.035); --glass-2:rgba(240,245,247,.085); --gline:rgba(240,245,247,.13);
+  --ghi:inset 0 1px 0 rgba(255,255,255,.14);
+  --gshadow:0 20px 44px -22px rgba(0,0,0,.75);
+  --blob1:#101820; --blob2:#7394ac; --blob3:#354b60;
   color-scheme:dark;
 }
 :root[data-theme="gray"]{
-  --bg:#3a3b3e; --panel:#434448; --card:#4c4d52; --panel2:#4c4d52; --line:#57595e; --fg:#f4f4f5; --muted:#c7c8cc; --dim:#9c9ea4;
-  --hover:#5b5d62; --line2:#65676d;
-  --brand:#8ab6ff; --brand-hi:#cfe1ff; --brand-ink:#0b1424; --accent:#8ab6ff; --accent-hi:#cfe1ff; --accent-ink:#0b1424;
-  --info:#9cc6ef; --ok:#9fd497; --warn:#f0cf6e; --bad:#ff8a7a; --rev:#cdb8f7;
-  --glass:rgba(255,255,255,.06); --glass-2:rgba(255,255,255,.12); --gline:rgba(255,255,255,.18);
-  --ghi:inset 0 1px 0 rgba(255,255,255,.2);
-  --gshadow:0 18px 40px -22px rgba(0,0,0,.55);
-  --blob1:#4a5163; --blob2:#46474b; --blob3:#4b4e57;
+  --bg:#2b3946; --panel:#334453; --card:#3b4d5e; --panel2:#3b4d5e; --line:#4a5e71; --fg:#f0f5f7; --muted:#c3d3de; --dim:#94abbd;
+  --hover:#46596b; --line2:#566b7f;
+  --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#b8d0de; --accent-hi:#e3eef4; --accent-ink:#101820;
+  --info:#a6c7de; --ok:#9fd8ae; --warn:#f0cf6e; --bad:#ff9a87; --rev:#cdc4f5;
+  --glass:rgba(240,245,247,.06); --glass-2:rgba(240,245,247,.13); --gline:rgba(240,245,247,.2);
+  --ghi:inset 0 1px 0 rgba(255,255,255,.22);
+  --gshadow:0 20px 44px -22px rgba(0,0,0,.5);
+  --blob1:#2b3946; --blob2:#7394ac; --blob3:#4a6278;
   color-scheme:dark;
 }
 :root[data-theme="light"]{
-  --bg:#eef2f7; --panel:#f7f9fc; --card:#ffffff; --panel2:#ffffff; --line:#dbe2ec; --fg:#0f172a; --muted:#526072; --dim:#8692a4;
-  --brand:#2563eb; --brand-hi:#93c5fd; --brand-ink:#ffffff; --accent:#2563eb; --accent-hi:#93c5fd; --accent-ink:#ffffff;
-  --info:#1f6fbf; --ok:#1f7a3a; --warn:#9a6400; --bad:#c62828; --rev:#6d4bd1;
+  --bg:#f0f5f7; --panel:#f6f9fa; --card:#ffffff; --panel2:#ffffff; --line:#d3e0e8; --fg:#101820; --muted:#354b60; --dim:#7394ac;
+  --brand:#101820; --brand-hi:#354b60; --brand-ink:#f0f5f7; --accent:#354b60; --accent-hi:#7394ac; --accent-ink:#f0f5f7;
+  --info:#2f6690; --ok:#25774a; --warn:#946200; --bad:#b93a2e; --rev:#5b4bb0;
   --c-chun:#c54fb6; --c-mong:#2a8fb8; --c-bang:#5f8f2a; --c-sh2:#a39500;
-  --glass:rgba(255,255,255,.45); --glass-2:rgba(255,255,255,.75); --gline:rgba(255,255,255,.95);
+  --glass:rgba(255,255,255,.42); --glass-2:rgba(255,255,255,.74); --gline:rgba(255,255,255,.95);
   --ghi:inset 0 1px 0 #fff;
-  --gshadow:0 18px 40px -24px rgba(28,44,84,.28);
-  --blob1:#d4e2ff; --blob2:#e6edf8; --blob3:#dde9fb;
+  --gshadow:0 18px 40px -24px rgba(16,24,32,.3);
+  --blob1:#ffffff; --blob2:#b8d0de; --blob3:#d6e4ec;
   color-scheme:light;
 }
 :root[data-theme="light"] .cutname .idx{color:var(--accent-hi)}
@@ -40,8 +40,9 @@
 /* --- 글꼴 · 배경 빛 --- */
 body{--f-mono:"JetBrains Mono",Consolas,"Cascadia Mono",monospace;font-family:"Pretendard Variable",Pretendard,var(--f-body);background:var(--bg);word-break:keep-all}
 body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
-  background:radial-gradient(38% 42% at 82% 12%,var(--blob1),transparent 70%),radial-gradient(30% 38% at 8% 80%,var(--blob2),transparent 70%),radial-gradient(34% 40% at 55% 100%,var(--blob3),transparent 70%);
-  filter:blur(30px)}
+  background:radial-gradient(55% 70% at 4% 96%,var(--blob2),transparent 68%),radial-gradient(60% 70% at 22% 70%,var(--blob3),transparent 72%),radial-gradient(45% 50% at 92% 6%,var(--blob1),transparent 70%);
+  filter:blur(40px)}
+:root[data-theme="dark"] body::before,:root:not([data-theme]) body::before{opacity:.75}
 .app{position:relative;z-index:0;gap:0;padding:8px;row-gap:0}
 
 /* --- 유리 면 --- */
@@ -93,15 +94,15 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 .scrub .knob{border-color:var(--accent)}
 
 
-/* ===== 타임라인 색 배치 (화이트 + 블루) =====
+/* ===== 타임라인 색 배치 (네이비 · 스틸 블루 · 오프화이트) =====
    줄마다 고유 색: 생성 단위·생성 영상 = 블루 / 프리비즈 = 회색 / 오디오 = 하늘 / 상태 = 뜻 색.
    색만으로 알리지 않도록 라벨 앞 막대 + 글자를 함께 씀. */
-:root,:root[data-theme="dark"]{--tk-gen:#5b9bff;--tk-pv:#8b8b94;--tk-au:#4fb3d9;--tk-dl:#9d8cf0;--tk-st:#8b8b94;
-  --st-wait:#6e6e76;--st-gen:#e9b949;--st-rev:#9d8cf0;--st-done:#5fc27e;--lane-alt:rgba(255,255,255,.018)}
-:root[data-theme="gray"]{--tk-gen:#8ab6ff;--tk-pv:#b4b6bc;--tk-au:#7cc8e6;--tk-dl:#b9a9f7;--tk-st:#c7c8cc;
-  --st-wait:#9c9ea4;--st-gen:#f0cf6e;--st-rev:#c4b5fd;--st-done:#86d69a;--lane-alt:rgba(255,255,255,.03)}
-:root[data-theme="light"]{--tk-gen:#2563eb;--tk-pv:#64748b;--tk-au:#0e86b8;--tk-dl:#6d4bd1;--tk-st:#64748b;
-  --st-wait:#64748b;--st-gen:#c27c0e;--st-rev:#6d4bd1;--st-done:#1f8a4c;--lane-alt:rgba(15,23,42,.022)}
+:root,:root[data-theme="dark"]{--tk-gen:#9fc0d6;--tk-pv:#7f8b96;--tk-au:#b8d0de;--tk-dl:#a9a2e6;--tk-st:#7f8b96;
+  --st-wait:#6d7f8f;--st-gen:#e8c872;--st-rev:#b9b0ee;--st-done:#8fd0a2;--lane-alt:rgba(240,245,247,.018)}
+:root[data-theme="gray"]{--tk-gen:#b8d0de;--tk-pv:#a3b0bb;--tk-au:#cfe0ea;--tk-dl:#c3bcf3;--tk-st:#c3d3de;
+  --st-wait:#94abbd;--st-gen:#f0cf6e;--st-rev:#cdc4f5;--st-done:#9fd8ae;--lane-alt:rgba(240,245,247,.03)}
+:root[data-theme="light"]{--tk-gen:#354b60;--tk-pv:#8593a0;--tk-au:#7394ac;--tk-dl:#5b4bb0;--tk-st:#7394ac;
+  --st-wait:#7394ac;--st-gen:#b27a12;--st-rev:#5b4bb0;--st-done:#25774a;--lane-alt:rgba(16,24,32,.02)}
 
 /* 줄 라벨: 왼쪽 색 막대로 어느 줄인지 */
 .trk .lbl{position:sticky;box-shadow:inset 3px 0 0 var(--tkc,transparent)}
@@ -189,3 +190,29 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
   .btn,.tab,.ibtn,.mchip,.scene-chip,.ctxmenu,.toast,.modal-card{transition:opacity 150ms ease,background-color 150ms ease}
   .btn:active,.ibtn:active,.tab:active,.mchip:active{transform:none!important}
 }
+
+/* ===== 유리 알약 고르기 (glass-seg.js) =====
+   고른 항목 아래 유리 알약이 깔리고, 누른 채 옆으로 끌면 미끄러지며 고름 */
+.gseg{position:relative;isolation:isolate}
+.gseg > :not(.gthumb){position:relative;z-index:1}
+.gseg .gthumb{position:absolute;z-index:0;left:0;top:0;border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.6));border:1px solid rgba(255,255,255,.95);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 2px rgba(16,24,32,.07),0 6px 16px -8px rgba(16,24,32,.4);
+  transition:transform 280ms var(--ease-out),width 280ms var(--ease-out),height 280ms var(--ease-out),opacity .2s ease}
+:root[data-theme="gray"] .gseg .gthumb,:root[data-theme="dark"] .gseg .gthumb,:root:not([data-theme]) .gseg .gthumb{
+  background:linear-gradient(180deg,rgba(240,245,247,.24),rgba(240,245,247,.07));border-color:rgba(240,245,247,.26);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 2px rgba(0,0,0,.25),0 8px 20px -10px rgba(0,0,0,.65)}
+.gseg.sliding{cursor:grabbing}
+.gseg.sliding .gthumb{filter:brightness(1.08)}
+/* 알약이 깔리므로 고른 항목 자체의 배경은 비움 */
+.gseg .tab.on,.gseg .ibtn.on,.gseg .mbt.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--fg)}
+.gseg .tab,.gseg .ibtn,.gseg .mbt{touch-action:pan-y;user-select:none}
+.gseg .tab.on,.gseg .mbt.on{font-weight:700}
+.mb-tabs.gseg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--glass);border:1px solid var(--gline);box-shadow:var(--ghi);margin:6px 8px}
+.mb-tabs.gseg .mbt{border-bottom:0;border-radius:999px;padding:4px 12px}
+.monctl.gseg [data-mon],.tgroup.tools.gseg .ibtn{border-radius:999px}
+@media (prefers-reduced-motion:reduce){.gseg .gthumb{transition:opacity .15s ease}}
+/* 라이트: 알약 길(바탕)은 살짝 어둡게 파고, 알약은 밝은 유리로 떠 보이게 */
+:root[data-theme="light"] .gseg{background:linear-gradient(180deg,rgba(53,75,96,.10),rgba(53,75,96,.05))!important;border-color:rgba(53,75,96,.10)!important;box-shadow:inset 0 1px 2px rgba(16,24,32,.08),0 1px 0 rgba(255,255,255,.8)!important}
+:root[data-theme="light"] .gseg .gthumb{background:linear-gradient(180deg,#fff,rgba(255,255,255,.82));box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(16,24,32,.12),0 6px 16px -6px rgba(16,24,32,.32)}
+:root[data-theme="gray"] .gseg,:root[data-theme="dark"] .gseg,:root:not([data-theme]) .gseg{background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.08))!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.06)!important}

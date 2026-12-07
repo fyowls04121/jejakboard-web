@@ -122,3 +122,12 @@ new MutationObserver(async () => {
   } catch { el.textContent = ''; } finally { busy = false; }
 }).observe(document.getElementById('pane-set'), { childList: true });
 })();
+
+// 유리 알약 고르기 (누르기 + 끌어서 미끄러지며 고르기): 오른쪽 탭 · 모니터 보기 · 타임라인 도구 · 미디어 브라우저 탭
+(function gsegs(n = 0) {
+  if (!window.glassSeg || !document.querySelector('.tabs .tab')) { if (n < 100) setTimeout(() => gsegs(n + 1), 100); return; }
+  glassSeg(document.querySelector('.tabs'), '.tab');
+  glassSeg(document.querySelector('.monctl'), '[data-mon]');
+  glassSeg(document.querySelector('.tgroup.tools'), '[data-tool]');
+  glassSeg(document.querySelector('.mb-tabs'), '.mbt');
+})();

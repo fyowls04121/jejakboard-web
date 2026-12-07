@@ -208,7 +208,7 @@ function unitCuts(u) { const [A, B] = unitRange(u); const out = []; for (let i =
 /* ---------- 대사 클립: 타임라인 ‘대사’ 줄에서 위치·길이 조절, 지우기 — 편집 타임라인의 절대 시간(t0~t1)으로 저장해서 컷 길이를 바꿔도 움직이지 않음 ---------- */
 let selDlg = null, selReel = null, selTake = null;
 /* 레이블 색 (프리미어식) — 기본: 프리비즈 파랑 · 생성 영상 청록 · 생성 단위 남보라 · 대사는 인물 색 */
-const LDEF = { previs: '#7C8595', gen: '#3B82F6', units: '#2563EB', a1: '#3B7BE0', aud: '#2B9FCF' }; // 타임라인 기본 색: 생성 블루 · 프리비즈 회색 · 오디오 하늘
+const LDEF = { previs: '#808C97', gen: '#6F91AB', units: '#4E6E8A', a1: '#5F87A6', aud: '#86A8BF' }; // 타임라인 기본 색: 스틸 블루 계열 · 프리비즈 회색
 const labelCut = c => c.label || LDEF.previs, labelUnit = u => u.label || LDEF.units, labelGen = u => u.glabel || LDEF.gen, labelDlg = d => d.label || whoColor(d.who), labelA1 = u => u.alabel || LDEF.a1, labelAud = a => a.label || LDEF.aud;
 /* 줄 잠금 (타임라인) */
 const TRNAME = { previs: '프리비즈', gen: '생성 영상', units: '생성 단위', dlg: '대사', a1: 'A1 생성 소리', a2: 'A2 오디오', a3: 'A3 오디오' };

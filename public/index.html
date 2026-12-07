@@ -18,45 +18,45 @@
   --screen:#0c0f14;
 }
 html[data-theme="light"]{
-  --bg:#eef2f7;--ink:#0f172a;--muted:#526072;--faint:#8692a4;
-  --accent:#2563eb;--accent-hi:#93c5fd;--on-accent:#fff;
+  --bg:#f0f5f7;--ink:#101820;--muted:#354b60;--faint:#7394ac;
+  --accent:#354b60;--accent-hi:#7394ac;--on-accent:#f0f5f7;
   --glass:rgba(255,255,255,.38);--glass-2:rgba(255,255,255,.7);--glass-line:rgba(255,255,255,.9);--glass-edge:rgba(18,28,48,.10);
   --hi:inset 0 1px 0 rgba(255,255,255,1),inset 0 -1px 1px rgba(18,28,48,.06);
   --shadow:0 24px 60px -24px rgba(28,44,84,.35),0 2px 8px rgba(28,44,84,.06);
-  --blob1:#d4e2ff;--blob2:#e6edf8;--blob3:#dde9fb;
-  --dot-on:#0f172a;--dot-off:rgba(20,26,38,.09);
+  --blob1:#ffffff;--blob2:#b8d0de;--blob3:#d6e4ec;
+  --dot-on:#101820;--dot-off:rgba(20,26,38,.09);
   --warn:#9a6400;--ok:#26803a;
-  --gen:#2563eb;
-  --gen-hi:#93c5fd;
-  --on-gen:#fff;
+  --gen:#101820;
+  --gen-hi:#354b60;
+  --on-gen:#f0f5f7;
   color-scheme:light;
 }
 html[data-theme="gray"]{
-  --bg:#3a3b3e;--ink:#f4f4f5;--muted:#c7c8cc;--faint:#9c9ea4;
-  --accent:#8ab6ff;--accent-hi:#cfe1ff;--on-accent:#0b1424;
+  --bg:#2b3946;--ink:#f0f5f7;--muted:#c3d3de;--faint:#94abbd;
+  --accent:#b8d0de;--accent-hi:#e3eef4;--on-accent:#101820;
   --glass:rgba(255,255,255,.07);--glass-2:rgba(255,255,255,.15);--glass-line:rgba(255,255,255,.24);--glass-edge:rgba(0,0,0,.3);
   --hi:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 1px rgba(0,0,0,.25);
   --shadow:0 24px 60px -24px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.15);
-  --blob1:#4a5163;--blob2:#46474b;--blob3:#4b4e57;
-  --dot-on:#f4f4f5;--dot-off:rgba(255,255,255,.09);
+  --blob1:#2b3946;--blob2:#7394ac;--blob3:#4a6278;
+  --dot-on:#f0f5f7;--dot-off:rgba(255,255,255,.09);
   --warn:#f0cf6e;--ok:#9fd497;
-  --gen:#8ab6ff;
-  --gen-hi:#cfe1ff;
-  --on-gen:#0b1424;
+  --gen:#f0f5f7;
+  --gen-hi:#ffffff;
+  --on-gen:#101820;
   color-scheme:dark;
 }
 html[data-theme="dark"]{
-  --bg:#0c0c0d;--ink:#ededef;--muted:#a1a1a8;--faint:#6e6e76;
-  --accent:#5b9bff;--accent-hi:#a9c9ff;--on-accent:#05101f;
+  --bg:#101820;--ink:#f0f5f7;--muted:#a9bccb;--faint:#7394ac;
+  --accent:#9fc0d6;--accent-hi:#d4e4ee;--on-accent:#101820;
   --glass:rgba(255,255,255,.035);--glass-2:rgba(255,255,255,.085);--glass-line:rgba(255,255,255,.13);--glass-edge:rgba(0,0,0,.5);
   --hi:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 1px rgba(0,0,0,.4);
   --shadow:0 30px 70px -28px rgba(0,0,0,.8),0 2px 8px rgba(0,0,0,.3);
-  --blob1:#1b1b1e;--blob2:#161618;--blob3:#1d1d21;
-  --dot-on:#ededef;--dot-off:rgba(255,255,255,.07);
+  --blob1:#101820;--blob2:#7394ac;--blob3:#354b60;
+  --dot-on:#f0f5f7;--dot-off:rgba(255,255,255,.07);
   --warn:#f0cf6e;--ok:#9fd497;
-  --gen:#5b9bff;
-  --gen-hi:#a9c9ff;
-  --on-gen:#05101f;
+  --gen:#f0f5f7;
+  --gen-hi:#ffffff;
+  --on-gen:#101820;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -64,7 +64,7 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;transition:background-color .4s ease,color .4s ease}
 /* 유리 뒤에 비치는 빛 */
 body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
-  background:radial-gradient(38% 42% at 78% 18%,var(--blob1),transparent 70%),radial-gradient(30% 36% at 12% 72%,var(--blob2),transparent 70%),radial-gradient(34% 40% at 58% 92%,var(--blob3),transparent 70%);
+  background:radial-gradient(55% 70% at 4% 96%,var(--blob2),transparent 68%),radial-gradient(60% 70% at 22% 70%,var(--blob3),transparent 72%),radial-gradient(45% 50% at 92% 6%,var(--blob1),transparent 70%);
   filter:blur(30px);opacity:.95;transition:background .5s ease}
 a{color:inherit}
 img,video{display:block;max-width:100%}
@@ -112,7 +112,16 @@ img,video{display:block;max-width:100%}
 .seg{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:44px;padding:4px;border-radius:var(--r-pill);background:var(--glass);border:1px solid var(--glass-line);box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
 .seg button{position:relative;z-index:1;height:36px;border:0;background:none;color:var(--muted);border-radius:var(--r-pill);cursor:pointer;display:grid;place-items:center;transition:color .2s ease,transform 160ms cubic-bezier(.23,1,.32,1)}
 .seg button[aria-pressed="true"]{color:var(--ink)}
-.seg .thumb{position:absolute;z-index:0;top:4px;left:4px;width:44px;height:36px;border-radius:var(--r-pill);background:linear-gradient(180deg,var(--glass-2),var(--glass));border:1px solid var(--glass-line);box-shadow:var(--hi),0 4px 12px -4px rgba(0,0,0,.3);transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.seg .gthumb{position:absolute;z-index:0;left:0;top:0;border-radius:var(--r-pill);pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.55));border:1px solid rgba(255,255,255,.95);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 2px rgba(16,24,32,.08),0 6px 16px -8px rgba(16,24,32,.45);
+  transition:transform 280ms cubic-bezier(.23,1,.32,1),width 280ms cubic-bezier(.23,1,.32,1),opacity .2s ease}
+html[data-theme="gray"] .seg .gthumb,html[data-theme="dark"] .seg .gthumb{background:linear-gradient(180deg,rgba(240,245,247,.26),rgba(240,245,247,.08));border-color:rgba(240,245,247,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 20px -10px rgba(0,0,0,.6)}
+.seg.sliding .gthumb{transform-origin:center;filter:brightness(1.06)}
+.seg.sliding{cursor:grabbing}
+html[data-theme="light"] .seg{background:linear-gradient(180deg,rgba(53,75,96,.10),rgba(53,75,96,.05));border-color:rgba(53,75,96,.10)}
+.seg button{touch-action:pan-y}
 .navlinks{display:flex;gap:2px}
 
 /* ===== 첫 화면 ===== */
@@ -248,7 +257,6 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
       <a class="l" href="#next">앞으로</a>
     </div>
     <div class="seg" role="group" aria-label="화면 테마">
-      <span class="thumb" aria-hidden="true"></span>
       <button type="button" data-theme-set="light" aria-label="라이트 테마" title="라이트"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/></svg></button>
       <button type="button" data-theme-set="gray" aria-label="그레이 테마" title="그레이"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></svg></button>
       <button type="button" data-theme-set="dark" aria-label="다크 테마" title="다크"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z"/></svg></button>
@@ -403,6 +411,7 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
   <div class="wrap">생성형 AI 영상 제작보드 · DSU AI 챌린지 2026 A트랙 출품작 · 외부 AI API를 쓰지 않습니다 (토큰 사용량 0)</div>
 </footer>
 
+<script src="/glass-seg.js"></script>
 <script>
 (() => {
   // 도트 매트릭스 글꼴 (5×7)
@@ -429,11 +438,12 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
   const root = document.documentElement, seg = document.querySelector('.seg'), btns = [...seg.querySelectorAll('[data-theme-set]')];
   function setTheme(t, save) {
     root.dataset.theme = t;
-    btns.forEach((b, i) => { const on = b.dataset.themeSet === t; b.setAttribute('aria-pressed', on); if (on) seg.querySelector('.thumb').style.transform = `translateX(${i * 44}px)`; });
+    btns.forEach((b, i) => { const on = b.dataset.themeSet === t; b.setAttribute('aria-pressed', on); });
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
     if (save) try { localStorage.setItem('jb-theme2', t); } catch {}
   }
   btns.forEach(b => b.onclick = () => setTheme(b.dataset.themeSet, true));
+  if (window.glassSeg) glassSeg(seg, '[data-theme-set]');
   setTheme(root.dataset.theme || 'light');
 
   // 제품 화면: 생성 영상의 타임코드(분:초:프레임)와 타임라인 재생 선
