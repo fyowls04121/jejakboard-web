@@ -420,7 +420,9 @@ footer.status .saved{min-width:96px;text-align:right}
 
 /* 0.17 시나리오·배치도 잠금 편집 */
 .lockbtn{white-space:nowrap}
-.lockbtn svg,.note svg{vertical-align:-2px;margin-right:3px}
+.lockbtn svg,.note svg{vertical-align:-2px;margin-right:3px;color:var(--lockc,var(--accent));stroke-width:1.9}
+[data-theme="light"] .lockbtn svg,[data-theme="light"] .note svg{--lockc:#4f86b0}
+.ptext{min-height:160px}
 .lockbtn.on{border-color:var(--accent);color:var(--accent)}
 .scen-edit{outline:1px dashed var(--accent);outline-offset:-1px}
 .dedit{display:flex;flex-direction:column;gap:6px;margin-top:6px}

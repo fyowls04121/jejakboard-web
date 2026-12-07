@@ -1060,9 +1060,10 @@ function renderUnitPane0() {
       <h3>레퍼런스 ${refs.length}장 ${pr && pr.maxImages != null ? `<span class="note">/ 최대 ${pr.maxImages}</span>` : ''}${(!isImg(pr) && genOf('u', u)) ? '<span class="note">— 직접 쓰는 프롬프트용 번호입니다. 생성 단위 프롬프트는 위 ‘올릴 사진’ 순서를 따르세요</span>' : ''}<span class="spacer"></span><span class="note">누르면 빼기·넣기</span><button class="btn sm" type="button" id="uAddRef">추가</button></h3>
       <div class="refs">${GROUPS.flatMap(g => all.filter(k => P.refs[k] && P.refs[k].group === g)).map(k => { const on = refs.includes(k); return `<button class="ref${on ? '' : ' off'}" type="button" data-toggle="${k}">${on ? `<i class="num">${esc(refTag('img', refs.indexOf(k) + 1))}</i>` : ''}<img src="${urlOf(P.refs[k].file)}" alt="" loading="lazy"><span>${esc(P.refs[k].name)}</span></button>`; }).join('') || '<p class="note">포함된 컷에 레퍼런스가 없습니다.</p>'}</div>
     </section>
-    ${isImg(pr) ? '' : `<section class="panel genbox" id="uGen">${genBox('u', u)}</section>`}
+    ${isImg(pr) || !genOf('u', u) ? '' : `<section class="panel genbox" id="uGen">${genBox('u', u)}</section>`}
     <section class="panel">
-      <h3>직접 쓰는 프롬프트 <span class="note">${(!isImg(pr) && genOf('u', u)) ? '— 위 생성 단위 프롬프트가 있으면 패키지에는 그쪽이 들어갑니다' : ''}</span><span class="spacer"></span><button class="btn sm" type="button" id="uDraft">컷 정보로 초안 만들기</button><button class="btn sm" type="button" id="uCopy">복사</button></h3>
+      <h3>${(!isImg(pr) && genOf('u', u)) ? '직접 쓰는 프롬프트' : `생성 단위 프롬프트 <span class="gid">${esc(u.id)}</span>`} <span class="note">${(!isImg(pr) && genOf('u', u)) ? '— 위 생성 단위 프롬프트가 있으면 패키지에는 그쪽이 들어갑니다' : ''}</span><span class="spacer"></span><button class="btn sm" type="button" id="uDraft" title="컷 설명·대사로 참고용 초안을 씁니다 (형식은 모델에 맞게 고쳐 쓰세요)">컷 정보로 참고 초안</button><button class="btn sm" type="button" id="uLoad" title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" id="uCopy">복사</button></h3>
+      ${(!isImg(pr) && genOf('u', u)) ? '' : '<p class="note" style="margin:0 0 6px">모델마다 프롬프트 형식이 달라서 정해진 형식은 없습니다. 쓰는 모델에 맞게 다듬은 프롬프트를 붙여 넣거나 고치세요. 생성 패키지의 프롬프트.txt에 그대로 들어갑니다.</p>'}
       <label class="f full"><textarea id="uPrompt" style="min-height:${(!isImg(pr) && genOf('u', u)) ? 90 : 220}px">${esc(u.prompt)}</textarea></label>
       <label class="f full" style="margin-top:6px">메모 (시드, 설정값, 수정할 점)<textarea id="uNotes" class="short">${esc(u.notes)}</textarea></label>
     </section>
@@ -1108,6 +1109,10 @@ function renderUnitPane0() {
   $('uNotes').oninput = e => { u.notes = e.target.value; touch(); };
   $('uDraft').onclick = () => { if (u.prompt && u.prompt.trim() && !$('uDraft').dataset.c) { $('uDraft').dataset.c = 1; $('uDraft').textContent = '덮어쓰기 확인'; setTimeout(() => { const b = $('uDraft'); if (b) { delete b.dataset.c; b.textContent = '컷 정보로 초안 만들기'; } }, 3000); return; } u.prompt = draftPrompt(u); touch(); renderUnitPane(); };
   $('uCopy').onclick = () => copy(u.prompt || '');
+  $('uLoad').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.txt,.md,text/plain';
+    inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 1024 * 1024) return toast('1MB보다 큰 텍스트 파일은 불러올 수 없습니다', 4000);
+      const t = (await f.text()).replace(/\r\n/g, '\n').trim(); histBefore(`${u.id} 프롬프트 불러오기`); u.prompt = t; $('uPrompt').value = t; touch(); toast(`${f.name}에서 불러왔습니다`); };
+    inp.click(); };
   $('uPlay').onclick = () => { $('loopMode').value = 'unit'; if (!loop) $('bLoop').click(); seekE(unitRange(u)[0]); setPlaying(true); };
   $('uExport').onclick = () => openExport([u.id]);
   $('uOpen').onclick = () => api.open('생성단위/' + unitFolder(u));
@@ -2027,10 +2032,28 @@ function genImgRow(kind, o, g, m, part) {
   return ['참조 이미지', sl.refs.length ? `‘참조 이미지’ 칸에 파일 이름 앞 번호 순서대로 ${sl.refs.length}장 넣기${w.length ? ' · 위치: ' + w.map(x => x + '\\참조 이미지').join(' 또는 ') : ''}` : '넣을 이미지 없음 (프리비즈 영상만)'];
 }
 const genRows = (kind, o, g, m, part) => [genVideoRow(kind, o, g, m, part), genImgRow(kind, o, g, m, part), ...genSlot(g, m, part).settings];
+// 프롬프트 칸: 모델마다 형식이 달라 정해진 형식 없음 — 각자 쓰는 모델에 맞게 다듬은 프롬프트를 붙여 넣고 고치는 곳
+function promptBox(kind, o) {
+  const ttl = kind === 'u' ? `생성 단위 프롬프트 <span class="gid">${esc(o.id)}</span>` : `컷 프롬프트 <span class="gid">${esc(o.id)}</span>`;
+  return `<h3>${ttl}<span class="spacer"></span><button class="btn sm" type="button" data-pload title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" data-pcopy>복사</button></h3>
+    <p class="note" style="margin:0 0 6px">모델마다 프롬프트 형식이 달라서 정해진 형식은 없습니다. 쓰는 모델에 맞게 다듬은 프롬프트를 붙여 넣거나 고치세요. 고치면 바로 저장되고, 생성 패키지의 프롬프트.txt에 그대로 들어갑니다.</p>
+    <textarea class="gtext ptext" spellcheck="false" placeholder="여기에 프롬프트를 붙여 넣거나 직접 쓰세요">${esc(o.prompt || '')}</textarea>`;
+}
+function bindPromptBox(box, kind, o) {
+  const ta = box.querySelector('.ptext'); if (!ta) return;
+  ta.oninput = () => { o.prompt = ta.value; touch(); };
+  box.querySelector('[data-pcopy]').onclick = () => copy(o.prompt || '');
+  box.querySelector('[data-pload]').onclick = () => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.txt,.md,text/plain';
+    inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 1024 * 1024) return toast('1MB보다 큰 텍스트 파일은 불러올 수 없습니다', 4000);
+      const t = (await f.text()).replace(/\r\n/g, '\n').trim(); histBefore(`${o.id} 프롬프트 불러오기`); o.prompt = t; ta.value = t; touch(); toast(`${f.name}에서 불러왔습니다`); };
+    inp.click();
+  };
+}
 function genBox(kind, o) {
   const g = genOf(kind, o);
   const ttl = kind === 'u' ? `생성 단위 프롬프트 <span class="gid">${esc(o.id)}</span>` : `컷 프롬프트 <span class="gid">${esc(o.id)}</span>`;
-  if (!g) return `<h3>${ttl}</h3><p class="note">${kind === 'u' ? '이 생성 단위는 프롬프트를 만든 뒤에 새로 생겼거나 나뉜 단위라 준비된 프롬프트가 없습니다.' : '이 컷은 준비된 프롬프트가 없습니다 (새로 생긴 컷).'}</p>`;
+  if (!g) return promptBox(kind, o);
   const m = genModel(o, g), ps = genParts(g, m), part = Math.min(o.gpart || 0, ps ? ps.length - 1 : 0), sl = genSlot(g, m, part);
   const k = genKey(g, m, part), edited = o.gp && o.gp[k] != null, stale = genStale(kind, o, g);
   const tog = ['2.0', '2.5'].filter(x => g[x]).map(x => `<button type="button" class="gtb${x === m ? ' on' : ''}" data-gm="${x}">${esc(genML(x))}${x === g.rec ? ' <i>★추천</i>' : ''}</button>`).join('');
@@ -2051,7 +2074,7 @@ function genBox(kind, o) {
     <details class="gko"><summary>한국어 해석 — 이 프롬프트에 들어간 컷과 대사</summary>${genKo(A0 + r[0], A0 + r[1])}</details>`;
 }
 function bindGenBox(box, kind, o, rerender) {
-  const g = genOf(kind, o); if (!g || !box) return;
+  if (!box) return; const g = genOf(kind, o); if (!g) return bindPromptBox(box, kind, o);
   box.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => { o.gm = b.dataset.gm; o.gpart = 0; touch(); rerender(); });
   box.querySelectorAll('[data-gpart]').forEach(b => b.onclick = () => { o.gpart = +b.dataset.gpart; touch(); rerender(); });
   const cur = () => { const m = genModel(o, g), ps = genParts(g, m); return [m, Math.min(o.gpart || 0, ps ? ps.length - 1 : 0)]; };

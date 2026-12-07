@@ -356,13 +356,13 @@ async function welcome(msg, mode) {
     document.body.appendChild(el);
     const $w = id => el.querySelector('#' + id), say = t => { $w('wlMsg').textContent = t; };
     const done = async info => { el.remove(); resolve(info); };
-    el.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => { busy('여는 중…'); try { done(await openProject(b.dataset.open)); } catch (e) { alert(e.message); } busy(null); });
+    el.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => { busy('여는 중…'); try { const p = list.find(x => x.id === b.dataset.open); done(await (p && p.title === SAMPLE_TITLE ? openSample() : openProject(b.dataset.open))); } catch (e) { alert(e.message); } busy(null); });
     el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       const p = list.find(x => x.id === b.dataset.del); if (!confirm(`‘${p.title}’ 프로젝트와 그 안의 파일을 이 브라우저에서 지웁니다.\n되돌릴 수 없습니다. 필요하면 먼저 ‘프로젝트 ZIP으로 받기’를 해 두세요.\n\n지울까요?`)) return;
       busy('지우는 중…'); await projDrop(p.id); busy(null); el.remove(); resolve(await welcome());
     });
     $w('wlSample').onclick = async () => { try { done(await openSample()); } catch (e) { busy(null); alert('샘플을 열지 못했습니다: ' + e.message); } };
-    $w('wlZip').onclick = async () => { const [f] = await pickFiles('.zip,application/zip', false); if (!f) return; try { done(await importProjectZip(f)); } catch (e) { busy(null); alert('열지 못했습니다: ' + e.message); } };
+    $w('wlZip').onclick = async () => { const [f] = await pickFiles('.zip,application/zip', false); if (!f) return; if (f.size > LIMIT.project) { alert(`웹 버전에서는 프로젝트 하나에 ${MB_(LIMIT.project)}까지 권장합니다.\n이 ZIP은 ${MB_(f.size)}라 열 수 없습니다.\n\n쓰지 않는 영상을 빼고 다시 받거나, 프로젝트를 나눠 주세요.`); return; } try { done(await importProjectZip(f)); } catch (e) { busy(null); alert('열지 못했습니다: ' + e.message); } };
     $w('wlGo').onclick = async () => { try { busy('새 프로젝트를 여는 중…'); done(await createBlank()); } catch (er) { alert('만들지 못했습니다: ' + er.message); } busy(null); };
   });
 }
@@ -452,7 +452,7 @@ B.load = async () => {
   const L = await projList();
   if (SAMPLE) { try { return await openSample(); } catch (e) { busy(null); return welcome('샘플을 열지 못했습니다: ' + e.message); } }
   if (NEW) { try { return await createBlank(); } catch (e) { return welcome('새 프로젝트를 만들지 못했습니다: ' + e.message); } }
-  if (last && L.some(x => x.id === last) && !START) { try { return await openProject(last); } catch {} }
+  if (last && L.some(x => x.id === last) && !START) { try { return await (L.find(x => x.id === last).title === SAMPLE_TITLE ? openSample() : openProject(last)); } catch {} }
   return welcome();
 };
 B.save = save;
