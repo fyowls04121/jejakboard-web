@@ -638,7 +638,7 @@ B.exportUnits = async payload => {
           let n = 0; const need = slots.filter(sl => sl.video && u.videos[sl.video]);
           for (const sl of need) {
             n++; step(`프리비즈 영상 만드는 중 ${n}/${need.length} (브라우저 안에서 처리 — 시간이 걸립니다)`);
-            const out = P2(dir, sl.dir) + '/참조 영상/@Video1_프리비즈.mp4';
+            const out = P2(dir, sl.dir) + '/참조 영상/프리비즈.mp4';
             if (!made[sl.video]) made[sl.video] = await renderPrevis(src, u.videos[sl.video]);
             if (made[sl.video]) await VFS.put(out, made[sl.video]);
           }

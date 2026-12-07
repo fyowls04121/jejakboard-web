@@ -575,7 +575,7 @@ function renderPane() { if (tab === 'cut') renderCutPane(); else if (tab === 'un
 
 /* ---------- cut pane ---------- */
 function refTile(k, extra = '') { const r = P.refs[k]; if (!r) return ''; return `<button class="ref" type="button" data-ref="${k}">${extra}<img src="${urlOf(r.file)}" alt="" loading="lazy"><span>${esc(r.name)}</span></button>`; }
-function refGroups(list, numbered) { let n = 0; return GROUPS.map(g => { const ks = list.filter(k => P.refs[k] && P.refs[k].group === g); return ks.length ? `<div class="refgroup"><h4>${g} ${ks.length}</h4><div class="refs">${ks.map(k => refTile(k, numbered ? `<i class="num">@image${list.indexOf(k) + 1}</i>` : '')).join('')}</div></div>` : ''; }).join(''); }
+function refGroups(list, numbered) { let n = 0; return GROUPS.map(g => { const ks = list.filter(k => P.refs[k] && P.refs[k].group === g); return ks.length ? `<div class="refgroup"><h4>${g} ${ks.length}</h4><div class="refs">${ks.map(k => refTile(k, numbered ? `<i class="num">${esc(refTag('img', list.indexOf(k) + 1))}</i>` : '')).join('')}</div></div>` : ''; }).join(''); }
 function renderCutPane() { return paneKeep('cut', renderCutPane0); }
 function renderCutPane0() {
   const i = cur, c = C()[i], sc = P.scenes.find(s => s.id === c.scene) || {};
@@ -829,7 +829,7 @@ function renderMap() {
      <i class="kb-ph" id="kbPh"></i>
    </div>
    <div class="row keybtns">
-     ${planLocked() ? '<span class="note">${LOCK_ON} 잠김 — 보기·재생만 됩니다. 위 ‘배치도 잠김’을 눌러 풀면 고칠 수 있습니다.</span>' : ''}
+     ${planLocked() ? '<span class="note">' + LOCK_ON + ' 잠김 — 보기·재생만 됩니다. 위 ‘배치도 잠김’을 눌러 풀면 고칠 수 있습니다.</span>' : ''}
      <button class="btn sm${mapTool === 'w' ? ' on' : ''}" type="button" id="tW" title="이동 (W)"${planLocked() ? ' hidden' : ''}>W 이동</button>
      <button class="btn sm${mapTool === 'e' ? ' on' : ''}" type="button" id="tE" title="회전 (E)"${planLocked() ? ' hidden' : ''}>E 회전</button>
      <button class="btn sm primary" type="button" id="kSet" title="지금 시간에 위치·방향 키 (S)"${mapSel && !planLocked() ? '' : ' disabled'}${planLocked() ? ' hidden' : ''}>◆ 키 넣기 (S)</button>
@@ -1005,13 +1005,20 @@ function createUnit(A, B, keep = 'a') {
   P.units.push(u); selUnit = u.id; renumberUnits(); touch(); layout(); renderTimeline(); setTab('unit');
   toast(`${P.units.find(x => x.id === selUnit).id} 생성 단위를 만들었습니다 (${fs2(B - A)}초)`);
 }
+/* 프롬프트 속 참조 표기 — 특정 사이트·도구 규칙을 따르지 않게 프로젝트마다 고름 ({n} = 번호)
+   저장된 프롬프트의 @image1 · @Video1 같은 표기는 보여 줄 때·내보낼 때 이 표기로 바뀜 */
+const REF_FMT0 = { img: 'image {n}', vid: 'video {n}' };
+const refFmt = () => ({ ...REF_FMT0, ...((P && P.refFmt) || {}) });
+const refTag = (kind, n) => (refFmt()[kind] || REF_FMT0[kind]).split('{n}').join(String(n));
+const refTxt = t => String(t ?? '').replace(/@image(\d+)/gi, (_, n) => refTag('img', n)).replace(/@video(\d+)/gi, (_, n) => refTag('vid', n));
+const refFile = (n, name) => `${String(n).padStart(2, '0')}_${String(name).replace(/\s*·\s*/g, '_').replace(/\s+/g, '')}`;
 function draftPrompt(u) {
   const refs = unitRefs(u), [A] = unitRange(u), cs = unitCuts(u), pr = preset(u);
-  const tagOf = name => { const k = refs.findIndex(r => P.refs[r].name.startsWith(name)); return k >= 0 ? `@image${k + 1}` : ''; };
+  const tagOf = name => { const k = refs.findIndex(r => P.refs[r].name.startsWith(name)); return k >= 0 ? refTag('img', k + 1) : ''; };
   const lines = [];
   const scenes = [...new Set(cs.map(i => C()[i].scene))].map(s => P.scenes.find(x => x.id === s)).filter(Boolean);
   lines.push(`${scenes.map(s => s.title).join(' / ')} — ${cs.length}개 샷을 ${isImg(pr) ? '대표 장면 이미지 한 장으로' : '한 영상으로 이어서'} 생성.${isImg(pr) ? '' : ` 총 ${fs2(unitRange(u)[1] - A)}초.`}`);
-  const bg = refs.filter(r => P.refs[r].group === '배경').map(r => `@image${refs.indexOf(r) + 1}(${P.refs[r].name})`);
+  const bg = refs.filter(r => P.refs[r].group === '배경').map(r => `${refTag('img', refs.indexOf(r) + 1)}(${P.refs[r].name})`);
   if (bg.length) lines.push(`배경: ${bg.join(', ')}`);
   const chars = [...new Set(cs.flatMap(i => C()[i].cast))].filter(n => tagOf(n)).map(n => `${n} ${tagOf(n)}`);
   if (chars.length) lines.push(`인물: ${chars.join(', ')}`);
@@ -1051,7 +1058,7 @@ function renderUnitPane0() {
     </section>
     <section class="panel">
       <h3>레퍼런스 ${refs.length}장 ${pr && pr.maxImages != null ? `<span class="note">/ 최대 ${pr.maxImages}</span>` : ''}${(!isImg(pr) && genOf('u', u)) ? '<span class="note">— 직접 쓰는 프롬프트용 번호입니다. 생성 단위 프롬프트는 위 ‘올릴 사진’ 순서를 따르세요</span>' : ''}<span class="spacer"></span><span class="note">누르면 빼기·넣기</span><button class="btn sm" type="button" id="uAddRef">추가</button></h3>
-      <div class="refs">${GROUPS.flatMap(g => all.filter(k => P.refs[k] && P.refs[k].group === g)).map(k => { const on = refs.includes(k); return `<button class="ref${on ? '' : ' off'}" type="button" data-toggle="${k}">${on ? `<i class="num">@image${refs.indexOf(k) + 1}</i>` : ''}<img src="${urlOf(P.refs[k].file)}" alt="" loading="lazy"><span>${esc(P.refs[k].name)}</span></button>`; }).join('') || '<p class="note">포함된 컷에 레퍼런스가 없습니다.</p>'}</div>
+      <div class="refs">${GROUPS.flatMap(g => all.filter(k => P.refs[k] && P.refs[k].group === g)).map(k => { const on = refs.includes(k); return `<button class="ref${on ? '' : ' off'}" type="button" data-toggle="${k}">${on ? `<i class="num">${esc(refTag('img', refs.indexOf(k) + 1))}</i>` : ''}<img src="${urlOf(P.refs[k].file)}" alt="" loading="lazy"><span>${esc(P.refs[k].name)}</span></button>`; }).join('') || '<p class="note">포함된 컷에 레퍼런스가 없습니다.</p>'}</div>
     </section>
     ${isImg(pr) ? '' : `<section class="panel genbox" id="uGen">${genBox('u', u)}</section>`}
     <section class="panel">
@@ -1161,6 +1168,8 @@ function renderSetPane() {
   const pane = $('pane-set');
   pane.innerHTML = `<section class="panel"><h3>프로젝트 (이 브라우저에 저장)</h3>
     <div class="row" style="margin-bottom:6px"><label class="note" for="sProjName" style="white-space:nowrap">프로젝트 이름</label><input class="tgin" id="sProjName" value="${esc(projName())}"><button class="btn sm primary" type="button" id="sRename">이름 바꾸기</button></div>
+    <div class="row" style="margin-bottom:4px;flex-wrap:wrap;gap:6px"><span class="note" style="white-space:nowrap">프롬프트 속 참조 표기</span><input class="tgin" id="sRefImg" style="width:120px" value="${esc(refFmt().img)}" title="이미지 표기 — {n} 자리에 번호"><input class="tgin" id="sRefVid" style="width:120px" value="${esc(refFmt().vid)}" title="영상 표기 — {n} 자리에 번호"><button class="btn sm" type="button" data-reffmt="image {n}|video {n}">기본 (image 1)</button><button class="btn sm" type="button" data-reffmt="@Image{n}|@Video{n}">@ 태그 (@Image1)</button></div>
+    <p class="note" style="margin:0 0 8px">특정 사이트·도구 규칙을 따르지 않습니다. 쓰는 도구에 맞게 바꾸면 자동 프롬프트와 설정값.txt에 그 표기로 들어갑니다 ({n} = 번호). 파일 이름은 늘 번호만 붙습니다 (01_홍길동_교복.jpg).</p>
     <p class="note" style="margin:0 0 8px" id="sWebUse">저장 공간 확인 중…</p><div class="row"><button class="btn sm" type="button" id="sOpen">프로젝트 ZIP으로 받기</button><button class="btn sm" type="button" id="sChange">프로젝트 목록 · 새 프로젝트</button></div>
     <p class="note">파일은 서버로 올라가지 않고 이 브라우저 안에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 함께 지워지니, 중요한 작업은 ZIP으로 받아 두세요.</p></section>
   <section class="panel"><h3>3D 릴 영상</h3><p class="mono" style="margin:0 0 8px;word-break:break-all">${esc(P.previs || '')} ${INFO.previsUrl ? '' : '<span class="bad">— 파일이 없습니다</span>'}</p>
@@ -1204,6 +1213,9 @@ function renderSetPane() {
     toast('이름을 바꾸는 중…', 10000);
     try { const r = await api.renameProject(nm); INFO = r; P = r.data; P.title = projName(); touch(true); boot2(); setTab('set'); toast(`프로젝트 이름을 ‘${projName()}’(으)로 바꿨습니다`, 3500); }
     catch (e) { if (INFO.previsUrl) pv.src = INFO.previsUrl; applyVideo(true); toast('바꾸지 못했습니다: ' + e.message, 7000); } };
+  const setRef = (img, vid) => { P.refFmt = { img: img.includes('{n}') ? img : img + '{n}', vid: vid.includes('{n}') ? vid : vid + '{n}' }; touch(true); renderSetPane(); toast(`참조 표기: ${refTag('img', 1)} · ${refTag('vid', 1)}`); };
+  for (const id of ['sRefImg', 'sRefVid']) { $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }; $(id).onchange = () => setRef($('sRefImg').value.trim() || REF_FMT0.img, $('sRefVid').value.trim() || REF_FMT0.vid); }
+  pane.querySelectorAll('[data-reffmt]').forEach(b => b.onclick = () => { const [i, v] = b.dataset.reffmt.split('|'); setRef(i, v); });
   $('sRename').onclick = doRename; $('sProjName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') doRename(); };
   $('sUpdate').onclick = async () => { await saveNow(); $('sUpdMsg').textContent = '업데이트 파일을 고르세요…';
     try { const r = await api.appUpdate(); if (!r) { $('sUpdMsg').textContent = '취소했습니다'; return; }
@@ -1979,7 +1991,7 @@ const genModel = (o, g) => (o.gm && g[o.gm]) ? o.gm : (g[g.rec] ? g.rec : (g['2.
 const genParts = (g, m) => (g[m] && g[m].parts) || null;
 const genSlot = (g, m, part) => { const ps = genParts(g, m); return ps ? ps[Math.min(part || 0, ps.length - 1)] : g[m]; };
 const genKey = (g, m, part) => genParts(g, m) ? m + '#' + (part || 0) : m;
-const genText = (o, g, m, part) => { const k = genKey(g, m, part); return o.gp && o.gp[k] != null ? o.gp[k] : genSlot(g, m, part).prompt; };
+const genText = (o, g, m, part) => { const k = genKey(g, m, part); return o.gp && o.gp[k] != null ? o.gp[k] : refTxt(genSlot(g, m, part).prompt); };
 function genRange(kind, o) { if (kind === 'u') return unitRange(o); const i = C().indexOf(o); return [ES[i], ES[i] + len(i)]; }
 function genStale(kind, o, g) {
   const [a, b] = genRange(kind, o);
@@ -2007,12 +2019,12 @@ function genWhere(kind, o, g, m, part) {
 // 설정값 맨 위 두 줄: 참조 영상 · 참조 이미지 (패키지 폴더 위치)
 function genVideoRow(kind, o, g, m, part) {
   const w = genWhere(kind, o, g, m, part), what = kind === 'u' ? (genParts(g, m) ? '이 파트 구간' : '이 생성 단위 구간') : '이 컷 하나';
-  if (!w.length) return ['참조 영상 (@Video1)', `‘참조 영상’ 칸에 ${what}만의 프리비즈 넣기 · 이 컷은 생성 단위에 들어 있지 않아 패키지가 만들어지지 않습니다 — 컷을 생성 단위에 넣고 패키지를 만들어 주세요`];
-  return ['참조 영상 (@Video1)', `‘참조 영상’ 칸에 @Video1_프리비즈.mp4 넣기 (${what}만의 3D 릴) · 위치: ${w.map(x => x + '\\참조 영상').join(' 또는 ')}`];
+  if (!w.length) return ['참조 영상', `‘참조 영상’ 칸에 ${what}만의 프리비즈 넣기 · 이 컷은 생성 단위에 들어 있지 않아 패키지가 만들어지지 않습니다 — 컷을 생성 단위에 넣고 패키지를 만들어 주세요`];
+  return ['참조 영상', `‘참조 영상’ 칸에 프리비즈.mp4 넣기 (${what}만의 3D 릴) · 위치: ${w.map(x => x + '\\참조 영상').join(' 또는 ')}`];
 }
 function genImgRow(kind, o, g, m, part) {
   const sl = genSlot(g, m, part), w = genWhere(kind, o, g, m, part);
-  return ['참조 이미지 (@Image)', sl.refs.length ? `‘참조 이미지’ 칸에 파일 이름 앞 번호 순서대로 ${sl.refs.length}장 넣기${w.length ? ' · 위치: ' + w.map(x => x + '\\참조 이미지').join(' 또는 ') : ''}` : '넣을 이미지 없음 (프리비즈 영상만)'];
+  return ['참조 이미지', sl.refs.length ? `‘참조 이미지’ 칸에 파일 이름 앞 번호 순서대로 ${sl.refs.length}장 넣기${w.length ? ' · 위치: ' + w.map(x => x + '\\참조 이미지').join(' 또는 ') : ''}` : '넣을 이미지 없음 (프리비즈 영상만)'];
 }
 const genRows = (kind, o, g, m, part) => [genVideoRow(kind, o, g, m, part), genImgRow(kind, o, g, m, part), ...genSlot(g, m, part).settings];
 function genBox(kind, o) {
@@ -2023,7 +2035,7 @@ function genBox(kind, o) {
   const k = genKey(g, m, part), edited = o.gp && o.gp[k] != null, stale = genStale(kind, o, g);
   const tog = ['2.0', '2.5'].filter(x => g[x]).map(x => `<button type="button" class="gtb${x === m ? ' on' : ''}" data-gm="${x}">${esc(genML(x))}${x === g.rec ? ' <i>★추천</i>' : ''}</button>`).join('');
   const [A0] = genRange(kind, o), r = ps ? ps[part].range : [0, genRange(kind, o)[1] - A0];
-  const refRows = sl.refs.map(x => { const R = P.refs[x.key]; return `<div class="grf">${R ? `<img src="${urlOf(R.file)}" alt="" loading="lazy">` : '<span class="gmiss">없음</span>'}<b class="mono">${esc(x.tag)}</b><span>${esc(x.name)}<br><span class="note">${esc(x.role)}${R ? ' · ' + esc(R.file.split('/').pop()) : ' · 이 프로젝트 레퍼런스에 없음'}</span></span></div>`; }).join('') || '<p class="note">올릴 이미지가 없습니다 (프리비즈 영상만).</p>';
+  const refRows = sl.refs.map(x => { const R = P.refs[x.key]; return `<div class="grf">${R ? `<img src="${urlOf(R.file)}" alt="" loading="lazy">` : '<span class="gmiss">없음</span>'}<b class="mono">${esc(refTxt(x.tag))}</b><span>${esc(x.name)}<br><span class="note">${esc(x.role)}${R ? ' · ' + esc(R.file.split('/').pop()) : ' · 이 프로젝트 레퍼런스에 없음'}</span></span></div>`; }).join('') || '<p class="note">올릴 이미지가 없습니다 (프리비즈 영상만).</p>';
   return `<h3>${ttl} <span class="gtog">${tog}</span><span class="spacer"></span><button class="btn sm" type="button" data-gcopy>${kind === 'u' ? esc(o.id) + ' 생성 단위' : '컷'} 프롬프트 복사</button>${edited ? '<button class="btn sm" type="button" data-greset>원래 프롬프트로</button>' : ''}</h3>
     <div class="gwhy">★ ${esc(genML(g.rec))} 추천 — ${esc(genTxt(g.why))}</div>
     ${stale ? `<div class="m-warn">! ${esc(stale)}</div>` : ''}
@@ -2055,8 +2067,8 @@ function genSettingsDoc(kind, o, g, m, part) {
     `[${kind === 'u' ? '생성 단위' : '컷'}] ${o.id} · ${genML(m)}${ps ? ` · 파트 ${part + 1}/${ps.length} (${fs2(ps[part].range[0])}–${fs2(ps[part].range[1])}초)` : ''}`,
     m === g.rec ? '★ 추천 모델 — ' + genTxt(g.why) : `(추천은 ${genML(g.rec)} — ${genTxt(g.why)})`, '',
     '[넣을 파일] — 이 폴더 안에 있습니다',
-    `  참조 영상: 참조 영상\\@Video1_프리비즈.mp4  (@Video1)`,
-    ...(sl.refs.length ? ['  참조 이미지: 참조 이미지 폴더의 파일을 이름 앞 번호 순서대로 (번호 = @Image 번호)', ...sl.refs.map((r, n) => `    ${r.tag}  ${r.name} — ${r.role}`)] : ['  참조 이미지: 없음']),
+    `  참조 영상: 참조 영상\\프리비즈.mp4  (${refTag('vid', 1)})`,
+    ...(sl.refs.length ? ['  참조 이미지: 참조 이미지 폴더의 파일을 이름 앞 번호 순서대로 (번호 = 프롬프트 속 이미지 번호)', ...sl.refs.map((r, n) => `    ${refTxt(r.tag)}  ${r.name} — ${r.role}`)] : ['  참조 이미지: 없음']),
     '  ※ 첫·끝 장면 칸은 쓰지 마세요 — 같이 쓰면 그 사진이 이미지 1·2번이 되어 번호가 밀립니다.', '',
     '[설정값]', ...sl.settings.map(([a, b]) => `  ${a}: ${b}`), '',
     '[프롬프트] 같은 폴더의 프롬프트.txt 내용을 그대로 붙여 넣기', ''].join('\n');
@@ -2111,14 +2123,14 @@ async function buildExport(u) {
   }
   return {
     folder: unitFolder(u), prefix: u.id,
-    info: { summary: head.join('\n'), cutsCsv: await api.csv(rows), cutsMd: md.join('\n') + '\n', json: { id: u.id, tool: pr ? pr.name : null, start: +A.toFixed(4), end: +B.toFixed(4), length: +(B - A).toFixed(4), cuts: cs.map(i => C()[i].id), refs: refs.map((k, n) => ({ tag: '@image' + (n + 1), name: P.refs[k].name, file: refNames[n] + ext(k) })), issues: iss.map(x => x[1]), exportedAt: new Date().toISOString() } },
+    info: { summary: head.join('\n'), cutsCsv: await api.csv(rows), cutsMd: md.join('\n') + '\n', json: { id: u.id, tool: pr ? pr.name : null, start: +A.toFixed(4), end: +B.toFixed(4), length: +(B - A).toFixed(4), cuts: cs.map(i => C()[i].id), refs: refs.map((k, n) => ({ tag: refTag('img', n + 1), name: P.refs[k].name, file: refNames[n] + ext(k) })), issues: iss.map(x => x[1]), exportedAt: new Date().toISOString() } },
     ...genExport(u, A, B, cs),
   };
 }
 // 시댄스 프롬프트 파일·모델별 레퍼런스 폴더·파트/컷별 프리비즈
 function genExport(u, A, B, cs) {
   const slots = [], videos = { unit: piecesRange(A, B) };
-  const rname = (r, n) => `${String(n + 1).padStart(2, '0')}_${r.tag}_${(P.refs[r.key] ? P.refs[r.key].name : r.name).replace(/\s*·\s*/g, '_').replace(/\s+/g, '')}`;
+  const rname = (r, n) => refFile(n + 1, P.refs[r.key] ? P.refs[r.key].name : r.name);
   const refsOf = sl => sl.refs.filter(r => P.refs[r.key]).map((r, k) => ({ src: P.refs[r.key].file, name: rname(r, k) }));
   const add = (cutSlot, kind, o, g, m, part, video) => slots.push({ cut: cutSlot, dir: genSlotRel(kind, o, g, m, part).replace(/\\/g, '/'), prompt: genText(o, g, m, part), settings: genSettingsDoc(kind, o, g, m, part), refs: refsOf(genSlot(g, m, part)), video });
   const g = isImg(preset(u)) ? null : genOf('u', u);
@@ -2129,7 +2141,7 @@ function genExport(u, A, B, cs) {
   } else {
     const rs = unitRefs(u);
     const pr = preset(u), img = isImg(pr);
-    slots.push({ cut: false, dir: pr ? pr.name.replace(/[\\/:*?"<>|]/g, '_') : '직접 작성 프롬프트', prompt: u.prompt && u.prompt.trim() ? u.prompt.trim() : draftPrompt(u), settings: `[생성 단위] ${u.id} · ${pr ? pr.name : '모델 미정'}${img ? ' (이미지)' : ''}\n\n[넣을 파일]\n${img ? '  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n  (‘참고’ 폴더의 첫 프레임 이미지를 구도 참고로 함께 넣어도 됩니다)\n' : '  참조 영상: 참조 영상\\@Video1_프리비즈.mp4\n  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n'}`, refs: rs.map((k, n) => ({ src: P.refs[k].file, name: `${String(n + 1).padStart(2, '0')}_@Image${n + 1}_${P.refs[k].name.replace(/\s*·\s*/g, '_').replace(/\s+/g, '')}` })), video: img ? null : 'unit' });
+    slots.push({ cut: false, dir: pr ? pr.name.replace(/[\\/:*?"<>|]/g, '_') : '직접 작성 프롬프트', prompt: u.prompt && u.prompt.trim() ? u.prompt.trim() : draftPrompt(u), settings: `[생성 단위] ${u.id} · ${pr ? pr.name : '모델 미정'}${img ? ' (이미지)' : ''}\n\n[넣을 파일]\n${img ? '  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n  (‘참고’ 폴더의 첫 프레임 이미지를 구도 참고로 함께 넣어도 됩니다)\n' : '  참조 영상: 참조 영상\\프리비즈.mp4\n  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n'}`, refs: rs.map((k, n) => ({ src: P.refs[k].file, name: refFile(n + 1, P.refs[k].name) })), video: img ? null : 'unit' });
   }
   for (const i of cs) {
     const c = C()[i], gc = genOf('c', c); if (!gc) continue;
@@ -2153,8 +2165,8 @@ let exIds = [];
 const EX_ITEMS = [
   ['prompt', '프롬프트', '각 폴더의 프롬프트.txt — 그대로 붙여 넣는 프롬프트만'],
   ['settings', '설정값', '각 폴더의 설정값.txt — 넣을 파일 순서 · 길이·화질 등'],
-  ['refs', '참조 이미지', '각 폴더의 참조 이미지 — 번호 순서대로 (@Image 번호)'],
-  ['previs', '참조 영상 (프리비즈)', '각 폴더의 참조 영상\\@Video1_프리비즈.mp4 — 그 구간만의 3D 릴'],
+  ['refs', '참조 이미지', '각 폴더의 참조 이미지 — 파일 이름 앞 번호 = 프롬프트 속 이미지 번호'],
+  ['previs', '참조 영상 (프리비즈)', '각 폴더의 참조 영상\\프리비즈.mp4 — 그 구간만의 3D 릴'],
   ['plan', '배치도 영상', '배치도\\배치도.mp4 — 평면도·인물 위치·동선·카메라 (확인용, 생성 도구에는 넣지 않음) · 컷별 폴더를 고르면 배치도\\컷별\\컷ID.mp4도'],
   ['cuts', '컷별 폴더', '컷별\\컷ID\\모델 이름… — 컷 하나씩 만들 때'],
   ['info', '참고 자료', '참고 — 단위 요약 · 컷 정보 · 첫/마지막 프레임'],
@@ -2800,9 +2812,10 @@ $('mbTree').addEventListener('contextmenu', e => { const tn = e.target.closest('
   sp.addEventListener('dblclick', () => { MBS.treeW = 130; ap(); mbSave(); }); }
 // 바깥(탐색기)에서 이 패널로 파일을 끌어다 놓으면 프로젝트로 가져오기
 function mbDrop(e) { const ps = [...(e.dataTransfer?.files || [])].map(f => api.pathOf ? api.pathOf(f) : f.path).filter(Boolean); if (ps.length) { if (MBS.tab !== 'project') { MBS.tab = 'project'; mbSave(); mbBar(); } mbImport(ps); } }
-api.mbRoots().then(r => { MB.roots = r; mbBar(); mbGo(mbCur(), { push: false }); }).catch(err => { $('mbGrid').innerHTML = `<div class="mb-empty">폴더 목록을 불러오지 못했습니다: ${esc(err.message)}</div>`; });
+// 프로젝트를 다 연 뒤에 폴더 목록을 읽음 (먼저 읽으면 아직 열리지 않은 프로젝트라 빈 폴더로 보임)
+const mbInit = () => api.mbRoots().then(r => { MB.roots = r; mbBar(); mbGo(mbCur(), { push: false }); }).catch(err => { $('mbGrid').innerHTML = `<div class="mb-empty">폴더 목록을 불러오지 못했습니다: ${esc(err.message)}</div>`; });
 // 점검용 (개발자 도구에서 상태 확인)
 window.__boardWeb = { snap: () => snapState(), get P() { return P; }, get INFO() { return INFO; }, renderSetPane: () => renderSetPane(), saveNow: k => saveNow(k), toast: (m, t) => toast(m, t), setTab: t => setTab(t) };
 window.__board = { aud: () => [...AUD.entries()].map(([k, el]) => [k, el.paused, +el.currentTime.toFixed(2)]), sel: () => ({ selReel, selTake, selUnit, selDlg }), C: () => C(), P: () => P, cur: () => cur, ES: () => ES, len: i => len(i), seekE: t => seekE(t), setCut: (i, o) => setCut(i, o), setTab: t => setTab(t), createUnit: (a, b) => createUnit(a, b), selUnit: () => selUnit, renderPlanVideo: (u, rel) => renderPlanVideo(u, rel), draftPrompt: id => draftPrompt(P.units.find(u => u.id === id)), buildExport: id => buildExport(P.units.find(u => u.id === id)), unitCuts: id => unitCuts(P.units.find(u => u.id === id)), MS: () => MS, markMS: () => markMS(), undo: () => undo(), redo: () => redo(), hist: () => [lenUndo.map(h => h.label), lenRedo.map(h => h.label)], tab: () => tab };
-api.load().then(info => { INFO = info; P = info.data; boot2(); }).catch(e => { document.body.innerHTML = `<pre style="color:#e26d5a;padding:20px">프로젝트를 열지 못했습니다\n${esc(e.message)}</pre>`; });
+api.load().then(info => { INFO = info; P = info.data; boot2(); mbInit(); }).catch(e => { document.body.innerHTML = `<pre style="color:#e26d5a;padding:20px">프로젝트를 열지 못했습니다\n${esc(e.message)}</pre>`; });
 })();
