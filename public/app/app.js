@@ -36,8 +36,8 @@ const stripSubs = t => String(t || '').replace(SUBRX, '').replace(/[ \t]+\n/g, '
 const isInner = l => /^\s*\(.*\)\s*[.!?…]*\s*$/.test(l);
 const innerText = l => String(l).trim().replace(/^\(/, '').replace(/\)\s*([.!?…]*)\s*$/, '$1');
 const GROUPS = ['캐릭터', '배경', '소품'];
-const STATUS = ['대기', '프롬프트 작성', '생성 중', '검토', '완료'];
-const STC = { '대기': 'var(--dim)', '프롬프트 작성': 'var(--info)', '생성 중': 'var(--warn)', '검토': 'var(--rev)', '완료': 'var(--ok)' };
+const STATUS = ['대기', '생성 중', '검토', '완료'];
+const STC = { '대기': 'var(--st-wait)', '프롬프트 작성': 'var(--st-wait)', '생성 중': 'var(--st-gen)', '검토': 'var(--st-rev)', '완료': 'var(--st-done)' };
 // 배치도 표시 목록: 카메라 + 프로젝트에 나오는 등장인물 (이름은 띄어쓰기를 뺀 것이 키)
 let mksCache = null, mksSig = '';
 function MKS() {
@@ -202,12 +202,13 @@ function normUnitAnchors() { let n = 0; for (const u of P.units || []) for (cons
 function anchorToPos(a) { const i = cutIdx(a.cut); if (i < 0) return 0; return ES[i] + Math.min(a.off, len(i)); }
 function unitRange(u) { return [anchorToPos(u.a), anchorToPos(u.b)]; }
 // 단위에 반 프레임 넘게 걸친 컷만 그 단위의 컷으로 셈 (경계에 살짝 걸친 컷이 두 단위 프롬프트에 겹쳐 들어가지 않게)
+function setUnitSt(u, st) { u.status = st; for (const i of unitCuts(u)) C()[i].status = st; }
 function unitCuts(u) { const [A, B] = unitRange(u); const out = []; for (let i = 0; i < C().length; i++) { const s = ES[i], e = s + len(i); if (Math.min(e, B) - Math.max(s, A) > FR / 2) out.push(i); } return out; }
 
 /* ---------- 대사 클립: 타임라인 ‘대사’ 줄에서 위치·길이 조절, 지우기 — 편집 타임라인의 절대 시간(t0~t1)으로 저장해서 컷 길이를 바꿔도 움직이지 않음 ---------- */
 let selDlg = null, selReel = null, selTake = null;
 /* 레이블 색 (프리미어식) — 기본: 프리비즈 파랑 · 생성 영상 청록 · 생성 단위 남보라 · 대사는 인물 색 */
-const LDEF = { previs: '#4F78C6', gen: '#3C9C93', units: '#6E68C4', a1: '#3C9C93', aud: '#4F9D63' };
+const LDEF = { previs: '#3B82F6', gen: '#EC4899', units: '#DB2777', a1: '#C0508E', aud: '#0E9FBF' }; // 타임라인 기본 색: 프리비즈 블루 · 생성 핑크 · 오디오 청록
 const labelCut = c => c.label || LDEF.previs, labelUnit = u => u.label || LDEF.units, labelGen = u => u.glabel || LDEF.gen, labelDlg = d => d.label || whoColor(d.who), labelA1 = u => u.alabel || LDEF.a1, labelAud = a => a.label || LDEF.aud;
 /* 줄 잠금 (타임라인) */
 const TRNAME = { previs: '프리비즈', gen: '생성 영상', units: '생성 단위', dlg: '대사', a1: 'A1 생성 소리', a2: 'A2 오디오', a3: 'A3 오디오' };
@@ -359,7 +360,7 @@ function restoreDlg(i, w, t) {
 }
 const preset = u => P.presets[u.tool] || null;
 // 많이 쓰는 생성형 AI 모델 (2026년 말 기준) — 제한 값은 설정 탭에서 고칠 수 있음
-const MODEL_DEFAULTS = {"seedance25":{"kind":"video","name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"ByteDance. 4~30초, 최대 4K. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."},"kling4":{"kind":"video","name":"Kling 4.0","minSec":3,"maxSec":30,"fixed":[],"maxImages":10,"maxVideos":5,"maxAudio":0,"note":"Kuaishou. 3~30초, 최대 4K. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."},"veo31":{"kind":"video","name":"Veo 3.1","minSec":4,"maxSec":8,"fixed":[4,6,8],"maxImages":3,"maxVideos":0,"maxAudio":0,"note":"Google. 4·6·8초, 1080p, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."},"wan3":{"kind":"video","name":"Wan 3.0","minSec":2,"maxSec":30,"fixed":[],"maxImages":4,"maxVideos":0,"maxAudio":0,"note":"Alibaba. 2~30초, 1080p, 소리 포함. 참조 개수는 쓰는 서비스에서 확인하세요."},"minimax_h3":{"kind":"video","name":"MiniMax H3","minSec":5,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"MiniMax. 5~15초, 최대 2K. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."},"nano_banana2":{"kind":"image","name":"Nano Banana 2","minSec":0,"maxSec":0,"fixed":[],"maxImages":14,"maxVideos":0,"maxAudio":0,"note":"Google. 인물 얼굴 유지·사진풍에 강하고 빠름. 참조 개수는 쓰는 서비스에서 확인하세요."},"gpt_image2":{"kind":"image","name":"GPT Image 2","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"OpenAI. 글자 넣기·구도 지시를 잘 따름, 4K. 참조 개수는 쓰는 서비스에서 확인하세요."},"seedream5":{"kind":"image","name":"Seedream 5.0 Pro","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"ByteDance. 여러 장을 같은 인물·설정으로 이어 만들기에 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."},"flux2":{"kind":"image","name":"FLUX.2 Pro","minSec":0,"maxSec":0,"fixed":[],"maxImages":8,"maxVideos":0,"maxAudio":0,"note":"Black Forest Labs. 빠르고 디테일이 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."},"kling_o1":{"kind":"image","name":"Kling O1","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"Kuaishou. 실사풍 이미지 — Kling 영상과 같은 회사라 이어 쓰기 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."}};
+const MODEL_DEFAULTS = {"seedance25":{"kind":"video","name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"ByteDance. 4~30초, 최대 4K. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."},"kling4":{"kind":"video","name":"Kling 4.0","minSec":3,"maxSec":30,"fixed":[],"maxImages":10,"maxVideos":5,"maxAudio":0,"note":"Kuaishou. 3~30초, 최대 4K. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."},"veo31":{"kind":"video","name":"Veo 3.1","minSec":4,"maxSec":8,"fixed":[4,6,8],"maxImages":3,"maxVideos":0,"maxAudio":0,"note":"Google. 4·6·8초, 1080p, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."},"wan3":{"kind":"video","name":"Wan 3.0","minSec":2,"maxSec":30,"fixed":[],"maxImages":4,"maxVideos":0,"maxAudio":0,"note":"Alibaba. 2~30초, 1080p, 소리 포함. 참조 개수는 쓰는 서비스에서 확인하세요."},"minimax_h3":{"kind":"video","name":"MiniMax H3","minSec":5,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"MiniMax. 5~15초, 최대 2K. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."}};
 const SEED25 = MODEL_DEFAULTS.seedance25;
 const isImg = pr => !!pr && pr.kind === 'image';
 const kindOf = pr => (pr && pr.kind) || 'video';
@@ -371,7 +372,7 @@ const genTxt = s => String(s || '').replace(/Seedance 2\.0|영상 모델 A/g, ge
 // 모델 고르기 버튼 (켠 모델만, 지금 고른 모델은 꺼져 있어도 보임)
 function modelChips(cur) {
   const grp = (kind, label) => { const ks = Object.keys(P.presets).filter(k => kindOf(P.presets[k]) === kind && (!P.presets[k].off || k === cur)); return ks.length ? `<div class="mrow"><span class="mlab">${label}</span>${ks.map(k => `<button type="button" class="mchip${k === cur ? ' on' : ''}" data-model="${k}" title="${esc(P.presets[k].note || '')}">${esc(P.presets[k].name)}<small>${esc(lenTxt(P.presets[k]))}</small></button>`).join('')}</div>` : ''; };
-  return grp('video', '영상') + grp('image', '이미지') + '<button type="button" class="mmore" data-gomodels>모델 켜고 끄기 · 이름 바꾸기 →</button>';
+  return grp('video', '영상') + '<button type="button" class="mmore" data-gomodels>모델 켜고 끄기 · 이름 바꾸기 →</button>';
 }
 function limOf(tool) { const pr = P.presets[tool]; const mn = Math.max(.2, +(pr && pr.minSec) || .2), mx = Math.max(mn, +(pr && pr.maxSec) || Infinity); return { mn, mx, pr }; }
 // 도구의 최소~최대 길이 안으로 구간을 맞춤. keep: 'a' = 시작 고정, 'b' = 끝 고정
@@ -1087,7 +1088,7 @@ function renderUnitPane0() {
   if ($('uImgRef')) $('uImgRef').onclick = () => $('uAddRef').click();
   if ($('uTool')) $('uTool').onchange = e => { histBefore(`${u.id} 도구 바꾸기`); u.tool = e.target.value; P.lastTool = u.tool; syncToolSel(); const ch = fitUnit(u, 'a'); upd(); if (ch) { const { mn, mx, pr } = limOf(u.tool); toast(`${pr.name} 제한(${mn}~${mx}초)에 맞춰 길이를 ${fs2(unitRange(u)[1] - unitRange(u)[0])}초로 바꿨습니다`, 3500); } };
   if ($('uFit')) $('uFit').onclick = () => { histBefore(`${u.id} 제한에 맞추기`); fitUnit(u, 'a'); upd(); };
-  $('uStatus').onchange = e => { histBefore(`${u.id} 상태 → ${e.target.value}`); u.status = e.target.value; touch(); renderTimeline(); };
+  $('uStatus').onchange = e => { histBefore(`${u.id} 상태 → ${e.target.value}`); setUnitSt(u, e.target.value); touch(); renderTimeline(); };
   $('uA').onchange = e => { histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), b = unitRange(u)[1]; const v = snapF(Math.max(0, Math.min(b - mn, Math.max(b - mx, +e.target.value)))); u.a = posToAnchor(v); fitUnit(u, 'b'); upd(); };
   $('uB').onchange = e => { histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), a = unitRange(u)[0]; const v = snapF(Math.min(EDUR, Math.max(a + mn, Math.min(a + mx, +e.target.value)))); u.b = posToAnchor(v); fitUnit(u, 'a'); upd(); };
   $('uPrompt').oninput = e => { u.prompt = e.target.value; touch(); };
@@ -1172,9 +1173,9 @@ function renderSetPane() {
   </section></div>
   <section class="panel" id="sModels"><h3>생성형 AI 모델</h3>
     <p class="note">눌러서 켜고 끕니다. 켠 모델만 생성 단위에서 고를 수 있습니다. 목록에 없는 모델은 ‘＋ 직접 추가’ — 추가한 모델은 이 브라우저에 저장되어 다음 프로젝트에도 나옵니다.</p>
-    ${[['video', '영상 모델'], ['image', '이미지 모델']].map(([kind, lab]) => `<div class="mrow"><span class="mlab">${lab}</span>${Object.entries(P.presets).filter(([, p]) => kindOf(p) === kind).map(([k, p]) => `<button type="button" class="mchip tog${p.off ? '' : ' on'}" data-mon="${k}" title="${esc(p.note || '')}">${p.custom ? '★ ' : ''}${esc(p.name)}<small>${p.off ? '꺼짐' : '켜짐'} · ${esc(lenTxt(p))}</small></button>`).join('')}<button type="button" class="mchip madd" data-addm="${kind}">＋ 직접 추가<small>${kind === 'video' ? '영상 모델' : '이미지 모델'}</small></button></div>${addKind === kind ? `<div class="maddf"><input id="maName" placeholder="모델 이름 (예: ${kind === 'video' ? 'Runway Gen-4.5' : 'Midjourney V8'})">${kind === 'video' ? '<label>최소<input id="maMin" type="number" value="4" min="0.5" step="0.5">초</label><label>최대<input id="maMax" type="number" value="10" min="1" step="0.5">초</label>' : ''}<label>참조 이미지<input id="maImg" type="number" value="${kind === 'video' ? 4 : 10}" min="0">장</label><button class="btn sm primary" type="button" id="maOk">추가하고 저장</button><button class="btn sm" type="button" id="maNo">취소</button></div>` : ''}`).join('')}
+    ${[['video', '영상 모델']].map(([kind, lab]) => `<div class="mrow"><span class="mlab">${lab}</span>${Object.entries(P.presets).filter(([, p]) => kindOf(p) === kind).map(([k, p]) => `<button type="button" class="mchip tog${p.off ? '' : ' on'}" data-mon="${k}" title="${esc(p.note || '')}">${p.custom ? '★ ' : ''}${esc(p.name)}<small>${p.off ? '꺼짐' : '켜짐'} · ${esc(lenTxt(p))}</small></button>`).join('')}<button type="button" class="mchip madd" data-addm="${kind}">＋ 직접 추가<small>${kind === 'video' ? '영상 모델' : '이미지 모델'}</small></button></div>${addKind === kind ? `<div class="maddf"><input id="maName" placeholder="모델 이름 (예: ${kind === 'video' ? 'Runway Gen-4.5' : 'Midjourney V8'})">${kind === 'video' ? '<label>최소<input id="maMin" type="number" value="4" min="0.5" step="0.5">초</label><label>최대<input id="maMax" type="number" value="10" min="1" step="0.5">초</label>' : ''}<label>참조 이미지<input id="maImg" type="number" value="${kind === 'video' ? 4 : 10}" min="0">장</label><button class="btn sm primary" type="button" id="maOk">추가하고 저장</button><button class="btn sm" type="button" id="maNo">취소</button></div>` : ''}`).join('')}
     <details class="mdet"${modelDetOpen ? ' open' : ''}><summary>모델별 이름 · 제한 값 고치기 (길이 · 참조 개수)</summary>
-    ${Object.entries(P.presets).map(([k, p]) => { const img = isImg(p); return `<div class="form" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
+    ${Object.entries(P.presets).filter(([, p]) => !isImg(p)).map(([k, p]) => { const img = isImg(p); return `<div class="form" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
       <label class="f half">이름 <span class="note">${img ? '이미지 모델' : '영상 모델'}${p.off ? ' · 꺼짐' : ''}</span><input data-pk="${k}" data-pf="name" value="${esc(p.name)}"></label>
       ${img ? '' : `<label class="f">최소(초)<input type="number" data-pk="${k}" data-pf="minSec" value="${p.minSec}"></label>
       <label class="f">최대(초)<input type="number" data-pk="${k}" data-pf="maxSec" value="${p.maxSec}"></label>
@@ -1313,7 +1314,7 @@ function renderTimeline() {
     lane('units', '생성 단위', units, uRow.n > 1 ? { h: uRow.n * UH + 6, rh: UH } : {}),
     lane('gen', '생성 영상', gen, uRow.n > 1 ? { h: uRow.n * GH + 6, rh: GH } : {}),
     lane('thumbs', '프리비즈', C().map((c, i) => thumb(i)).join('')),
-    lane('stl', '상태', C().map((c, i) => blk(i, 'stb', `<span class="ln st"><i class="dot" style="background:${STC[c.status || '대기']}"></i><span class="stt">${esc(c.status || '대기')}</span></span>`, ` title="${c.id} · ${c.status || '대기'}"`)).join(''), { gap: 1 }),
+    lane('stl', '상태', P.units.map(u => { const [a, b] = unitRange(u), st = u.status || '대기'; return `<button type="button" class="blk stb su" data-su="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--sc:${STC[st] || 'var(--dim)'}${uRow.n > 1 ? `;top:${3 + uRow[u.key] * 24}px;height:19px;bottom:auto` : ''}" title="${u.id} · ${esc(st)} — 누르면 상태 바꾸기 (이 생성 단위의 컷 전체)"><span class="ln st"><i class="dot"></i><span class="stt">${(b - a) * pps > 90 ? u.id + ' · ' : ''}${esc(st)}</span></span></button>`; }).join('') || '<span class="lanehint">생성 단위를 만들면 단위마다 상태가 여기 나옵니다</span>', { gap: 1, ...(uRow.n > 1 ? { h: uRow.n * 24 + 6, rh: 24 } : {}) }),
     dlgLane(),
     ...[1, 2, 3].map(tr => audLane(tr)),
   ];
@@ -1327,6 +1328,7 @@ function scrollTo(t) { const tl = $('tl'); const x = 104 + t * pps; if (x < tl.s
 function scrollTimeline() { scrollTo(ES[cur]); }
 
 $('tlInner').addEventListener('click', e => {
+  const sub = e.target.closest('.trk.stl .blk[data-su]'); if (sub) { const u = P.units.find(x => x.id === sub.dataset.su); if (u) openUnitSt(e.clientX, e.clientY, u); return; }
   const lkb = e.target.closest('[data-lock]'); if (lkb) { toggleLock(lkb.dataset.lock); return; }
   const eyb = e.target.closest('[data-eye]'); if (eyb) { toggleHide(eyb.dataset.eye); return; }
   const mub = e.target.closest('[data-mute]'); if (mub) { const k = mub.dataset.mute; histBefore(`${TRNAME[k]} ${P.amute && P.amute[k] ? '소리 켜기' : '음소거'}`); P.amute = { ...(P.amute || {}), [k]: !(P.amute && P.amute[k]) }; touch(); const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; applyVideo(true); return; }
@@ -1555,6 +1557,7 @@ document.addEventListener('contextmenu', e => {
 
 /* 상태 바꾸기: 타임라인 ‘상태’ 줄(컷)이나 생성 단위 막대에서 우클릭 */
 function closeStMenu() { const m = $('stMenu'); if (m) m.remove(); }
+function openUnitSt(X, Y, u) { const cur0 = u.status || '대기'; openStMenu(X, Y, cur0, `${u.id} 상태 (컷 ${unitCuts(u).length}개)`, st => { if (lockGuard('units')) return; histBefore(`${u.id} 상태 → ${st}`); setUnitSt(u, st); touch(); { const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; } if (tab === 'unit') renderUnitPane(); if (tab === 'cut') renderCutPane(); toast(`${u.id} 상태: ${st} (Ctrl+Z로 되돌리기)`); }); }
 function openStMenu(x, y, cur0, title, apply, extra = []) { openMenu(x, y, title, [...STATUS.map(st => ({ label: st, on: st === cur0, dot: STC[st], fn: () => { if (st !== cur0) apply(st); } })), ...extra]); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#stMenu')) closeStMenu(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('stMenu')) { closeStMenu(); e.stopPropagation(); } }, true);
@@ -1572,6 +1575,7 @@ $('tlInner').addEventListener('contextmenu', e => {
   // 삭제 메뉴: 우클릭한 것이 여러 개 선택 안에 있으면 선택 전체, 아니면 그것 하나
   const delIt = (kind, key, one) => { const inSel = MS[msOf[kind]].has(key) && msSize() > 1; if (inSel) return [{ label: `🗑 선택한 ${msSize()}개 삭제 (Delete)`, fn: deleteSelection }, { sep: 1 }]; if (!one) return []; return [{ label: `🗑 ${one} (Delete)`, fn: () => { msOnly(kind, key); deleteSelection(); } }, { sep: 1 }]; };
   if (e.target.closest('.lbl')) { if (lockIt) openMenu(X, Y, TRNAME[tk] + ' 줄', [lockIt]); return; }
+  const sbu = e.target.closest('.trk.stl .blk[data-su]'); if (sbu) { const u = P.units.find(x => x.id === sbu.dataset.su); if (u) openUnitSt(X, Y, u); return; }
   const sb = e.target.closest('.trk.stl .blk[data-i]');
   if (sb) {
     const i = +sb.dataset.i, c = C()[i], many = MS.cuts.has(c.id) && MS.cuts.size > 1, list = many ? C().filter(x => MS.cuts.has(x.id)) : [c];
@@ -1585,7 +1589,7 @@ $('tlInner').addEventListener('contextmenu', e => {
   const ub = e.target.closest('.trk.units .blk[data-u]');
   if (ub) {
     const u = P.units.find(x => x.id === ub.dataset.u); if (!u) return; const cur0 = u.status || '대기';
-    return openMenu(X, Y, `${u.id}`, [...delIt('unit', u.key, '생성 단위 삭제'), { sec: '상태' }, ...STATUS.map(st => ({ label: st, on: st === cur0, dot: STC[st], fn: () => { if (st === cur0 || lockGuard('units')) return; histBefore(`${u.id} 상태 → ${st}`); u.status = st; touch(); re(); if (tab === 'unit') renderUnitPane(); } })), { sep: 1 }, ...pal(labelUnit(u), 'unit', u), { sep: 1 }, lockIt]);
+    return openMenu(X, Y, `${u.id}`, [...delIt('unit', u.key, '생성 단위 삭제'), { sec: '상태' }, ...STATUS.map(st => ({ label: st, on: st === cur0, dot: STC[st], fn: () => { if (st === cur0 || lockGuard('units')) return; histBefore(`${u.id} 상태 → ${st}`); setUnitSt(u, st); touch(); re(); if (tab === 'unit') renderUnitPane(); } })), { sep: 1 }, ...pal(labelUnit(u), 'unit', u), { sep: 1 }, lockIt]);
   }
   if (e.target.closest('.trk.units')) {
     const t = laneX(e) / pps, sp = msSpan();
@@ -2497,7 +2501,7 @@ function syncToolSel() {
   const u = P.units.find(x => x.id === selUnit);
   if (u && P.presets[u.tool]) P.lastTool = u.tool;
   const en = Object.entries(P.presets).filter(([k, p]) => !p.off || k === curTool()), opt = ([k, p]) => `<option value="${k}"${k === curTool() ? ' selected' : ''}>${esc(p.name)} (${lenTxt(p)})</option>`;
-  sel.innerHTML = [['video', '영상 모델'], ['image', '이미지 모델']].map(([kind, lab]) => { const xs = en.filter(([, p]) => kindOf(p) === kind); return xs.length ? `<optgroup label="${lab}">${xs.map(opt).join('')}</optgroup>` : ''; }).join('');
+  sel.innerHTML = [['video', '영상 모델']].map(([kind, lab]) => { const xs = en.filter(([, p]) => kindOf(p) === kind); return xs.length ? `<optgroup label="${lab}">${xs.map(opt).join('')}</optgroup>` : ''; }).join('');
   $('newToolLbl').textContent = u ? `${u.id} 모델` : '새 생성 단위 모델';
 }
 $('newTool').onchange = e => {
@@ -2636,8 +2640,10 @@ function boot2() {
     for (const [k, p] of Object.entries(P.presets)) if (!out[k]) out[k] = p;
     P.presets = out; if (!P.presets[P.lastTool]) P.lastTool = 'seedance25'; P.modelsV4 = 1; touch();
   }
+  // 이미지 모델은 이 보드에서 쓰지 않음 — 쓰고 있지 않은 이미지 모델은 목록에서 뺌
+  for (const [k, p] of Object.entries(P.presets)) if (isImg(p) && !P.units.some(u => u.tool === k)) { delete P.presets[k]; if (P.lastTool === k) P.lastTool = 'seedance25'; }
   // 직접 추가해 둔 모델(이 브라우저)을 이 프로젝트에도
-  if (api.myModels) api.myModels().then(m => { let ch = 0; for (const [k, p] of Object.entries(m || {})) if (!P.presets[k]) { P.presets[k] = { ...clone(p), custom: true }; ch = 1; } if (ch) { touch(); syncToolSel(); if (tab === 'set') renderSetPane(); } }).catch(() => {});
+  if (api.myModels) api.myModels().then(m => { let ch = 0; for (const [k, p] of Object.entries(m || {})) if (!P.presets[k] && !isImg(p)) { P.presets[k] = { ...clone(p), custom: true }; ch = 1; } if (ch) { touch(); syncToolSel(); if (tab === 'set') renderSetPane(); } }).catch(() => {});
   migrateReelV2();
   const preMig = migratePlacements();
   migrateReelV3();

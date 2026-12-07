@@ -95,3 +95,71 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 .scrub .knob{border-color:var(--accent)}
 
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
+
+/* ===== 타임라인 색 배치 (영상 핑크 + 타임라인 블루) =====
+   줄마다 고유 색: 생성 단위·생성 영상 = 핑크 / 프리비즈 = 블루 / 오디오 = 청록 / 상태 = 뜻 색.
+   색만으로 알리지 않도록 라벨 앞 막대 + 글자를 함께 씀. */
+:root,:root[data-theme="dark"]{--tk-gen:#ec4899;--tk-pv:#60a5fa;--tk-au:#22b8d6;--tk-dl:#a78bfa;--tk-st:#94a3b8;
+  --st-wait:#64748b;--st-gen:#f59e0b;--st-rev:#a78bfa;--st-done:#34d399;--lane-alt:rgba(255,255,255,.018)}
+:root[data-theme="gray"]{--tk-gen:#f472b6;--tk-pv:#7db4fb;--tk-au:#38c6e0;--tk-dl:#b9a2fb;--tk-st:#cbd5e1;
+  --st-wait:#94a3b8;--st-gen:#fbbf24;--st-rev:#c4b5fd;--st-done:#4ade80;--lane-alt:rgba(255,255,255,.03)}
+:root[data-theme="light"]{--tk-gen:#db2777;--tk-pv:#2563eb;--tk-au:#0e7490;--tk-dl:#7c3aed;--tk-st:#64748b;
+  --st-wait:#64748b;--st-gen:#d97706;--st-rev:#7c3aed;--st-done:#059669;--lane-alt:rgba(15,23,42,.025)}
+
+/* 줄 라벨: 왼쪽 색 막대로 어느 줄인지 */
+.trk .lbl{position:sticky;box-shadow:inset 3px 0 0 var(--tkc,transparent)}
+.trk .lbl .lbt{font-weight:600;color:var(--fg)}
+.trk.ruler .lbl .lbt,.trk.scn .lbl .lbt{font-weight:500;color:var(--muted)}
+.trk.units{--tkc:var(--tk-gen)} .trk.gen{--tkc:var(--tk-gen)} .trk.thumbs{--tkc:var(--tk-pv)}
+.trk.stl{--tkc:var(--tk-st)} .trk.dlgs{--tkc:var(--tk-dl)} .trk.aud{--tkc:var(--tk-au)} .trk.aud1{--tkc:var(--tk-gen)}
+/* 줄 바탕: 생성 묶음 · 프리비즈 · 오디오를 살짝 다르게 */
+.trk.units .lane,.trk.gen .lane{background:color-mix(in srgb,var(--tk-gen) 4%,transparent)}
+.trk.thumbs .lane{background:color-mix(in srgb,var(--tk-pv) 5%,transparent)}
+.trk.aud{background:transparent}
+.trk.aud .lane{background:color-mix(in srgb,var(--tk-au) 5%,transparent)}
+.trk.aud1 .lane{background:color-mix(in srgb,var(--tk-gen) 3%,transparent)}
+.trk.stl .lane,.trk.dlgs .lane{background:var(--lane-alt)}
+.trk.scn .blk.sc{background:color-mix(in srgb,var(--fg) 5%,var(--card));border-color:var(--line);border-radius:6px}
+
+/* 블록 공통: 둥근 모서리 */
+.blk{border-radius:6px}
+
+/* 생성 단위: 옅은 핑크 면 + 왼쪽 진한 막대, 글자는 본문 색 */
+.blk.un{background:color-mix(in srgb,var(--lc) 26%,var(--card));border:1px solid color-mix(in srgb,var(--lc) 55%,transparent);
+  box-shadow:inset 3px 0 0 var(--lc);color:var(--fg);padding-left:8px}
+.blk.un .ln b{color:color-mix(in srgb,var(--lc) 45%,var(--fg))}
+.blk.un .ln.note{color:var(--muted)}
+.blk.un.cur{box-shadow:inset 3px 0 0 var(--lc),inset 0 0 0 2px var(--accent);border-color:var(--accent)}
+.blk.un.bad{box-shadow:inset 3px 0 0 var(--bad),inset 0 0 0 1px var(--bad)}
+
+/* 생성 영상: 핑크 테두리 클립 / 아직 없으면 점선 */
+.blk.gv.clip{background:color-mix(in srgb,var(--lc) 24%,var(--card));border-color:color-mix(in srgb,var(--lc) 75%,transparent);box-shadow:inset 0 -3px 0 var(--lc)}
+.blk.gv.clip .cnm{color:var(--fg);text-shadow:none}
+.blk.th.clip{background:color-mix(in srgb,var(--lc) 22%,var(--card))}
+.blk.gempty{border:1px dashed color-mix(in srgb,var(--tk-gen) 45%,var(--line));background:color-mix(in srgb,var(--tk-gen) 5%,transparent);color:color-mix(in srgb,var(--tk-gen) 55%,var(--muted));border-radius:6px}
+
+/* 프리비즈: 블루 테두리 */
+.blk.th.clip{border-color:color-mix(in srgb,var(--lc) 70%,transparent)}
+.blk.th .cap{background:color-mix(in srgb,var(--lc) 70%,#000);color:#fff}
+
+/* 상태: 단위마다 알약, 점 + 글자 (생성 중은 점이 깜빡임) */
+.trk.stl{min-height:28px}
+.blk.su{top:4px;bottom:4px;border-radius:999px;flex-direction:row;align-items:center;justify-content:flex-start;padding:0 10px;cursor:pointer;
+  background:color-mix(in srgb,var(--sc) 14%,transparent);border:1px solid color-mix(in srgb,var(--sc) 45%,transparent);color:var(--fg);font:inherit;font-size:11px}
+.blk.su:hover{background:color-mix(in srgb,var(--sc) 24%,transparent)}
+.blk.su .st{display:flex;align-items:center;gap:6px}
+.blk.su .dot{width:7px;height:7px;border-radius:50%;background:var(--sc);flex:none}
+.blk.su[style*="st-gen"] .dot{animation:stPulse 1.4s ease-in-out infinite}
+@keyframes stPulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--st-gen) 25%,transparent)}}
+.trk.stl .lanehint{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--dim)}
+
+/* 대사 */
+.blk.dl{border-radius:5px}
+
+/* 오디오: 청록 파형 / A1(생성 소리)은 핑크 */
+.blk.au{border-radius:5px}
+.trk.aud .mute.on{background:var(--bad);border-color:var(--bad)}
+
+/* 재생선 · 눈금 */
+@media (prefers-reduced-motion:reduce){.blk.su .dot{animation:none}}
+:root[data-theme="light"] .blk.au{background-color:color-mix(in srgb,var(--lc) 82%,#0f172a)}

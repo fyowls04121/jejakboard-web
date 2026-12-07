@@ -85,7 +85,7 @@ st.textContent += `.guide{position:fixed;right:18px;bottom:18px;z-index:900;widt
           <div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="gCsv">장면구성표 CSV로</button><a class="note" href="/sample/장면구성표_예시.csv" download>예시 CSV</a></div>
           <div class="row" style="margin-top:6px"><input type="number" id="gStep" value="3" min="0.5" step="0.5" style="width:62px"><span class="note">초마다</span><button class="btn sm" type="button" id="gEven">일정하게 나누기</button></div></div></li>
         <li class="${on.length ? 'ok' : ''}"><span class="n">4</span><div><b>쓸 생성형 AI 모델 고르기</b><div class="note" style="margin-bottom:4px">켜짐: ${esc(on.join(', '))}</div><button class="btn sm" type="button" id="gModels">모델 켜고 끄기</button></div></li>
-        <li class="${nUnit ? 'ok' : ''}"><span class="n">5</span><div><b>생성 단위 만들기</b><div class="note">아래 타임라인 ‘생성 단위’ 줄에서 원하는 구간을 끌면 하나가 생깁니다. 단위마다 영상·이미지 모델을 고르고 ‘생성 패키지 만들기’로 받으세요.</div><button class="btn sm" type="button" id="gUnit" style="margin-top:4px">생성 단위 탭 열기</button></div></li>
+        <li class="${nUnit ? 'ok' : ''}"><span class="n">5</span><div><b>생성 단위 만들기</b><div class="note">아래 타임라인 ‘생성 단위’ 줄에서 원하는 구간을 끌면 하나가 생깁니다. 단위마다 영상 모델을 고르고 ‘생성 패키지 만들기’로 받으세요.</div><button class="btn sm" type="button" id="gUnit" style="margin-top:4px">생성 단위 탭 열기</button></div></li>
       </ol>`;
     const $g = id => box.querySelector('#' + id);
     box.querySelector('.gx').onclick = close;
