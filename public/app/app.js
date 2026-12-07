@@ -81,7 +81,7 @@ let saveT = null;
    그 밖의 모든 변경(입력·체크·메뉴 등)은 touch() 뒤 잠깐 멈추면 한 단계로 자동 기록 */
 let lenUndo = [], lenRedo = [];
 const ukey = () => 'k' + Math.random().toString(36).slice(2, 10);
-const HX = new Set(['gen', 'modelsV2', 'modelsV3', 'view','lw', 'tlh', 'bw', 'lastTool', 'reelV2', 'reelV3', 'placeV1', 'placeS01v2', 'placeS01v3']); // 기록하지 않는 화면 설정·이전 표시
+const HX = new Set(['gen', 'modelsV2', 'modelsV3', 'modelsV4', 'view','lw', 'tlh', 'bw', 'lastTool', 'reelV2', 'reelV3', 'placeV1', 'placeS01v2', 'placeS01v3']); // 기록하지 않는 화면 설정·이전 표시
 function snapState() { const o = {}; for (const k of Object.keys(P)) if (!HX.has(k)) o[k] = P[k]; return JSON.stringify(o); }
 const sameState = (a, b) => a === b;
 let histBase = null, histResync = false, autoT = null, ptrDown = false;
@@ -350,7 +350,7 @@ function restoreDlg(i, w, t) {
 }
 const preset = u => P.presets[u.tool] || null;
 // 많이 쓰는 생성형 AI 모델 (2026년 말 기준) — 제한 값은 설정 탭에서 고칠 수 있음
-const MODEL_DEFAULTS = {"seedance25":{"kind":"video","name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"ByteDance. 4~30초. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."},"seedance2":{"kind":"video","name":"Seedance 2.0","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"ByteDance. 4~15초. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."},"kling4":{"kind":"video","name":"Kling 4.0","minSec":3,"maxSec":30,"fixed":[],"maxImages":10,"maxVideos":5,"maxAudio":0,"note":"Kuaishou. 최대 30초, 소리 포함. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."},"veo31":{"kind":"video","name":"Veo 3.1","minSec":4,"maxSec":8,"fixed":[4,6,8],"maxImages":3,"maxVideos":0,"maxAudio":0,"note":"Google. 4·6·8초로만 생성, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."},"hailuo02":{"kind":"video","name":"Hailuo 2.3","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"note":"MiniMax. 6초 또는 10초. 시작 이미지(첫 프레임) 1장으로 만드는 방식. 빠르고 저렴해 초안용."},"nano_banana2":{"kind":"image","name":"Nano Banana 2","minSec":0,"maxSec":0,"fixed":[],"maxImages":14,"maxVideos":0,"maxAudio":0,"note":"Google. 인물 얼굴 유지·사진풍에 강하고 빠름. 참조 개수는 쓰는 서비스에서 확인하세요."},"gpt_image2":{"kind":"image","name":"GPT Image 2","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"OpenAI. 글자 넣기·구도 지시를 잘 따름, 4K. 참조 개수는 쓰는 서비스에서 확인하세요."},"seedream5":{"kind":"image","name":"Seedream 5.0 Pro","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"ByteDance. 여러 장을 같은 인물·설정으로 이어 만들기에 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."},"flux2":{"kind":"image","name":"FLUX.2 Pro","minSec":0,"maxSec":0,"fixed":[],"maxImages":8,"maxVideos":0,"maxAudio":0,"note":"Black Forest Labs. 빠르고 디테일이 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."},"kling_o1":{"kind":"image","name":"Kling O1","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"Kuaishou. 실사풍 이미지 — Kling 영상과 같은 회사라 이어 쓰기 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."}};
+const MODEL_DEFAULTS = {"seedance25":{"kind":"video","name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"ByteDance. 4~30초, 최대 4K. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."},"kling4":{"kind":"video","name":"Kling 4.0","minSec":3,"maxSec":30,"fixed":[],"maxImages":10,"maxVideos":5,"maxAudio":0,"note":"Kuaishou. 3~30초, 최대 4K. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."},"veo31":{"kind":"video","name":"Veo 3.1","minSec":4,"maxSec":8,"fixed":[4,6,8],"maxImages":3,"maxVideos":0,"maxAudio":0,"note":"Google. 4·6·8초, 1080p, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."},"wan3":{"kind":"video","name":"Wan 3.0","minSec":2,"maxSec":30,"fixed":[],"maxImages":4,"maxVideos":0,"maxAudio":0,"note":"Alibaba. 2~30초, 1080p, 소리 포함. 참조 개수는 쓰는 서비스에서 확인하세요."},"minimax_h3":{"kind":"video","name":"MiniMax H3","minSec":5,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"MiniMax. 5~15초, 최대 2K. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."},"nano_banana2":{"kind":"image","name":"Nano Banana 2","minSec":0,"maxSec":0,"fixed":[],"maxImages":14,"maxVideos":0,"maxAudio":0,"note":"Google. 인물 얼굴 유지·사진풍에 강하고 빠름. 참조 개수는 쓰는 서비스에서 확인하세요."},"gpt_image2":{"kind":"image","name":"GPT Image 2","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"OpenAI. 글자 넣기·구도 지시를 잘 따름, 4K. 참조 개수는 쓰는 서비스에서 확인하세요."},"seedream5":{"kind":"image","name":"Seedream 5.0 Pro","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"ByteDance. 여러 장을 같은 인물·설정으로 이어 만들기에 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."},"flux2":{"kind":"image","name":"FLUX.2 Pro","minSec":0,"maxSec":0,"fixed":[],"maxImages":8,"maxVideos":0,"maxAudio":0,"note":"Black Forest Labs. 빠르고 디테일이 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."},"kling_o1":{"kind":"image","name":"Kling O1","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"Kuaishou. 실사풍 이미지 — Kling 영상과 같은 회사라 이어 쓰기 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."}};
 const SEED25 = MODEL_DEFAULTS.seedance25;
 const isImg = pr => !!pr && pr.kind === 'image';
 const kindOf = pr => (pr && pr.kind) || 'video';
@@ -2410,7 +2410,7 @@ $('shInGo').onclick = async () => {
       for (const su of d.units) {
         if (!exists(su)) { skipped++; continue; }
         const base = match(su) || { key: su.key || ukey(), prompt: '', notes: '', extraRefs: [], excludeRefs: [], takes: [], pick: null, status: '대기' };
-        const u = { ...base, id: su.id, a: clone(su.a), b: clone(su.b), tool: su.tool || base.tool || 'seedance2' };
+        const u = { ...base, id: su.id, a: clone(su.a), b: clone(su.b), tool: su.tool || base.tool || 'seedance25' };
         for (const f of unitF) if (f in su) u[f] = clone(su[f]);
         takeFix(u); next.push(u); nu++;
       }
@@ -2617,6 +2617,14 @@ function boot2() {
     for (const [k, d] of Object.entries(MODEL_DEFAULTS)) { const pr = P.presets[k]; out[k] = auto(pr) ? clone(d) : { ...pr, kind: pr.kind || d.kind }; if (used(k)) delete out[k].off; }
     for (const [k, p] of Object.entries(P.presets)) if (!out[k]) out[k] = { ...p, kind: p.kind || 'video' };
     P.presets = out; if (!P.presets[P.lastTool]) P.lastTool = 'seedance25'; P.modelsV3 = 1; touch();
+  }
+  if (!P.modelsV4) { // 영상 모델 5개 교체 (Seedance 2.5 · Kling 4.0 · Veo 3.1 · Wan 3.0 · MiniMax H3) — 쓰고 있던 예전 모델은 남김
+    const used = k => P.units.some(u => u.tool === k);
+    for (const k of ['seedance2', 'hailuo02']) { const p = P.presets[k]; if (p && !p.custom && !used(k)) delete P.presets[k]; }
+    const out = {};
+    for (const [k, d] of Object.entries(MODEL_DEFAULTS)) if (d.kind === 'video') { const pr = P.presets[k]; out[k] = pr && pr.custom ? pr : clone(d); if (used(k)) delete out[k].off; }
+    for (const [k, p] of Object.entries(P.presets)) if (!out[k]) out[k] = p;
+    P.presets = out; if (!P.presets[P.lastTool]) P.lastTool = 'seedance25'; P.modelsV4 = 1; touch();
   }
   // 직접 추가해 둔 모델(이 브라우저)을 이 프로젝트에도
   if (api.myModels) api.myModels().then(m => { let ch = 0; for (const [k, p] of Object.entries(m || {})) if (!P.presets[k]) { P.presets[k] = { ...clone(p), custom: true }; ch = 1; } if (ch) { touch(); syncToolSel(); if (tab === 'set') renderSetPane(); } }).catch(() => {});
