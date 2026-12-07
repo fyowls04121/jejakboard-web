@@ -20,6 +20,21 @@ st.textContent = `.homelink{font-weight:800;color:var(--accent);text-decoration:
 .mdet{margin-top:10px}.mdet summary{cursor:pointer;font-size:13px;color:var(--muted)}`;
 document.head.appendChild(st);
 
+// 샘플 프로젝트를 보고 있으면 맨 위에 표시줄 — 내 프로젝트는 따로 새로 만들기
+st.textContent += `.samplebar{display:flex;align-items:center;gap:8px;padding:3px 4px 3px 10px;border:1px solid var(--accent);border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--panel));font-size:12px;white-space:nowrap;flex:none}
+.samplebar b{color:var(--accent)}.samplebar .btn{border-radius:999px}`;
+(function sampleBar(n = 0) {
+  const P = W() && W().P;
+  if (!P) { if (n < 600) setTimeout(() => sampleBar(n + 1), 100); return; }
+  if (!/^샘플 — /.test(P.title || '') || document.querySelector('.samplebar')) return;
+  const bar = document.createElement('div'); bar.className = 'samplebar';
+  bar.title = '둘러보기용 예시입니다. 여기서 고쳐도 내 프로젝트에는 영향이 없습니다.';
+  bar.innerHTML = '<b>샘플 보는 중</b><button class="btn sm primary" type="button" id="sbNew">내 프로젝트 새로 만들기 →</button>';
+  const br = document.querySelector('header .brand'); if (!br) return;
+  br.insertAdjacentElement('afterend', bar);
+  bar.querySelector('#sbNew').onclick = async () => { try { await W().saveNow(); } catch {} location.href = '/app/?new'; };
+})();
+
 // 프로젝트 목록: 저장하고 시작 화면으로
 document.getElementById('bProjects').onclick = async () => {
   try { await W().saveNow(); } catch {}
