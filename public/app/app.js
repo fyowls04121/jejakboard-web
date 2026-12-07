@@ -59,7 +59,7 @@ const SUN = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" 
 const MOON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z"/></svg>';
 const HALF = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></svg>';
 // 다크 → 그레이 → 라이트 → 다크 … (버튼 아이콘 = 누르면 바뀔 모드)
-const THEMES = ['dark', 'gray', 'light'], TNAME = { dark: '다크', gray: '그레이', light: '라이트' }, TICON = { dark: MOON, gray: HALF, light: SUN };
+const THEMES = ['light', 'gray', 'dark'], TNAME = { dark: '다크', gray: '그레이', light: '라이트' }, TICON = { dark: MOON, gray: HALF, light: SUN };
 const nextTheme = t => THEMES[(THEMES.indexOf(t) + 1) % THEMES.length];
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
@@ -2666,7 +2666,10 @@ function boot2() {
   if (V.tab && ['cut', 'unit', 'lib', 'set'].includes(V.tab)) { tab = V.tab; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); for (const k of ['cut', 'unit', 'lib', 'set']) $('pane-' + k).hidden = k !== tab; }
   renderTimeline(); setCut(c0, { force: true, scroll: false }); renderPane(); seekE(t0, true);
   requestAnimationFrame(() => { if (V.sl != null) $('tl').scrollLeft = V.sl; if (V.st != null) $('tl').scrollTop = V.st; });
-  lenUndo = []; lenRedo = []; histSync(); if (preMig) lenUndo.push({ s: preMig, label: '배치도 초안 적용' }); if (preS01) lenUndo.push({ s: preS01, label: 'S01 정원 배치 (새 평면도)' }); if (preS01v3) lenUndo.push({ s: preS01v3, label: 'S01 정원 배치 (그린 동선대로)' }); updHistBtns();
+  lenUndo = []; lenRedo = []; histSync(); if (preMig) lenUndo.push({ s: preMig, label: '배치도 초안 적용' }); if (preS01) lenUndo.push({ s: preS01, label: 'S01 정원 배치 (새 평면도)' }); if (preS01v3) lenUndo.push({ s: preS01v3, label: 'S01 정원 배치 (그린 동선대로)' });
+  // 페이지를 다시 여는 작업(컷 나누기 등) 전 상태를 이어 받아 되돌리기에 넣음
+  try { const cy = JSON.parse(sessionStorage.getItem('jb-undo-carry') || 'null'); sessionStorage.removeItem('jb-undo-carry'); if (cy && cy.pid === localStorage.getItem('jb-web-pid') && cy.s && cy.s !== snapState()) lenUndo.push({ s: cy.s, label: cy.label || '편집' }); } catch {}
+  updHistBtns();
   requestThumbs();
 }
 /* ---------- 미디어 브라우저 · 프로젝트 패널 (타임라인 왼쪽) ---------- */
@@ -2784,7 +2787,7 @@ $('mbTree').addEventListener('contextmenu', e => { const tn = e.target.closest('
 function mbDrop(e) { const ps = [...(e.dataTransfer?.files || [])].map(f => api.pathOf ? api.pathOf(f) : f.path).filter(Boolean); if (ps.length) { if (MBS.tab !== 'project') { MBS.tab = 'project'; mbSave(); mbBar(); } mbImport(ps); } }
 api.mbRoots().then(r => { MB.roots = r; mbBar(); mbGo(mbCur(), { push: false }); }).catch(err => { $('mbGrid').innerHTML = `<div class="mb-empty">폴더 목록을 불러오지 못했습니다: ${esc(err.message)}</div>`; });
 // 점검용 (개발자 도구에서 상태 확인)
-window.__boardWeb = { get P() { return P; }, get INFO() { return INFO; }, renderSetPane: () => renderSetPane(), saveNow: k => saveNow(k), toast: (m, t) => toast(m, t), setTab: t => setTab(t) };
+window.__boardWeb = { snap: () => snapState(), get P() { return P; }, get INFO() { return INFO; }, renderSetPane: () => renderSetPane(), saveNow: k => saveNow(k), toast: (m, t) => toast(m, t), setTab: t => setTab(t) };
 window.__board = { aud: () => [...AUD.entries()].map(([k, el]) => [k, el.paused, +el.currentTime.toFixed(2)]), sel: () => ({ selReel, selTake, selUnit, selDlg }), C: () => C(), P: () => P, cur: () => cur, ES: () => ES, len: i => len(i), seekE: t => seekE(t), setCut: (i, o) => setCut(i, o), setTab: t => setTab(t), createUnit: (a, b) => createUnit(a, b), selUnit: () => selUnit, renderPlanVideo: (u, rel) => renderPlanVideo(u, rel), draftPrompt: id => draftPrompt(P.units.find(u => u.id === id)), buildExport: id => buildExport(P.units.find(u => u.id === id)), unitCuts: id => unitCuts(P.units.find(u => u.id === id)), MS: () => MS, markMS: () => markMS(), undo: () => undo(), redo: () => redo(), hist: () => [lenUndo.map(h => h.label), lenRedo.map(h => h.label)], tab: () => tab };
 api.load().then(info => { INFO = info; P = info.data; boot2(); }).catch(e => { document.body.innerHTML = `<pre style="color:#e26d5a;padding:20px">프로젝트를 열지 못했습니다\n${esc(e.message)}</pre>`; });
 })();

@@ -67,7 +67,7 @@ st.textContent += `.guide{position:fixed;right:18px;bottom:18px;z-index:900;widt
   }
   const cutsTo = async (how, step) => {
     if ((w.P.units || []).length && !confirm('컷을 새로 나누면 지금 컷과 생성 단위가 바뀝니다. 계속할까요?')) return;
-    try { await w.saveNow(); const k = await window.board.webCuts(how, step); if (k) location.reload(); }
+    try { await w.saveNow(); try { sessionStorage.setItem('jb-undo-carry', JSON.stringify({ pid: localStorage.getItem('jb-web-pid'), s: w.snap(), label: '컷 나누기' })); } catch {} const k = await window.board.webCuts(how, step); if (k) location.reload(); else sessionStorage.removeItem('jb-undo-carry'); }
     catch (e) { alert(e.message); }
   };
   function render() {
