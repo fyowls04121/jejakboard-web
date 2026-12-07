@@ -111,6 +111,11 @@
   <div class="split v" id="splitB" role="separator" aria-orientation="vertical" title="끌어서 미디어 브라우저 넓이 조절 (두 번 누르면 기본 크기)"></div>
   <section class="tl-wrap">
     <div class="tl-bar">
+      <div class="tctrl tlplay" role="group" aria-label="타임라인 재생">
+        <button class="ibtn" id="tlPrev" type="button" title="이전 컷 (↑)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><rect x="2" y="3" width="2" height="10"/><path d="M14 3v10L8 8z"/><path d="M9 3v10L3.5 8z"/></svg></button>
+        <button class="ibtn play" id="tlPlay" type="button" title="재생 / 일시정지 (Space)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg></button>
+        <button class="ibtn" id="tlNext" type="button" title="다음 컷 (↓)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><rect x="12" y="3" width="2" height="10"/><path d="M2 3v10l6-5z"/><path d="M7 3v10l5.5-5z"/></svg></button>
+      </div>
       <span class="tc-big mono" id="tlTc">00:00:00</span>
       <nav class="scenes" id="sceneChips" aria-label="씬 이동"></nav>
       <div class="tgroup tools" role="group" aria-label="도구">
