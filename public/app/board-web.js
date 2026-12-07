@@ -42,7 +42,10 @@ const kvDel = k => tx('kv', 'readwrite', s => s.delete(k));
 /* 프로젝트 목록 — 여러 프로젝트를 이 브라우저에 둘 수 있음 */
 let PID = null;
 const projList = async () => (await kvGet('projects')) || [];
-async function projTouch(id, title) { const L = await projList(); const i = L.findIndex(x => x.id === id); const e = { id, title, updated: Date.now() }; if (i >= 0) L[i] = { ...L[i], ...e }; else L.unshift(e); await kvSet('projects', L); }
+async function projTouch(id, title, extra) { const L = await projList(); const i = L.findIndex(x => x.id === id); const e = { id, title, updated: Date.now(), ...(extra || {}) }; if (i >= 0) L[i] = { ...L[i], ...e }; else L.unshift(e); await kvSet('projects', L); }
+// 저장 버튼을 누르기 전의 새 프로젝트(draft)는 목록에 안 보임 · 지울 때는 파일까지 지움
+async function projKeep(id) { const L = await projList(); const x = L.find(p => p.id === id); if (x && x.draft) { delete x.draft; await kvSet('projects', L); } }
+async function projDrop(id) { const keep = PID; PID = id; try { await VFS.rm(''); await kvDel('proj:' + id); await kvDel('bak:' + id); await kvDel(dirsKey()); } finally { PID = keep; } await kvSet('projects', (await projList()).filter(x => x.id !== id)); }
 
 /* 가상 파일 시스템 — 키: <프로젝트 id>/<상대 경로> */
 const fkey = rel => PID + '/' + rel;
@@ -248,6 +251,7 @@ async function backup(kind) {
   const tag = kind === 'manual' ? '수동저장' : '자동저장', name = `프로젝트_${tag}_${stamp(true)}.json`, k = 'bak:' + PID;
   const L = (await kvGet(k)) || []; L.push({ name, at: Date.now(), data: DATA }); const keep = L.filter(x => x.name.includes(tag)).slice(-12).concat(L.filter(x => !x.name.includes(tag)));
   await kvSet(k, keep);
+  if (kind === 'manual') await projKeep(PID);
   return { name, at: new Date().toISOString() };
 }
 async function newProjectId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -333,7 +337,7 @@ function limitHtml() {
 }
 async function welcome(msg, mode) {
   if (!document.getElementById('wlCss')) { const st = document.createElement('style'); st.id = 'wlCss'; st.textContent = WCSS; document.head.appendChild(st); }
-  const list = await projList();
+  let list = await projList();
   return new Promise(resolve => {
     const el = document.createElement('div'); el.className = 'wl'; el.id = 'wl';
     el.innerHTML = `<div class="wl-in">
@@ -342,7 +346,7 @@ async function welcome(msg, mode) {
       <p class="sub">${'컷마다 레퍼런스·프리비즈·프롬프트를 한 화면에서 관리하고, 생성형 AI 모델에 넣을 ‘생성 패키지’를 자동으로 정리합니다.'}</p>
       ${msg ? `<p class="wl-msg">${escH(msg)}</p>` : ''}
       ${limitHtml()}
-      ${list.length ? `<div class="wl-card" style="margin-bottom:14px"><h2>이 브라우저에 저장된 프로젝트</h2><div class="wl-list">${list.map(p => `<div class="wl-item"><b>${escH(p.title || '제목 없음')}</b><small>${new Date(p.updated).toLocaleString('ko-KR')}</small><button class="btn sm primary" data-open="${p.id}">열기</button><button class="btn sm danger" data-del="${p.id}">삭제</button></div>`).join('')}</div></div>` : ''}
+      ${(list = list.filter(p => !p.draft)).length ? `<div class="wl-card" style="margin-bottom:14px"><h2>이 브라우저에 저장된 프로젝트</h2><div class="wl-list">${list.map(p => `<div class="wl-item"><b>${escH(p.title || '제목 없음')}</b><small>${new Date(p.updated).toLocaleString('ko-KR')}</small><button class="btn sm primary" data-open="${p.id}">열기</button><button class="btn sm danger" data-del="${p.id}">삭제</button></div>`).join('')}</div></div>` : ''}
       <div class="wl-grid">
         <div class="wl-card"><h2>샘플 프로젝트로 둘러보기</h2><p>‘창가의 종이비행기’ — 컷 4개, 12초짜리 아주 간단한 샘플입니다. 3D 프리비즈·레퍼런스·생성 단위가 들어 있어 바로 기능을 눌러 볼 수 있습니다.</p><button class="btn primary" id="wlSample">샘플 열기</button></div>
         <div class="wl-card"><h2>프로젝트 ZIP 열기</h2><p>‘프로젝트 ZIP으로 받기’로 저장한 파일을 다시 엽니다. 다른 컴퓨터에서 하던 작업을 이어갈 때 씁니다.</p><button class="btn" id="wlZip">ZIP 파일 고르기</button></div>
@@ -355,10 +359,9 @@ async function welcome(msg, mode) {
     el.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => { busy('여는 중…'); try { done(await openProject(b.dataset.open)); } catch (e) { alert(e.message); } busy(null); });
     el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       const p = list.find(x => x.id === b.dataset.del); if (!confirm(`‘${p.title}’ 프로젝트와 그 안의 파일을 이 브라우저에서 지웁니다.\n되돌릴 수 없습니다. 필요하면 먼저 ‘프로젝트 ZIP으로 받기’를 해 두세요.\n\n지울까요?`)) return;
-      busy('지우는 중…'); const keep = PID; PID = p.id; await VFS.rm(''); await kvDel('proj:' + p.id); await kvDel('bak:' + p.id); await kvDel(dirsKey()); PID = keep;
-      await kvSet('projects', (await projList()).filter(x => x.id !== p.id)); busy(null); el.remove(); resolve(await welcome());
+      busy('지우는 중…'); await projDrop(p.id); busy(null); el.remove(); resolve(await welcome());
     });
-    $w('wlSample').onclick = async () => { try { done(await loadSample()); } catch (e) { busy(null); alert('샘플을 열지 못했습니다: ' + e.message); } };
+    $w('wlSample').onclick = async () => { try { done(await openSample()); } catch (e) { busy(null); alert('샘플을 열지 못했습니다: ' + e.message); } };
     $w('wlZip').onclick = async () => { const [f] = await pickFiles('.zip,application/zip', false); if (!f) return; try { done(await importProjectZip(f)); } catch (e) { busy(null); alert('열지 못했습니다: ' + e.message); } };
     $w('wlGo').onclick = async () => { try { busy('새 프로젝트를 여는 중…'); done(await createBlank()); } catch (er) { alert('만들지 못했습니다: ' + er.message); } busy(null); };
   });
@@ -370,7 +373,7 @@ async function createBlank() {
   const data = projectFrom(title, [blankCut('S01_C0010', 'S01', 0, 3)], '');
   for (const [k, p] of Object.entries((await kvGet('myModels')) || {})) if (!data.presets[k] && p.kind !== 'image') data.presets[k] = { ...p, custom: true }; // 직접 추가해 둔 모델
   for (const d of ['미디어', '프리비즈', '레퍼런스/캐릭터', '레퍼런스/배경', '레퍼런스/소품', '생성단위', '생성영상']) await dirsAdd(d);
-  await kvSet('proj:' + PID, data); await projTouch(PID, title);
+  await kvSet('proj:' + PID, data); await projTouch(PID, title, { draft: true });
   localStorage.setItem('jb-guide-' + PID, '1');
   return openProject(PID);
 }
@@ -397,6 +400,15 @@ async function importProjectZip(file) {
   let k = 0; for (const n of names) { k++; busy(`파일 넣는 중… ${k}/${names.length}`); await VFS.put(n.slice(base.length), await zipEntry(z, n)); }
   await kvSet('proj:' + PID, data); await projTouch(PID, data.title || '가져온 프로젝트'); busy(null);
   return openProject(PID);
+}
+// 샘플은 늘 최신 1개만: 받은 것이 최신이면 그것을 열고, 바뀌었거나 여러 개면 지우고 새로 받음
+async function openSample() {
+  const S = (await projList()).filter(x => x.title === SAMPLE_TITLE || x.title === SAMPLE_TITLE + ' (이전 버전)');
+  const cur = await (await fetch('/sample/project.json', { cache: 'no-cache' })).json().catch(() => null);
+  let keep = null;
+  for (const s of S) { const mine = await kvGet('proj:' + s.id); if (!keep && s.title === SAMPLE_TITLE && mine && (!cur || (mine.sampleRev || 0) === (cur.sampleRev || 0))) keep = s; }
+  for (const s of S) if (s !== keep) { try { await projDrop(s.id); } catch {} }
+  return keep ? openProject(keep.id) : loadSample();
 }
 async function loadSample() {
   busy('샘플 프로젝트를 받는 중…');
@@ -433,23 +445,18 @@ const B = {};
 B.load = async () => {
   await swReady;
   await pcRestore().catch(() => {});
-  const last = localStorage.getItem('jb-web-pid'), L = await projList();
-  if (SAMPLE) { // 소개 페이지의 ‘샘플로 둘러보기’ — 이미 받은 샘플이 있으면 그것을 엶
-    const s = L.find(x => x.title === SAMPLE_TITLE); // 예전 샘플(다른 제목)은 목록에만 남김
-    try {
-      if (s) { // 샘플이 새로 바뀌었으면 새로 받고, 예전 것은 이름을 바꿔 목록에 남김
-        const mine = await kvGet('proj:' + s.id), cur = await (await fetch('/sample/project.json', { cache: 'no-cache' })).json().catch(() => null);
-        if (!cur || !mine || (mine.sampleRev || 0) === (cur.sampleRev || 0)) return await openProject(s.id);
-        const t = SAMPLE_TITLE + ' (이전 버전)'; mine.title = t; await kvSet('proj:' + s.id, mine); await projTouch(s.id, t);
-      }
-      return await loadSample();
-    } catch (e) { busy(null); return welcome('샘플을 열지 못했습니다: ' + e.message); }
-  }
+  const last = localStorage.getItem('jb-web-pid');
+  // 저장 안 한 새 프로젝트는 다시 열 때(새로고침)만 남기고 나머지는 정리 · 예전 샘플(이전 버전·예전 작품 샘플)도 정리
+  const reopen = !SAMPLE && !NEW && !START ? last : null;
+  for (const p of await projList()) if ((p.draft && p.id !== reopen) || (/^샘플 — /.test(p.title || '') && p.title !== SAMPLE_TITLE)) { try { await projDrop(p.id); } catch {} }
+  const L = await projList();
+  if (SAMPLE) { try { return await openSample(); } catch (e) { busy(null); return welcome('샘플을 열지 못했습니다: ' + e.message); } }
   if (NEW) { try { return await createBlank(); } catch (e) { return welcome('새 프로젝트를 만들지 못했습니다: ' + e.message); } }
   if (last && L.some(x => x.id === last) && !START) { try { return await openProject(last); } catch {} }
   return welcome();
 };
 B.save = save;
+B.isDraft = async () => !!((await projList()).find(x => x.id === PID) || {}).draft;
 B.backup = backup;
 B.changeDir = async () => { await saveChain.catch(() => {}); return welcome(); };
 B.renameProject = async name => { name = String(name || '').trim(); if (!name) throw new Error('이름이 비어 있습니다'); DATA.title = name; await save(DATA); return projectInfo(DATA); };

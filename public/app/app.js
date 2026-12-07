@@ -139,7 +139,7 @@ function updHistBtns() {
   const u = $('bUndo'), r = $('bRedo'); if (!u) return;
   u.disabled = !lenUndo.length; r.disabled = !lenRedo.length;
   u.title = lenUndo.length ? `되돌리기: ${lenUndo[lenUndo.length - 1].label} (Ctrl+Z)` : '되돌리기 (Ctrl+Z)';
-  r.title = lenRedo.length ? `다시 실행: ${lenRedo[lenRedo.length - 1].label} (Ctrl+Y 또는 Ctrl+Shift+Z)` : '다시 실행 (Ctrl+Y 또는 Ctrl+Shift+Z)';
+  r.title = lenRedo.length ? `다시 실행: ${lenRedo[lenRedo.length - 1].label} (Ctrl+Shift+Z)` : '다시 실행 (Ctrl+Shift+Z)';
 }
 function undo() { histFlush(); if (!lenUndo.length) return toast('되돌릴 편집이 없습니다'); const h = lenUndo.pop(); lenRedo.push({ s: snapState(), label: h.label, fx: h.fx }); applyState(h.s); if (h.fx) { h.fx.undo(); refreshAfterFx(); } histSync(); toast(`되돌림: ${h.label}`); }
 function redo() { histFlush(); if (!lenRedo.length) return toast('다시 실행할 편집이 없습니다'); const h = lenRedo.pop(); lenUndo.push({ s: snapState(), label: h.label, fx: h.fx }); applyState(h.s); if (h.fx) { h.fx.redo(); refreshAfterFx(); } histSync(); toast(`다시 실행: ${h.label}`); }
@@ -214,8 +214,10 @@ const labelCut = c => c.label || LDEF.previs, labelUnit = u => u.label || LDEF.u
 const TRNAME = { previs: '프리비즈', gen: '생성 영상', units: '생성 단위', dlg: '대사', a1: 'A1 생성 소리', a2: 'A2 오디오', a3: 'A3 오디오' };
 const TRK_OF = { thumbs: 'previs', gen: 'gen', units: 'units', dlgs: 'dlg', aud1: 'a1', aud2: 'a2', aud3: 'a3' };
 const isLocked = t => !!(P && P.locks && P.locks[t]);
-function lockGuard(t) { if (!isLocked(t)) return false; toast(`${TRNAME[t]} 줄이 잠겨 있습니다 — 줄 이름을 우클릭하거나 🔒를 눌러 풀 수 있습니다`, 3000); return true; }
+function lockGuard(t) { if (!isLocked(t)) return false; toast(`${TRNAME[t]} 줄이 잠겨 있습니다 — 줄 이름을 우클릭하거나 자물쇠 아이콘을 눌러 풀 수 있습니다`, 3000); return true; }
 /* 줄 보이기/숨기기 (눈 표시) — 숨긴 줄은 흐리게, 프리비즈·생성 영상은 모니터 화면도 꺼짐 */
+const LOCK_ON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+const LOCK_OFF = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"/></svg>';
 const EYE_ON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z"/><path d="M2 2l12 12"/></svg>';
 const isHidden = t => !!(P && P.hide && P.hide[t]);
@@ -511,9 +513,9 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
   if (mod && k === 's') { e.preventDefault(); saveNow('manual'); return; }
   const ae = document.activeElement, inField = ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ['text', 'search', ''].includes(ae.type)));
-  if (mod && !inField && $('lb').hidden && (k === 'z' || k === 'y')) {
+  if (mod && !inField && $('lb').hidden && k === 'z') {
     e.preventDefault();
-    if (k === 'y' || (k === 'z' && e.shiftKey)) redo(); else undo();
+    if (e.shiftKey) redo(); else undo();
     return;
   }
   if (!$('lb').hidden) { if (e.key === 'Escape') closeLb(); return; }
@@ -584,7 +586,7 @@ function renderCutPane0() {
   const pane = $('pane-cut');
   pane.innerHTML = `
 ${scenLocked() ? `  <section class="panel">
-    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip">${esc(c.shot || '—')}</span><span class="chip">${esc(c.loc || '—')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm lockbtn" type="button" id="cScenLock" title="시나리오(장면 설명·대사·등장·의상) 편집 잠금 풀기">🔒 시나리오 잠김</button></div>
+    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip">${esc(c.shot || '—')}</span><span class="chip">${esc(c.loc || '—')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm lockbtn" type="button" id="cScenLock" title="시나리오(장면 설명·대사·등장·의상) 편집 잠금 풀기">${LOCK_ON} 시나리오 잠김</button></div>
     <p class="desc">${esc(c.desc)}</p>
     ${(() => { const ds = dlgSorted().filter(d => { const a = dlgRange(d)[0]; return a >= ES[i] - 1e-3 && (a < ES[i] + L - 1e-3 || (i === C().length - 1 && a <= ES[i] + L)); }) /* 대사는 시작하는 컷에만 보임 (여러 컷에 걸쳐도 한 번만) */, miss = dlgMissing(i);
       const one = d => { const [a, b] = dlgRange(d); return `<div class="dl-row${d.key === selDlg ? ' sel' : ''}"><span class="who" data-who="${esc(d.who)}" style="color:${whoColor(d.who)}">${esc(d.who)}</span>${isInner(d.text) ? `<span class="tagi">속마음</span><span class="inner">${esc(innerText(d.text))}</span>` : esc(d.text)}<span class="dl-t mono" title="편집 타임라인 기준 대사 위치">${fs2(a)}–${fs2(b)}초 · ${fs2(b - a)}초</span><button class="btn sm ghostbtn" type="button" data-dsel="${d.key}" title="타임라인에서 이 대사 고르기">고르기</button><button class="btn sm danger ghostbtn" type="button" data-ddel="${d.key}" title="이 대사 지우기 (Ctrl+Z로 되돌리기)">지우기</button>${dlgTrHtmlD(d)}</div>`; };
@@ -599,7 +601,7 @@ ${scenLocked() ? `  <section class="panel">
     </dl>
   </section>
 ` : `  <section class="panel scen-edit">
-    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm lockbtn on" type="button" id="cScenLock" title="고친 내용은 바로 저장됩니다 — 눌러서 다시 잠그기">🔓 편집 중 · 저장하고 잠그기</button></div>
+    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm lockbtn on" type="button" id="cScenLock" title="고친 내용은 바로 저장됩니다 — 눌러서 다시 잠그기">${LOCK_OFF} 편집 중 · 저장하고 잠그기</button></div>
     <div class="form">
       <label class="f half">카메라 (샷)<input data-cf="shot" value="${esc(c.shot || '')}"></label>
       <label class="f half">장소<input data-cf="loc" value="${esc(c.loc || '')}"></label>
@@ -617,7 +619,7 @@ ${scenLocked() ? `  <section class="panel">
       <span class="lg">해석</span><input class="dtext" data-df="back" value="${esc(r.back || '')}" placeholder="영어를 다시 한국어로"></div>`; }).join('') || '<p class="note">이 컷에서 시작하는 대사가 없습니다.</p>'}</div>
   </section>
 `}  <section class="panel">
-    <h3>배치도 <span class="spacer"></span><button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '배치도 편집 잠금 풀기' : '눌러서 다시 잠그기 (고친 내용은 바로 저장됨)'}">${planLocked() ? '🔒 배치도 잠김' : '🔓 편집 중 · 저장하고 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
+    <h3>배치도 <span class="spacer"></span><button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '배치도 편집 잠금 풀기' : '눌러서 다시 잠그기 (고친 내용은 바로 저장됨)'}">${planLocked() ? LOCK_ON + ' 배치도 잠김' : LOCK_OFF + ' 편집 중 · 저장하고 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
     <div id="mapBox"></div>
   </section>
   <section class="panel genbox" id="cGen">${genBox('c', c)}</section>
@@ -827,7 +829,7 @@ function renderMap() {
      <i class="kb-ph" id="kbPh"></i>
    </div>
    <div class="row keybtns">
-     ${planLocked() ? '<span class="note">🔒 잠김 — 보기·재생만 됩니다. 위 ‘배치도 잠김’을 눌러 풀면 고칠 수 있습니다.</span>' : ''}
+     ${planLocked() ? '<span class="note">${LOCK_ON} 잠김 — 보기·재생만 됩니다. 위 ‘배치도 잠김’을 눌러 풀면 고칠 수 있습니다.</span>' : ''}
      <button class="btn sm${mapTool === 'w' ? ' on' : ''}" type="button" id="tW" title="이동 (W)"${planLocked() ? ' hidden' : ''}>W 이동</button>
      <button class="btn sm${mapTool === 'e' ? ' on' : ''}" type="button" id="tE" title="회전 (E)"${planLocked() ? ' hidden' : ''}>E 회전</button>
      <button class="btn sm primary" type="button" id="kSet" title="지금 시간에 위치·방향 키 (S)"${mapSel && !planLocked() ? '' : ' disabled'}${planLocked() ? ' hidden' : ''}>◆ 키 넣기 (S)</button>
@@ -1256,7 +1258,7 @@ function waveOf(file) { const w = WAVES[file]; if (w === undefined) { WAVES[file
 function renderTimeline() {
   layout(); syncToolSel();
   const W = Math.ceil(EDUR * pps) + 80;
-  const lane = (cls, label, inner, o = {}) => { const t = TRK_OF[cls], lk = t ? `<button type="button" class="lk${isLocked(t) ? ' on' : ''}" data-lock="${t}" title="${TRNAME[t]} 줄 ${isLocked(t) ? '잠금 풀기' : '잠그기'}">${isLocked(t) ? '🔒' : '🔓'}</button>` : ''; const ey = t && t !== 'a1' && t !== 'a2' && t !== 'a3' ? eyeBtn(t) : ''; return `<div class="trk ${cls}${t && isLocked(t) ? ' locked' : ''}${t && isHidden(t) ? ' hid' : ''}${o.gap ? ' gapT' : ''}"${o.h ? ` style="min-height:${o.h}px"` : ''}><div class="lbl"><span class="lbt">${label}</span>${ey}${lk}</div><div class="lane${o.rh ? ' rows' : ''}" style="width:${W}px${o.rh ? `;--rh:${o.rh}px` : ''}">${inner}</div></div>`; };
+  const lane = (cls, label, inner, o = {}) => { const t = TRK_OF[cls], lk = t ? `<button type="button" class="lk${isLocked(t) ? ' on' : ''}" data-lock="${t}" title="${TRNAME[t]} 줄 ${isLocked(t) ? '잠금 풀기' : '잠그기'}">${isLocked(t) ? LOCK_ON : LOCK_OFF}</button>` : ''; const ey = t && t !== 'a1' && t !== 'a2' && t !== 'a3' ? eyeBtn(t) : ''; return `<div class="trk ${cls}${t && isLocked(t) ? ' locked' : ''}${t && isHidden(t) ? ' hid' : ''}${o.gap ? ' gapT' : ''}"${o.h ? ` style="min-height:${o.h}px"` : ''}><div class="lbl"><span class="lbt">${label}</span>${ey}${lk}</div><div class="lane${o.rh ? ' rows' : ''}" style="width:${W}px${o.rh ? `;--rh:${o.rh}px` : ''}">${inner}</div></div>`; };
   // 눈금: 프레임 단위(24fps). 많이 확대하면 프레임 칸과 타임코드(시:분:초:프레임)가 보임
   const fpx = pps / 24, stepF = [1, 2, 3, 4, 6, 12, 24, 48, 120, 240, 360, 720, 1440].find(f => f * fpx >= 72) || 1440, frameMode = stepF < 24;
   const minorF = fpx >= 5 ? 1 : [2, 3, 4, 6, 12, 24, 48, 120, 240].find(f => f * fpx >= 6 && stepF % f === 0) || stepF;
@@ -1294,11 +1296,11 @@ function renderTimeline() {
     const nr = Math.max(1, rowEnd.length);
     const html = items.map(({ d, a, b, r }) => { const col = whoColor(d.who), inner = isInner(d.text), txt = inner ? innerText(d.text) : d.text;
       const lcol = labelDlg(d); return `<div class="blk dl${inner ? ' inner' : ''}${d.key === selDlg ? ' cur' : ''}${MS.dlgs.has(d.key) ? ' msel' : ''}" data-dk="${d.key}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;top:${3 + r * 22}px;height:19px;bottom:auto;border-color:${lcol};--lc:${lcol}" title="${esc(d.who + (inner ? ' (속마음)' : '') + ': ' + txt + (dlgTrD(d) && dlgTrD(d).en ? '\nEN: ' + dlgTrD(d).en : '') + '\n' + fs2(a) + '–' + fs2(b) + '초 · ' + fs2(b - a) + '초\n끌기: 옮기기 · 양 끝 끌기: 길이 · Delete: 지우기 · Alt+끌기: 복사')}"><span class="ln"><b style="color:${col}">${esc(d.who)}</b> ${esc(txt)}</span><span class="dh l" data-dh="a"></span><span class="dh r" data-dh="b"></span></div>`; }).join('');
-    const lk = `<button type="button" class="lk${isLocked('dlg') ? ' on' : ''}" data-lock="dlg" title="대사 줄 ${isLocked('dlg') ? '잠금 풀기' : '잠그기'}">${isLocked('dlg') ? '🔒' : '🔓'}</button>`;
+    const lk = `<button type="button" class="lk${isLocked('dlg') ? ' on' : ''}" data-lock="dlg" title="대사 줄 ${isLocked('dlg') ? '잠금 풀기' : '잠그기'}">${isLocked('dlg') ? LOCK_ON : LOCK_OFF}</button>`;
     return `<div class="trk dlgs gapT${isLocked('dlg') ? ' locked' : ''}${isHidden('dlg') ? ' hid' : ''}" style="min-height:${nr * 22 + 6}px"><div class="lbl"><span class="lbt">대사</span>${eyeBtn('dlg')}${lk}</div><div class="lane${nr > 1 ? ' rows' : ''}" style="width:${W}px;--rh:22px">${html}</div></div>`;
   };
   const audLane = tr => {
-    const tk = 'a' + tr, mu = !!(P.amute && P.amute[tk]), lk = `<button type="button" class="lk${isLocked(tk) ? ' on' : ''}" data-lock="${tk}" title="${TRNAME[tk]} 줄 ${isLocked(tk) ? '잠금 풀기' : '잠그기'}">${isLocked(tk) ? '🔒' : '🔓'}</button>`;
+    const tk = 'a' + tr, mu = !!(P.amute && P.amute[tk]), lk = `<button type="button" class="lk${isLocked(tk) ? ' on' : ''}" data-lock="${tk}" title="${TRNAME[tk]} 줄 ${isLocked(tk) ? '잠금 풀기' : '잠그기'}">${isLocked(tk) ? LOCK_ON : LOCK_OFF}</button>`;
     const mb = `<button type="button" class="mute${mu ? ' on' : ''}" data-mute="${tk}" title="${mu ? '소리 켜기' : '소리 끄기 (음소거)'}">M</button>`;
     let html = '';
     if (tr === 1) html = P.units.map(u => { const take = u.pick && (u.takes || []).find(t => t.file === u.pick); if (!take) return ''; const [a, b] = unitRange(u), wv = waveOf(take.file), off = u.tin || 0;
@@ -1567,7 +1569,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('stMenu'
 $('tlInner').addEventListener('contextmenu', e => {
   e.preventDefault(); const X = e.clientX, Y = e.clientY;
   const trk = e.target.closest('.trk'), tk = trk ? [...trk.classList].map(c => TRK_OF[c]).find(Boolean) : null;
-  const lockIt = tk ? { label: isLocked(tk) ? `🔓 ${TRNAME[tk]} 줄 잠금 풀기` : `🔒 ${TRNAME[tk]} 줄 잠그기`, fn: () => toggleLock(tk) } : null;
+  const lockIt = tk ? { label: isLocked(tk) ? `${TRNAME[tk]} 줄 잠금 풀기` : `${TRNAME[tk]} 줄 잠그기`, fn: () => toggleLock(tk) } : null;
   const re = () => { const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; };
   const pal = (cur0, kind, obj, resetLabel) => { const tg = labelTargets(kind, obj); return [{ sec: `레이블 색${tg.length > 1 ? ` — 선택한 ${tg.length}개` : ''}` }, { palette: { cur: cur0, fn: hx => applyLabel(tg, hx), reset: () => applyLabel(tg, null) } }]; };
   // 우클릭한 막대를 고름 (프리미어처럼) — 이미 여러 개 선택 안에 있으면 그대로

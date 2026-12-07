@@ -410,7 +410,7 @@ footer.status .saved{min-width:96px;text-align:right}
 #mqbox{position:absolute;z-index:30;border:1px solid var(--fg);background:color-mix(in srgb,var(--fg) 10%,transparent);pointer-events:none}
 /* 줄 잠금 */
 .lbl{gap:4px;justify-content:space-between}
-.lbl .lk{background:none;border:0;padding:0 2px;font-size:11px;opacity:.35;cursor:pointer;line-height:1}
+.lbl .lk{background:none;border:0;padding:0 2px;color:var(--fg);opacity:.35;cursor:pointer;line-height:0;flex:none}
 .lbl .lk:hover{opacity:.9}
 .lbl .lk.on{opacity:1}
 .trk.locked .lane{background-image:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--fg) 5%,transparent) 9px 18px)}
@@ -420,6 +420,7 @@ footer.status .saved{min-width:96px;text-align:right}
 
 /* 0.17 시나리오·배치도 잠금 편집 */
 .lockbtn{white-space:nowrap}
+.lockbtn svg,.note svg{vertical-align:-2px;margin-right:3px}
 .lockbtn.on{border-color:var(--accent);color:var(--accent)}
 .scen-edit{outline:1px dashed var(--accent);outline-offset:-1px}
 .dedit{display:flex;flex-direction:column;gap:6px;margin-top:6px}
