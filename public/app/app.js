@@ -65,9 +65,9 @@ function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   const b = document.getElementById('bTheme'); if (b) { const n = nextTheme(t); b.innerHTML = TICON[n]; b.title = `지금 ${TNAME[t]} 모드 — 누르면 ${TNAME[n]} 모드로`; b.setAttribute('aria-label', b.title); }
 }
-let theme = 'dark'; try { const v = localStorage.getItem('jb-theme'); theme = THEMES.includes(v) ? v : 'dark'; } catch {}
+let theme = 'light'; try { const v = localStorage.getItem('jb-theme2'); theme = THEMES.includes(v) ? v : 'light'; } catch {} // 처음 열면 라이트 (jb-theme2: 기본을 라이트로 바꾸며 새로 기억)
 applyTheme(theme);
-document.getElementById('bTheme').onclick = () => { theme = nextTheme(theme); applyTheme(theme); try { localStorage.setItem('jb-theme', theme); } catch {} if (typeof mapRedraw === 'function' && mapRedraw) mapRedraw(); };
+document.getElementById('bTheme').onclick = () => { theme = nextTheme(theme); applyTheme(theme); try { localStorage.setItem('jb-theme2', theme); } catch {} if (typeof mapRedraw === 'function' && mapRedraw) mapRedraw(); };
 function fmt(t) { t = Math.max(0, t + 1e-6); const f = Math.floor((t % 1) * 24), s = Math.floor(t) % 60, m = Math.floor(t / 60); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ':' + String(f).padStart(2, '0'); }
 const fs2 = t => (Math.round(t * 100) / 100).toFixed(2);
 function toast(msg, ms = 2400) { const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, ms); }
