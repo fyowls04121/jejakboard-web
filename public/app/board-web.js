@@ -288,12 +288,14 @@ function cutsFromCsv(text) {
   if (!cuts.length) throw new Error('CSV에서 컷을 찾지 못했습니다');
   return cuts;
 }
+// 원래 작품 전용 자동 고침(배치도·3D 릴 교체)은 새 프로젝트·가져온 프로젝트에 돌지 않게 표시
+const DONE_MIG = { placeV1: 1, placeS01v2: 1, placeS01v3: 1, reelV2: 1, reelV3: 1 };
 function projectFrom(title, cuts, previs, on) {
   const scenes = [...new Set(cuts.map(c => c.scene))].map(id => ({ id, title: '', costume: '' }));
   const presets = JSON.parse(JSON.stringify(SEED_PRESETS));
   if (on && on.length) for (const [k, p] of Object.entries(presets)) { if (on.includes(k)) delete p.off; else p.off = true; }
   const first = Object.keys(presets).find(k => !presets[k].off && presets[k].kind === 'video') || Object.keys(presets).find(k => !presets[k].off);
-  return { version: 1, title, previs: previs || '', scenes, cuts, refs: {}, units: [], presets, lastTool: first, nextUnit: 1 };
+  return { version: 1, title, previs: previs || '', scenes, cuts, refs: {}, units: [], presets, lastTool: first, nextUnit: 1, ...DONE_MIG };
 }
 
 /* ================= 시작 화면 (프로젝트 고르기 · 새로 만들기 · 샘플) ================= */
@@ -329,41 +331,26 @@ function limitHtml() {
   <li>앞으로 설치형 앱으로 발전시켜, 프리미어 프로처럼 대용량 파일도 제한 없이 다루게 만들 계획입니다</li></ul></div>`;
 }
 async function welcome(msg, mode) {
-  const isNew = mode === 'new';
   if (!document.getElementById('wlCss')) { const st = document.createElement('style'); st.id = 'wlCss'; st.textContent = WCSS; document.head.appendChild(st); }
   const list = await projList();
   return new Promise(resolve => {
     const el = document.createElement('div'); el.className = 'wl'; el.id = 'wl';
     el.innerHTML = `<div class="wl-in">
       <p class="sub" style="margin:0 0 6px"><a href="/">← 소개 페이지</a></p>
-      <h1>${isNew ? '새 프로젝트 만들기' : '생성형 AI 영상 제작보드'}</h1>
-      <p class="sub">${isNew ? '내 작품으로 처음부터 시작합니다. 프로젝트 이름과 3D 프리비즈 영상을 넣고, 컷 나누는 방법과 쓸 생성형 AI 모델을 고르세요.' : '컷마다 레퍼런스·프리비즈·프롬프트를 한 화면에서 관리하고, 생성형 AI 모델에 넣을 ‘생성 패키지’를 자동으로 정리합니다.'}</p>
+      <h1>생성형 AI 영상 제작보드</h1>
+      <p class="sub">${'컷마다 레퍼런스·프리비즈·프롬프트를 한 화면에서 관리하고, 생성형 AI 모델에 넣을 ‘생성 패키지’를 자동으로 정리합니다.'}</p>
       ${msg ? `<p class="wl-msg">${escH(msg)}</p>` : ''}
       ${limitHtml()}
-      ${isNew ? `<p class="sub" style="margin:-10px 0 18px">이미 만든 프로젝트를 열거나 샘플을 보려면 → <a href="/app/?start">프로젝트 목록</a></p>` : ''}
-      ${!isNew && list.length ? `<div class="wl-card" style="margin-bottom:14px"><h2>이 브라우저에 저장된 프로젝트</h2><div class="wl-list">${list.map(p => `<div class="wl-item"><b>${escH(p.title || '제목 없음')}</b><small>${new Date(p.updated).toLocaleString('ko-KR')}</small><button class="btn sm primary" data-open="${p.id}">열기</button><button class="btn sm danger" data-del="${p.id}">삭제</button></div>`).join('')}</div></div>` : ''}
-      <div class="wl-grid"${isNew ? ' hidden' : ''}>
+      ${list.length ? `<div class="wl-card" style="margin-bottom:14px"><h2>이 브라우저에 저장된 프로젝트</h2><div class="wl-list">${list.map(p => `<div class="wl-item"><b>${escH(p.title || '제목 없음')}</b><small>${new Date(p.updated).toLocaleString('ko-KR')}</small><button class="btn sm primary" data-open="${p.id}">열기</button><button class="btn sm danger" data-del="${p.id}">삭제</button></div>`).join('')}</div></div>` : ''}
+      <div class="wl-grid">
         <div class="wl-card"><h2>샘플 프로젝트로 둘러보기</h2><p>실제 작품(‘변학도를 거절해야 하는데 너무 잘생겼습니다’) 앞부분으로 만든 샘플입니다. 3D 프리비즈·레퍼런스·생성 단위가 들어 있어 바로 기능을 눌러 볼 수 있습니다.</p><button class="btn primary" id="wlSample">샘플 열기</button></div>
         <div class="wl-card"><h2>프로젝트 ZIP 열기</h2><p>‘프로젝트 ZIP으로 받기’로 저장한 파일을 다시 엽니다. 다른 컴퓨터에서 하던 작업을 이어갈 때 씁니다.</p><button class="btn" id="wlZip">ZIP 파일 고르기</button></div>
       </div>
-      <div class="wl-card" id="wlNew"${isNew ? ' style="border-color:var(--accent)"' : ''}>${isNew ? '' : '<h2>새 프로젝트 만들기</h2>'}
-        <label>프로젝트 이름<input type="text" id="wlTitle" placeholder="예: 졸업작품_AI단편" value=""></label>
-        <label>3D 프리비즈(3D 릴) 영상 <span>선택 — 나중에 설정 탭에서 넣어도 됩니다 · ${MB_(LIMIT.file)}까지</span><input type="file" id="wlPrevis" accept="${ACC_VIDEO}"></label>
-        <div><div style="font-size:12px;color:var(--muted);margin-bottom:6px">컷 나누는 방법</div>
-          <label class="opt"><input type="radio" name="wlHow" value="detect" checked><span>3D 릴에서 장면이 바뀌는 곳을 자동으로 찾아 컷 만들기<small>프리비즈 영상이 있어야 합니다. 몇십 초~몇 분 걸립니다.</small></span></label>
-          <label class="opt"><input type="radio" name="wlHow" value="csv"><span>장면구성표 CSV 가져오기<small>열: 컷 ID, 씬, 3D 릴 시작(초), 3D 릴 끝(초) 또는 길이(초), 카메라, 장소, 등장, 장면 설명, 대사 … (제작보드가 내보낸 ‘장면구성표_전체.csv’ 그대로 가능) <a href="/sample/장면구성표_예시.csv" download>예시 CSV 받기</a></small><input type="file" id="wlCsv" accept=".csv,text/csv" style="margin-top:4px"></span></label>
-          <label class="opt"><input type="radio" name="wlHow" value="even"><span>일정한 길이로 나누기<small><input type="number" id="wlEven" value="3" min="0.5" step="0.5" style="width:70px"> 초마다 컷 하나 (프리비즈가 없으면 컷 10개)</small></span></label>
-        </div>
-        <div><div style="font-size:12px;color:var(--muted);margin-bottom:6px">쓸 생성형 AI 모델 <span>— 여러 개 골라도 됩니다 · 나중에 설정 탭에서 바꿀 수 있습니다</span></div>
-          <div class="wl-models">${[['video', '영상 모델'], ['image', '이미지 모델']].map(([kind, lab]) => `<div class="wl-mrow"><span>${lab}</span>${Object.entries(SEED_PRESETS).filter(([, p]) => p.kind === kind).map(([k, p]) => `<label class="wl-mc" title="${escH(p.note)}"><input type="checkbox" name="wlModel" value="${k}"${p.off ? '' : ' checked'}>${escH(p.name)}</label>`).join('')}</div>`).join('')}</div></div>
-        <div class="wl-msg" id="wlMsg"></div>
-        <button class="btn primary" id="wlGo">프로젝트 만들기</button>
-      </div>
+      <div class="wl-card" id="wlNew" style="border-color:var(--accent)"><h2>새 프로젝트 시작</h2><p>빈 프로젝트가 바로 열립니다. 프리비즈 영상 넣기 · 컷 나누기 · 생성형 AI 모델 고르기는 작업 화면 안의 ‘처음 시작하기’ 안내를 따라 하면 됩니다.</p><button class="btn primary" id="wlGo">빈 프로젝트로 시작 →</button></div>
     </div>`;
     document.body.appendChild(el);
     const $w = id => el.querySelector('#' + id), say = t => { $w('wlMsg').textContent = t; };
     const done = async info => { el.remove(); resolve(info); };
-    if (isNew) setTimeout(() => $w('wlTitle').focus(), 50);
     el.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => { busy('여는 중…'); try { done(await openProject(b.dataset.open)); } catch (e) { alert(e.message); } busy(null); });
     el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       const p = list.find(x => x.id === b.dataset.del); if (!confirm(`‘${p.title}’ 프로젝트와 그 안의 파일을 이 브라우저에서 지웁니다.\n되돌릴 수 없습니다. 필요하면 먼저 ‘프로젝트 ZIP으로 받기’를 해 두세요.\n\n지울까요?`)) return;
@@ -372,32 +359,18 @@ async function welcome(msg, mode) {
     });
     $w('wlSample').onclick = async () => { try { done(await loadSample()); } catch (e) { busy(null); alert('샘플을 열지 못했습니다: ' + e.message); } };
     $w('wlZip').onclick = async () => { const [f] = await pickFiles('.zip,application/zip', false); if (!f) return; try { done(await importProjectZip(f)); } catch (e) { busy(null); alert('열지 못했습니다: ' + e.message); } };
-    $w('wlCsv').onchange = () => { el.querySelector('input[name=wlHow][value=csv]').checked = true; };
-    $w('wlGo').onclick = async () => {
-      const title = $w('wlTitle').value.trim() || '새 프로젝트', how = el.querySelector('input[name=wlHow]:checked').value;
-      const pf = $w('wlPrevis').files[0], cf = $w('wlCsv').files[0];
-      if (pf && pf.size > LIMIT.file) return say(`프리비즈 영상이 ${MB_(pf.size)}입니다. 웹 버전은 파일 하나 ${MB_(LIMIT.file)}까지입니다 — 해상도를 낮추거나 나눠서 넣어 주세요.`);
-      if (how === 'detect' && !pf) return say('자동으로 찾으려면 3D 프리비즈 영상을 골라 주세요. (없으면 CSV나 일정한 길이로 나누기를 고르세요)');
-      if (how === 'csv' && !cf) return say('장면구성표 CSV 파일을 골라 주세요.');
-      if (!el.querySelector('input[name=wlModel]:checked')) return say('쓸 생성형 AI 모델을 하나 이상 골라 주세요.');
-      try {
-        busy('프로젝트를 만드는 중…');
-        PID = await newProjectId(); let previsRel = '', total = 0;
-        if (pf) { previsRel = '프리비즈/' + sanitize(pf.name); await VFS.put(previsRel, pf); try { const v = await loadVideo(pf); total = v.duration; freeVideo(v); } catch { total = 0; } }
-        let cuts;
-        if (how === 'csv') cuts = cutsFromCsv(await cf.text());
-        else if (how === 'detect') {
-          busy('3D 릴에서 장면이 바뀌는 곳을 찾는 중… (영상 처리 도구를 처음 불러올 때 30MB를 받습니다)');
-          const times = await detect(pf, 0.12); cuts = cutsFromBounds(times, total || durOfLogs([]) || 10, 10);
-        } else { const step = Math.max(0.5, +$w('wlEven').value || 3), T = total || step * 10, b = []; for (let t = step; t < T - 0.25; t += step) b.push(t); cuts = cutsFromBounds(b, T, 10); }
-        if (!cuts.length) cuts = [blankCut('S01_C0010', 'S01', 0, total || 3)];
-        const data = projectFrom(title, cuts, previsRel, [...el.querySelectorAll('input[name=wlModel]:checked')].map(x => x.value));
-        for (const d of ['미디어', '프리비즈', '레퍼런스/캐릭터', '레퍼런스/배경', '레퍼런스/소품', '생성단위', '생성영상']) await dirsAdd(d);
-        await kvSet('proj:' + PID, data); await projTouch(PID, title);
-        busy(null); done(await openProject(PID));
-      } catch (e) { busy(null); say('만들지 못했습니다: ' + e.message); }
-    };
+    $w('wlGo').onclick = async () => { try { busy('새 프로젝트를 여는 중…'); done(await createBlank()); } catch (er) { alert('만들지 못했습니다: ' + er.message); } busy(null); };
   });
+}
+// 빈 프로젝트 바로 만들기 — 나머지는 작업 화면 안 ‘처음 시작하기’ 안내에서
+async function createBlank() {
+  const L0 = await projList(); let title = '새 프로젝트', n = 2; while (L0.some(x => x.title === title)) title = '새 프로젝트 ' + n++;
+  PID = await newProjectId();
+  const data = projectFrom(title, [blankCut('S01_C0010', 'S01', 0, 3)], '');
+  for (const d of ['미디어', '프리비즈', '레퍼런스/캐릭터', '레퍼런스/배경', '레퍼런스/소품', '생성단위', '생성영상']) await dirsAdd(d);
+  await kvSet('proj:' + PID, data); await projTouch(PID, title);
+  localStorage.setItem('jb-guide-' + PID, '1');
+  return openProject(PID);
 }
 async function detect(blob, th) {
   const r = await runFF(['-i', '/in/v', '-vf', `scale=256:-2,select='gt(scene,${th || 0.1})',showinfo`, '-an', '-f', 'null', '-'], { v: blob }, [], { allowFail: true });
@@ -417,7 +390,7 @@ async function importProjectZip(file) {
   busy('ZIP을 읽는 중…');
   const z = await readZip(file), pj = Object.keys(z.idx).find(n => n.split('/').pop() === '프로젝트.json');
   if (!pj) throw new Error('프로젝트.json이 없는 ZIP입니다 (제작보드에서 받은 프로젝트 ZIP을 골라 주세요)');
-  const base = pj.slice(0, -'프로젝트.json'.length), data = JSON.parse(await (await zipEntry(z, pj)).text()); delete data.webExport;
+  const base = pj.slice(0, -'프로젝트.json'.length), data = JSON.parse(await (await zipEntry(z, pj)).text()); delete data.webExport; for (const [k, v] of Object.entries(DONE_MIG)) if (data[k] == null) data[k] = v;
   PID = await newProjectId(); const names = Object.keys(z.idx).filter(n => n.startsWith(base) && n !== pj && !n.endsWith('/'));
   let k = 0; for (const n of names) { k++; busy(`파일 넣는 중… ${k}/${names.length}`); await VFS.put(n.slice(base.length), await zipEntry(z, n)); }
   await kvSet('proj:' + PID, data); await projTouch(PID, data.title || '가져온 프로젝트'); busy(null);
@@ -463,7 +436,7 @@ B.load = async () => {
     const s = L.find(x => x.sample || /^샘플 — /.test(x.title || ''));
     try { return s ? await openProject(s.id) : await loadSample(); } catch (e) { busy(null); return welcome('샘플을 열지 못했습니다: ' + e.message); }
   }
-  if (NEW) return welcome(null, 'new');
+  if (NEW) { try { return await createBlank(); } catch (e) { return welcome('새 프로젝트를 만들지 못했습니다: ' + e.message); } }
   if (last && L.some(x => x.id === last) && !START) { try { return await openProject(last); } catch {} }
   return welcome();
 };
@@ -490,6 +463,24 @@ B.choosePrevis = async () => {
   const fs = checkSize(await pickFiles(ACC_VIDEO, false)); if (!fs.length) return null;
   const f = fs[0], rel = '프리비즈/' + sanitize(f.name); await VFS.put(rel, f); thumbCacheClear();
   return { rel, url: fresh(vfsUrl(rel)), path: DIR + '/' + rel };
+};
+// 처음 시작하기: 컷을 새로 나눔 (지금 컷·생성 단위는 바뀜) — 저장된 프로젝트를 고친 뒤 화면을 다시 불러옴
+B.webCuts = async (how, step) => {
+  await saveChain.catch(() => {});
+  const data = await kvGet('proj:' + PID); let cuts, total = 0;
+  const pb = data.previs ? await VFS.blob(data.previs) : null;
+  if (pb) { try { const v = await loadVideo(pb); total = v.duration; freeVideo(v); } catch {} }
+  if (how === 'detect') {
+    if (!pb) throw new Error('먼저 3D 프리비즈 영상을 넣어 주세요');
+    busy('장면이 바뀌는 곳을 찾는 중… (처음에는 영상 처리 도구 30MB를 받습니다)');
+    try { cuts = cutsFromBounds(await detect(pb, 0.12), total || 10, 10); } finally { busy(null); }
+  } else if (how === 'csv') {
+    const [f] = await pickFiles('.csv,text/csv', false); if (!f) return false; cuts = cutsFromCsv(await f.text());
+  } else { const st = Math.max(0.5, +step || 3), T = total || st * 10, b = []; for (let t = st; t < T - 0.25; t += st) b.push(t); cuts = cutsFromBounds(b, T, 10); }
+  if (!cuts || !cuts.length) throw new Error('컷을 만들지 못했습니다');
+  const old = new Map((data.scenes || []).map(x => [x.id, x]));
+  data.cuts = cuts; data.scenes = [...new Set(cuts.map(c => c.scene))].map(id => old.get(id) || { id, title: '', costume: '' }); data.units = []; data.nextUnit = 1;
+  await kvSet('proj:' + PID, data); DATA = data; return cuts.length;
 };
 B.detectCuts = async (rel, th) => { const b = await VFS.blob(rel); if (!b) throw new Error('3D 릴 파일이 없습니다'); return detect(b, th); };
 B.addRef = async group => {
