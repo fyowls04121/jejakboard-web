@@ -1,5 +1,5 @@
 {
-  "name": "jejakboard-web",
+  "name": "ai-video-board",
   "version": "0.1.0",
   "description": "생성형 AI 영상 제작보드 — 웹 버전",
   "main": "server.js",
