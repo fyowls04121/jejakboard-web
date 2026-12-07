@@ -8,6 +8,7 @@ const LIMIT = { file: 500 * 1024 * 1024, project: 2 * 1024 * 1024 * 1024 }; // �
 const MB_ = n => n >= 1073741824 ? +(n / 1073741824).toFixed(1) + 'GB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + 'MB';
 const START = new URLSearchParams(location.search).has('start'); // ?start = 시작 화면(프로젝트 목록)부터
 const NEW = new URLSearchParams(location.search).has('new'); // ?new = 새 프로젝트 만들기 화면
+const SAMPLE_TITLE = '샘플 — 창가의 종이비행기';
 const SAMPLE = new URLSearchParams(location.search).has('sample'); // ?sample = 샘플 프로젝트 바로 열기
 const DIR = '/project';                    // 앱 화면에서 쓰는 프로젝트 폴더 경로
 const VIDEO_RE = /\.(mp4|mov|m4v|webm)$/i;
@@ -343,7 +344,7 @@ async function welcome(msg, mode) {
       ${limitHtml()}
       ${list.length ? `<div class="wl-card" style="margin-bottom:14px"><h2>이 브라우저에 저장된 프로젝트</h2><div class="wl-list">${list.map(p => `<div class="wl-item"><b>${escH(p.title || '제목 없음')}</b><small>${new Date(p.updated).toLocaleString('ko-KR')}</small><button class="btn sm primary" data-open="${p.id}">열기</button><button class="btn sm danger" data-del="${p.id}">삭제</button></div>`).join('')}</div></div>` : ''}
       <div class="wl-grid">
-        <div class="wl-card"><h2>샘플 프로젝트로 둘러보기</h2><p>실제 작품(‘변학도를 거절해야 하는데 너무 잘생겼습니다’) 앞부분으로 만든 샘플입니다. 3D 프리비즈·레퍼런스·생성 단위가 들어 있어 바로 기능을 눌러 볼 수 있습니다.</p><button class="btn primary" id="wlSample">샘플 열기</button></div>
+        <div class="wl-card"><h2>샘플 프로젝트로 둘러보기</h2><p>‘창가의 종이비행기’ — 컷 4개, 12초짜리 아주 간단한 샘플입니다. 3D 프리비즈·레퍼런스·생성 단위가 들어 있어 바로 기능을 눌러 볼 수 있습니다.</p><button class="btn primary" id="wlSample">샘플 열기</button></div>
         <div class="wl-card"><h2>프로젝트 ZIP 열기</h2><p>‘프로젝트 ZIP으로 받기’로 저장한 파일을 다시 엽니다. 다른 컴퓨터에서 하던 작업을 이어갈 때 씁니다.</p><button class="btn" id="wlZip">ZIP 파일 고르기</button></div>
       </div>
       <div class="wl-card" id="wlNew" style="border-color:var(--accent)"><h2>새 프로젝트 시작</h2><p>빈 프로젝트가 바로 열립니다. 프리비즈 영상 넣기 · 컷 나누기 · 생성형 AI 모델 고르기는 작업 화면 안의 ‘처음 시작하기’ 안내를 따라 하면 됩니다.</p><button class="btn primary" id="wlGo">빈 프로젝트로 시작 →</button></div>
@@ -434,7 +435,7 @@ B.load = async () => {
   await pcRestore().catch(() => {});
   const last = localStorage.getItem('jb-web-pid'), L = await projList();
   if (SAMPLE) { // 소개 페이지의 ‘샘플로 둘러보기’ — 이미 받은 샘플이 있으면 그것을 엶
-    const s = L.find(x => x.sample || /^샘플 — /.test(x.title || ''));
+    const s = L.find(x => x.title === SAMPLE_TITLE); // 예전 샘플(다른 제목)은 목록에만 남김
     try { return s ? await openProject(s.id) : await loadSample(); } catch (e) { busy(null); return welcome('샘플을 열지 못했습니다: ' + e.message); }
   }
   if (NEW) { try { return await createBlank(); } catch (e) { return welcome('새 프로젝트를 만들지 못했습니다: ' + e.message); } }

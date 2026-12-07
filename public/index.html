@@ -141,7 +141,7 @@ h1 .soft{color:var(--faint);white-space:nowrap}
 .mc{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:600;color:var(--muted);background:var(--glass);border:1px solid var(--glass-line)}
 .mc.on{color:var(--ink);background:linear-gradient(180deg,var(--glass-2),var(--glass));box-shadow:var(--hi),0 0 0 1.5px var(--accent)}
 .mc.on::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
-.refs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.refs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .refs figure{margin:0;position:relative;border-radius:10px;overflow:hidden;aspect-ratio:3/4;background:var(--screen)}
 .refs img{width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
 .refs figure:hover img{transform:scale(1.03)}
@@ -264,17 +264,17 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
       <p class="tiny"><span>설치 없이 <b>브라우저에서</b></span><span>파일은 <b>서버로 올라가지 않음</b></span><span>프리미어 프로 <b>XML 연동</b></span></p>
     </div>
 
-    <!-- 실제 샘플 프로젝트 화면: 생성 영상(U02) · 레퍼런스 · 타임라인 -->
-    <div class="app-frame glass" role="img" aria-label="제작보드 작업 화면: 생성 단위 U02의 생성 영상, 고른 모델 Seedance 2.5, 참조 이미지 4장, 컷과 생성 단위가 놓인 타임라인">
+    <!-- 샘플 프로젝트 화면: 생성 영상(U01) · 레퍼런스 · 타임라인 -->
+    <div class="app-frame glass" role="img" aria-label="제작보드 작업 화면: 생성 단위 U01의 생성 영상, 고른 모델 Seedance 2.5, 참조 이미지 3장, 컷과 생성 단위가 놓인 타임라인">
       <div class="af-top">
         <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="af-title">변학도를 거절해야 하는데 너무 잘생겼습니다</span>
+        <span class="af-title">샘플 — 창가의 종이비행기</span>
         <span class="tabs"><span>컷</span><span class="on">생성 단위</span><span>레퍼런스</span></span>
       </div>
       <div class="af-body">
         <div class="screen">
-          <video id="heroVid" src="/sample/files/생성영상/U02_샘플/U02_V01.mp4" muted loop playsinline autoplay preload="auto"></video>
-          <span class="tag">U02 · 생성 영상</span>
+          <video id="heroVid" src="/sample/files/생성영상/U01_샘플/U01_V01.mp4" muted loop playsinline autoplay preload="auto"></video>
+          <span class="tag">U01 · 생성 영상</span>
           <div class="ov">
             <span class="dots" id="tc" data-dots="00:00:00"></span>
             <button class="play" id="heroPlay" type="button" aria-label="일시정지"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg></button>
@@ -283,19 +283,18 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
         <div class="side">
           <div class="box"><h4><span>생성형 AI 모델</span><span>4~30초</span></h4>
             <div class="models"><span class="mc on">Seedance 2.5</span><span class="mc">Kling 4.0</span><span class="mc">Veo 3.1</span></div></div>
-          <div class="box"><h4><span>참조 이미지</span><span>4 / 30</span></h4>
+          <div class="box"><h4><span>참조 이미지</span><span>3 / 30</span></h4>
             <div class="refs">
-              <figure><img src="/sample/files/레퍼런스/캐릭터/춘향_노란드레스.jpg" alt="" loading="eager"><b>@1</b></figure>
-              <figure><img src="/sample/files/레퍼런스/캐릭터/몽룡_하늘색의복.jpg" alt=""><b>@2</b></figure>
-              <figure><img src="/sample/files/레퍼런스/배경/정원_장미아치.jpg" alt=""><b>@3</b></figure>
-              <figure><img src="/sample/files/레퍼런스/캐릭터/방자_갑옷.jpg" alt=""><b>@4</b></figure>
+              <figure><img src="/sample/files/레퍼런스/캐릭터/하늘_교복.jpg" alt="" loading="eager"><b>@1</b></figure>
+              <figure><img src="/sample/files/레퍼런스/소품/종이비행기.jpg" alt=""><b>@2</b></figure>
+              <figure><img src="/sample/files/레퍼런스/배경/교실_창가.jpg" alt=""><b>@3</b></figure>
             </div></div>
           <span class="btn pri pkg" aria-hidden="true">생성 패키지 만들기</span>
         </div>
       </div>
       <div class="tl" aria-hidden="true">
-        <div class="row"><span class="lab">프리비즈</span><div class="lane"><div class="cuts"><i style="--w:2.2"></i><i style="--w:1"></i><i style="--w:1.4"></i><i style="--w:.8"></i><i style="--w:1.6"></i><i style="--w:1.1"></i><i style="--w:2"></i><i style="--w:.9"></i><i style="--w:1.3"></i><i style="--w:1.7"></i><i style="--w:1"></i></div></div></div>
-        <div class="row"><span class="lab">생성 단위</span><div class="lane"><div class="units"><span class="b" style="--w:5.5">U01 <small>Seedance 2.5</small></span><span style="--w:4.5">U02 <small>Seedance 2.5</small></span></div></div></div>
+        <div class="row"><span class="lab">프리비즈</span><div class="lane"><div class="cuts"><i style="--w:3"></i><i style="--w:2.5"></i><i style="--w:3.5"></i><i style="--w:3"></i></div></div></div>
+        <div class="row"><span class="lab">생성 단위</span><div class="lane"><div class="units"><span style="--w:5.5">U01 <small>Seedance 2.5</small></span><span class="b" style="--w:6.5">U02 <small>Kling 4.0</small></span></div></div></div>
         <span class="ph" id="ph"></span>
       </div>
     </div>
@@ -346,8 +345,8 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
    │  ├─ 프롬프트.txt
    │  ├─ 설정값.txt           <span class="c">← 넣을 순서 · 길이 · 화질</span>
    │  ├─ <span class="d">참조 이미지/</span>
-   │  │  ├─ 01_@Image1_몽룡_하늘색의복.jpg
-   │  │  └─ 02_@Image2_정원_장미아치.jpg
+   │  │  ├─ 01_@Image1_하늘_교복.jpg
+   │  │  └─ 02_@Image2_종이비행기.jpg
    │  └─ <span class="d">참조 영상/</span>
    │     └─ @Video1_프리비즈.mp4  <span class="c">← 이 구간만</span>
    ├─ <span class="d">Kling 4.0/</span> …
@@ -427,7 +426,7 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
   // 제품 화면: 생성 영상의 타임코드(분:초:프레임)와 타임라인 재생 선
   const v = document.getElementById('heroVid'), tc = document.getElementById('tc'), ph = document.getElementById('ph'), pb = document.getElementById('heroPlay');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const U02 = [5.5 / 10, 1]; // 타임라인에서 U02가 차지하는 구간
+  const U02 = [0, 5.5 / 12]; // 타임라인에서 U01이 차지하는 구간
   const P = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>', PL = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
   function tick() {
     const t = v.currentTime || 0, f = Math.floor((t % 1) * 24), s = Math.floor(t) % 60, m = Math.floor(t / 60);
