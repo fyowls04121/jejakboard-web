@@ -81,7 +81,7 @@ let saveT = null;
    그 밖의 모든 변경(입력·체크·메뉴 등)은 touch() 뒤 잠깐 멈추면 한 단계로 자동 기록 */
 let lenUndo = [], lenRedo = [];
 const ukey = () => 'k' + Math.random().toString(36).slice(2, 10);
-const HX = new Set(['gen', 'modelsV2', 'view','lw', 'tlh', 'bw', 'lastTool', 'reelV2', 'reelV3', 'placeV1', 'placeS01v2', 'placeS01v3']); // 기록하지 않는 화면 설정·이전 표시
+const HX = new Set(['gen', 'modelsV2', 'modelsV3', 'view','lw', 'tlh', 'bw', 'lastTool', 'reelV2', 'reelV3', 'placeV1', 'placeS01v2', 'placeS01v3']); // 기록하지 않는 화면 설정·이전 표시
 function snapState() { const o = {}; for (const k of Object.keys(P)) if (!HX.has(k)) o[k] = P[k]; return JSON.stringify(o); }
 const sameState = (a, b) => a === b;
 let histBase = null, histResync = false, autoT = null, ptrDown = false;
@@ -350,7 +350,7 @@ function restoreDlg(i, w, t) {
 }
 const preset = u => P.presets[u.tool] || null;
 // 많이 쓰는 생성형 AI 모델 (2026년 말 기준) — 제한 값은 설정 탭에서 고칠 수 있음
-const MODEL_DEFAULTS = {"seedance25":{"kind":"video","name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"ByteDance. 4~30초. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."},"seedance2":{"kind":"video","name":"Seedance 2.0","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"ByteDance. 4~15초. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."},"kling4":{"kind":"video","name":"Kling 4.0","minSec":3,"maxSec":30,"fixed":[],"maxImages":10,"maxVideos":5,"maxAudio":0,"note":"Kuaishou. 최대 30초, 소리 포함. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."},"veo31":{"kind":"video","name":"Veo 3.1","minSec":4,"maxSec":8,"fixed":[4,6,8],"maxImages":3,"maxVideos":0,"maxAudio":0,"note":"Google. 4·6·8초로만 생성, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."},"hailuo02":{"kind":"video","name":"Hailuo 2.3","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"note":"MiniMax. 6초 또는 10초. 시작 이미지(첫 프레임) 1장으로 만드는 방식. 빠르고 저렴해 초안용."},"gpt_image":{"kind":"image","name":"GPT Image","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"OpenAI (ChatGPT). 글자·구도 지시를 잘 따름. 참조 개수는 쓰는 서비스에서 확인하세요."},"nano_banana":{"kind":"image","name":"Nano Banana","minSec":0,"maxSec":0,"fixed":[],"maxImages":14,"maxVideos":0,"maxAudio":0,"note":"Google (Gemini). 인물 얼굴 유지·사진풍에 강함. 참조 개수는 쓰는 서비스에서 확인하세요."},"midjourney":{"kind":"image","name":"Midjourney","minSec":0,"maxSec":0,"fixed":[],"maxImages":5,"maxVideos":0,"maxAudio":0,"off":true,"note":"그림체·분위기 연출에 강함. 참조 개수는 쓰는 서비스에서 확인하세요."},"seedream":{"kind":"image","name":"Seedream","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"off":true,"note":"ByteDance. 저렴하고 여러 번 고쳐 그리기에 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."}};
+const MODEL_DEFAULTS = {"seedance25":{"kind":"video","name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"ByteDance. 4~30초. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."},"seedance2":{"kind":"video","name":"Seedance 2.0","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"ByteDance. 4~15초. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."},"kling4":{"kind":"video","name":"Kling 4.0","minSec":3,"maxSec":30,"fixed":[],"maxImages":10,"maxVideos":5,"maxAudio":0,"note":"Kuaishou. 최대 30초, 소리 포함. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."},"veo31":{"kind":"video","name":"Veo 3.1","minSec":4,"maxSec":8,"fixed":[4,6,8],"maxImages":3,"maxVideos":0,"maxAudio":0,"note":"Google. 4·6·8초로만 생성, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."},"hailuo02":{"kind":"video","name":"Hailuo 2.3","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"note":"MiniMax. 6초 또는 10초. 시작 이미지(첫 프레임) 1장으로 만드는 방식. 빠르고 저렴해 초안용."},"nano_banana2":{"kind":"image","name":"Nano Banana 2","minSec":0,"maxSec":0,"fixed":[],"maxImages":14,"maxVideos":0,"maxAudio":0,"note":"Google. 인물 얼굴 유지·사진풍에 강하고 빠름. 참조 개수는 쓰는 서비스에서 확인하세요."},"gpt_image2":{"kind":"image","name":"GPT Image 2","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"OpenAI. 글자 넣기·구도 지시를 잘 따름, 4K. 참조 개수는 쓰는 서비스에서 확인하세요."},"seedream5":{"kind":"image","name":"Seedream 5.0 Pro","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"ByteDance. 여러 장을 같은 인물·설정으로 이어 만들기에 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."},"flux2":{"kind":"image","name":"FLUX.2 Pro","minSec":0,"maxSec":0,"fixed":[],"maxImages":8,"maxVideos":0,"maxAudio":0,"note":"Black Forest Labs. 빠르고 디테일이 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."},"kling_o1":{"kind":"image","name":"Kling O1","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"Kuaishou. 실사풍 이미지 — Kling 영상과 같은 회사라 이어 쓰기 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."}};
 const SEED25 = MODEL_DEFAULTS.seedance25;
 const isImg = pr => !!pr && pr.kind === 'image';
 const kindOf = pr => (pr && pr.kind) || 'video';
@@ -1141,7 +1141,7 @@ function tagMenu(c, kind, btn) {
 }
 function charNames() { const out = MKS().slice(1).map(x => x[1]); for (const d of P.dlg || []) { const w = String(d.who || '').trim(); if (w && !out.some(o => nk(o) === nk(w))) out.push(w); } return out; }
 function setCharColor(name, hx) { const n = nk(name); histBefore(`${name} 색 바꾸기`); P.charColors = { ...(P.charColors || {}) }; if (hx) P.charColors[n] = hx.toUpperCase(); else delete P.charColors[n]; mksCache = null; touch(); refreshColors(); }
-let modelDetOpen = false;
+let modelDetOpen = false, addKind = null;
 function renderSetPane() {
   const pane = $('pane-set');
   pane.innerHTML = `<section class="panel"><h3>프로젝트 (이 브라우저에 저장)</h3>
@@ -1161,9 +1161,9 @@ function renderSetPane() {
       <div class="row"><input class="tgin" data-tgin="${k}" placeholder="${k === 'cast' ? '새 인물 이름' : '예: 춘향 노랑 드레스'}"><button class="btn sm" type="button" data-tgnew="${k}">＋ 추가</button></div></div>`).join('')}
     <p class="note">여기서 만든 태그는 컷 탭에서 시나리오 잠금을 풀면 ‘＋’ 목록에 나옵니다. 삭제하면 그 태그를 쓰던 컷에서도 빠집니다 (Ctrl+Z로 되돌리기).</p>
   </section></div>
-  <section class="panel" id="sModels"><h3>생성형 AI 모델 <span class="spacer"></span><button class="btn sm" type="button" data-addm="video">＋ 영상 모델</button><button class="btn sm" type="button" data-addm="image">＋ 이미지 모델</button></h3>
-    <p class="note">쓰는 모델만 켜 두세요. 켠 모델만 생성 단위에서 고를 수 있습니다. 이름은 실제로 쓰는 서비스 이름으로 바꿔도 됩니다.</p>
-    ${[['video', '영상 모델'], ['image', '이미지 모델']].map(([kind, lab]) => `<div class="mrow"><span class="mlab">${lab}</span>${Object.entries(P.presets).filter(([, p]) => kindOf(p) === kind).map(([k, p]) => `<button type="button" class="mchip tog${p.off ? '' : ' on'}" data-mon="${k}" title="${esc(p.note || '')}">${esc(p.name)}<small>${p.off ? '꺼짐' : '켜짐'} · ${esc(lenTxt(p))}</small></button>`).join('') || '<span class="note">없음</span>'}</div>`).join('')}
+  <section class="panel" id="sModels"><h3>생성형 AI 모델</h3>
+    <p class="note">눌러서 켜고 끕니다. 켠 모델만 생성 단위에서 고를 수 있습니다. 목록에 없는 모델은 ‘＋ 직접 추가’ — 추가한 모델은 이 브라우저에 저장되어 다음 프로젝트에도 나옵니다.</p>
+    ${[['video', '영상 모델'], ['image', '이미지 모델']].map(([kind, lab]) => `<div class="mrow"><span class="mlab">${lab}</span>${Object.entries(P.presets).filter(([, p]) => kindOf(p) === kind).map(([k, p]) => `<button type="button" class="mchip tog${p.off ? '' : ' on'}" data-mon="${k}" title="${esc(p.note || '')}">${p.custom ? '★ ' : ''}${esc(p.name)}<small>${p.off ? '꺼짐' : '켜짐'} · ${esc(lenTxt(p))}</small></button>`).join('')}<button type="button" class="mchip madd" data-addm="${kind}">＋ 직접 추가<small>${kind === 'video' ? '영상 모델' : '이미지 모델'}</small></button></div>${addKind === kind ? `<div class="maddf"><input id="maName" placeholder="모델 이름 (예: ${kind === 'video' ? 'Runway Gen-4.5' : 'Midjourney V8'})">${kind === 'video' ? '<label>최소<input id="maMin" type="number" value="4" min="0.5" step="0.5">초</label><label>최대<input id="maMax" type="number" value="10" min="1" step="0.5">초</label>' : ''}<label>참조 이미지<input id="maImg" type="number" value="${kind === 'video' ? 4 : 10}" min="0">장</label><button class="btn sm primary" type="button" id="maOk">추가하고 저장</button><button class="btn sm" type="button" id="maNo">취소</button></div>` : ''}`).join('')}
     <details class="mdet"${modelDetOpen ? ' open' : ''}><summary>모델별 이름 · 제한 값 고치기 (길이 · 참조 개수)</summary>
     ${Object.entries(P.presets).map(([k, p]) => { const img = isImg(p); return `<div class="form" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
       <label class="f half">이름 <span class="note">${img ? '이미지 모델' : '영상 모델'}${p.off ? ' · 꺼짐' : ''}</span><input data-pk="${k}" data-pf="name" value="${esc(p.name)}"></label>
@@ -1173,7 +1173,7 @@ function renderSetPane() {
       <label class="f">참조 이미지 최대<input type="number" data-pk="${k}" data-pf="maxImages" value="${p.maxImages}"></label>
       ${img ? '' : `<label class="f">참조 영상 최대<input type="number" data-pk="${k}" data-pf="maxVideos" value="${p.maxVideos}"></label>
       <label class="f">참조 오디오 최대<input type="number" data-pk="${k}" data-pf="maxAudio" value="${p.maxAudio}"></label>`}
-      <label class="f full">메모<input data-pk="${k}" data-pf="note" value="${esc(p.note || '')}"></label></div>`; }).join('')}
+      <label class="f full">메모<input data-pk="${k}" data-pf="note" value="${esc(p.note || '')}"></label>${p.custom ? `<div class="row"><span class="note">★ 직접 추가한 모델 — 이 브라우저에 저장되어 새 프로젝트에도 나옴</span><button class="btn sm danger" type="button" data-mdel="${k}">이 모델 지우기</button></div>` : ''}</div>`; }).join('')}
     </details>
   </section>
   <section class="panel"><h3>앱 정보</h3><p class="mono" style="margin:0 0 8px">제작보드 ${esc(INFO.version || '')}</p>
@@ -1205,8 +1205,19 @@ function renderSetPane() {
   pane.querySelectorAll('[data-ccr]').forEach(b => b.onclick = () => setCharColor(b.dataset.ccr, null));
   $('sPrevis').onclick = async () => { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } P.previs = r.rel; INFO.previsUrl = r.url; pv.src = r.url; touch(true); thumbs = {}; requestThumbs(); renderSetPane(); toast('3D 릴을 연결했습니다'); };
   $('sDetect').onclick = async () => { if (!INFO.previsUrl) return toast('3D 릴 파일이 없습니다'); $('sDetMsg').textContent = '찾는 중… (몇십 초 걸립니다)'; try { detected = (await api.detectCuts(P.previs, 0.05)).map(snapF); $('sDetMsg').textContent = '찾은 경계 ' + detected.length + '개'; } catch (e) { $('sDetMsg').textContent = '실패: ' + e.message; } };
-  pane.querySelectorAll('[data-pk]').forEach(inp => inp.onchange = () => { const p = P.presets[inp.dataset.pk], f = inp.dataset.pf; let v = inp.value; if (f === 'fixed') v = v.split(/[,\s]+/).map(Number).filter(n => n > 0); else if (f !== 'name' && f !== 'note') v = +v; p[f] = v; touch(); renderTimeline(); });
-  pane.querySelectorAll('[data-addm]').forEach(bt => bt.onclick = () => { const img = bt.dataset.addm === 'image', k = 'tool' + Date.now().toString(36); P.presets[k] = img ? { kind: 'image', name: '새 이미지 모델', minSec: 0, maxSec: 0, fixed: [], maxImages: 4, maxVideos: 0, maxAudio: 0, note: '' } : { kind: 'video', name: '새 영상 모델', minSec: 1, maxSec: 10, fixed: [], maxImages: 4, maxVideos: 0, maxAudio: 0, note: '' }; modelDetOpen = true; touch(); renderSetPane(); syncToolSel(); toast('모델을 추가했습니다 — 아래에서 이름과 제한 값을 고치세요'); });
+  pane.querySelectorAll('[data-pk]').forEach(inp => inp.onchange = () => { const p = P.presets[inp.dataset.pk], f = inp.dataset.pf; let v = inp.value; if (f === 'fixed') v = v.split(/[,\s]+/).map(Number).filter(n => n > 0); else if (f !== 'name' && f !== 'note') v = +v; p[f] = v; touch(); renderTimeline(); if (p.custom && api.saveMyModel) api.saveMyModel(inp.dataset.pk, p); });
+  pane.querySelectorAll('[data-addm]').forEach(bt => bt.onclick = () => { addKind = addKind === bt.dataset.addm ? null : bt.dataset.addm; renderSetPane(); if ($('maName')) $('maName').focus(); });
+  if ($('maNo')) $('maNo').onclick = () => { addKind = null; renderSetPane(); };
+  if ($('maName')) $('maName').onkeydown = e => { if (e.key === 'Enter') $('maOk').click(); };
+  if ($('maOk')) $('maOk').onclick = async () => {
+    const name = $('maName').value.trim(); if (!name) { $('maName').focus(); return toast('모델 이름을 적어 주세요'); }
+    if (Object.values(P.presets).some(p => p.name === name)) return toast('같은 이름의 모델이 이미 있습니다');
+    const img = addKind === 'image', mn = Math.max(0.5, +($('maMin') || {}).value || 4), mx = Math.max(mn, +($('maMax') || {}).value || 10);
+    const k = 'my_' + Date.now().toString(36), p = img ? { kind: 'image', name, minSec: 0, maxSec: 0, fixed: [], maxImages: Math.max(0, +$('maImg').value || 0), maxVideos: 0, maxAudio: 0, note: '직접 추가한 모델', custom: true } : { kind: 'video', name, minSec: mn, maxSec: mx, fixed: [], maxImages: Math.max(0, +$('maImg').value || 0), maxVideos: 0, maxAudio: 0, note: '직접 추가한 모델', custom: true };
+    histBefore(name + ' 모델 추가'); P.presets[k] = p; addKind = null; touch(); renderSetPane(); syncToolSel();
+    try { if (api.saveMyModel) await api.saveMyModel(k, p); toast(name + ' — 추가하고 저장했습니다 (다음 프로젝트에도 나옵니다)', 3500); } catch { toast(name + ' — 이 프로젝트에 추가했습니다'); }
+  };
+  pane.querySelectorAll('[data-mdel]').forEach(bt => bt.onclick = async () => { const k = bt.dataset.mdel, p = P.presets[k]; const n = P.units.filter(u => u.tool === k).length; if (n) return toast(`${p.name}을(를) 쓰는 생성 단위가 ${n}개 있습니다 — 먼저 다른 모델로 바꿔 주세요`, 3500); if (!bt.dataset.c) { bt.dataset.c = 1; bt.textContent = '정말 지우기 (새 프로젝트에도 더는 안 나옴)'; return; } histBefore(p.name + ' 모델 지우기'); delete P.presets[k]; touch(); renderSetPane(); syncToolSel(); if (api.saveMyModel) await api.saveMyModel(k, null); toast(p.name + ' 모델을 지웠습니다'); });
   pane.querySelectorAll('[data-mon]').forEach(bt => bt.onclick = () => { const p = P.presets[bt.dataset.mon]; if (!p.off && Object.values(P.presets).filter(x => !x.off).length < 2) return toast('모델은 하나 이상 켜 두어야 합니다'); if (p.off) delete p.off; else p.off = true; touch(); const y = $('sModels') && $('sModels').getBoundingClientRect().top; renderSetPane(); syncToolSel(); renderTimeline(); if (tab === 'unit') renderUnitPane(); void y; });
   { const d = pane.querySelector('.mdet'); if (d) d.ontoggle = () => { modelDetOpen = d.open; }; }
 }
@@ -2597,16 +2608,18 @@ function boot2() {
     const ent = Object.entries(P.presets), at = ent.findIndex(([k]) => k === 'seedance2') + 1;
     ent.splice(at, 0, ['seedance25', clone(SEED25)]); P.presets = Object.fromEntries(ent); touch();
   }
-  if (!P.modelsV2) { // 모델 목록을 실제 모델 이름(영상 5 · 이미지 4)으로 — 직접 만든 모델은 그대로
-    const IMG_MAP = {"img_a":"gpt_image","img_b":"nano_banana","img_c":"midjourney"}, used = k => P.units.some(u => u.tool === k);
+  if (!P.modelsV3) { // 모델 목록을 실제 모델 이름(영상 5 · 이미지 5)으로 — 직접 만든 모델은 그대로
+    const IMG_MAP = {"img_a":"gpt_image2","img_b":"nano_banana2","img_c":"flux2","gpt_image":"gpt_image2","nano_banana":"nano_banana2","seedream":"seedream5","midjourney":null}, used = k => P.units.some(u => u.tool === k);
     const auto = p => !p || /^(영상|이미지) 모델 [A-D]$|^(시댄스|미니맥스|Seedance|MiniMax|Hailuo)/i.test(p.name || '');
-    for (const [o, n] of Object.entries(IMG_MAP)) if (P.presets[o]) { for (const u of P.units) if (u.tool === o) u.tool = n; delete P.presets[o]; }
+    for (const [o, n] of Object.entries(IMG_MAP)) if (P.presets[o] && !P.presets[o].custom) { if (!n) { if (used(o)) continue; } else for (const u of P.units) if (u.tool === o) u.tool = n; delete P.presets[o]; }
     if (P.presets.minimax_h3 && auto(P.presets.minimax_h3)) { if (used('minimax_h3')) Object.assign(P.presets.minimax_h3, { kind: 'video', name: 'MiniMax H3', off: undefined }); else delete P.presets.minimax_h3; }
     const out = {};
     for (const [k, d] of Object.entries(MODEL_DEFAULTS)) { const pr = P.presets[k]; out[k] = auto(pr) ? clone(d) : { ...pr, kind: pr.kind || d.kind }; if (used(k)) delete out[k].off; }
     for (const [k, p] of Object.entries(P.presets)) if (!out[k]) out[k] = { ...p, kind: p.kind || 'video' };
-    P.presets = out; if (!P.presets[P.lastTool]) P.lastTool = 'seedance25'; P.modelsV2 = 1; touch();
+    P.presets = out; if (!P.presets[P.lastTool]) P.lastTool = 'seedance25'; P.modelsV3 = 1; touch();
   }
+  // 직접 추가해 둔 모델(이 브라우저)을 이 프로젝트에도
+  if (api.myModels) api.myModels().then(m => { let ch = 0; for (const [k, p] of Object.entries(m || {})) if (!P.presets[k]) { P.presets[k] = { ...clone(p), custom: true }; ch = 1; } if (ch) { touch(); syncToolSel(); if (tab === 'set') renderSetPane(); } }).catch(() => {});
   migrateReelV2();
   const preMig = migratePlacements();
   migrateReelV3();

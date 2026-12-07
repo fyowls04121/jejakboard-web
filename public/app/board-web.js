@@ -224,7 +224,7 @@ const LIS = {};
 const emit = (ch, d) => { for (const fn of LIS[ch] || []) { try { fn(d); } catch (e) { console.error(e); } } };
 
 /* ================= 프로젝트 ================= */
-const SEED_PRESETS = {"seedance25":{"kind":"video","name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"ByteDance. 4~30초. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."},"seedance2":{"kind":"video","name":"Seedance 2.0","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"ByteDance. 4~15초. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."},"kling4":{"kind":"video","name":"Kling 4.0","minSec":3,"maxSec":30,"fixed":[],"maxImages":10,"maxVideos":5,"maxAudio":0,"note":"Kuaishou. 최대 30초, 소리 포함. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."},"veo31":{"kind":"video","name":"Veo 3.1","minSec":4,"maxSec":8,"fixed":[4,6,8],"maxImages":3,"maxVideos":0,"maxAudio":0,"note":"Google. 4·6·8초로만 생성, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."},"hailuo02":{"kind":"video","name":"Hailuo 2.3","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"note":"MiniMax. 6초 또는 10초. 시작 이미지(첫 프레임) 1장으로 만드는 방식. 빠르고 저렴해 초안용."},"gpt_image":{"kind":"image","name":"GPT Image","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"OpenAI (ChatGPT). 글자·구도 지시를 잘 따름. 참조 개수는 쓰는 서비스에서 확인하세요."},"nano_banana":{"kind":"image","name":"Nano Banana","minSec":0,"maxSec":0,"fixed":[],"maxImages":14,"maxVideos":0,"maxAudio":0,"note":"Google (Gemini). 인물 얼굴 유지·사진풍에 강함. 참조 개수는 쓰는 서비스에서 확인하세요."},"midjourney":{"kind":"image","name":"Midjourney","minSec":0,"maxSec":0,"fixed":[],"maxImages":5,"maxVideos":0,"maxAudio":0,"off":true,"note":"그림체·분위기 연출에 강함. 참조 개수는 쓰는 서비스에서 확인하세요."},"seedream":{"kind":"image","name":"Seedream","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"off":true,"note":"ByteDance. 저렴하고 여러 번 고쳐 그리기에 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."}};
+const SEED_PRESETS = {"seedance25":{"kind":"video","name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"ByteDance. 4~30초. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."},"seedance2":{"kind":"video","name":"Seedance 2.0","minSec":4,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"ByteDance. 4~15초. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."},"kling4":{"kind":"video","name":"Kling 4.0","minSec":3,"maxSec":30,"fixed":[],"maxImages":10,"maxVideos":5,"maxAudio":0,"note":"Kuaishou. 최대 30초, 소리 포함. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."},"veo31":{"kind":"video","name":"Veo 3.1","minSec":4,"maxSec":8,"fixed":[4,6,8],"maxImages":3,"maxVideos":0,"maxAudio":0,"note":"Google. 4·6·8초로만 생성, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."},"hailuo02":{"kind":"video","name":"Hailuo 2.3","minSec":6,"maxSec":10,"fixed":[6,10],"maxImages":1,"maxVideos":0,"maxAudio":0,"note":"MiniMax. 6초 또는 10초. 시작 이미지(첫 프레임) 1장으로 만드는 방식. 빠르고 저렴해 초안용."},"nano_banana2":{"kind":"image","name":"Nano Banana 2","minSec":0,"maxSec":0,"fixed":[],"maxImages":14,"maxVideos":0,"maxAudio":0,"note":"Google. 인물 얼굴 유지·사진풍에 강하고 빠름. 참조 개수는 쓰는 서비스에서 확인하세요."},"gpt_image2":{"kind":"image","name":"GPT Image 2","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"OpenAI. 글자 넣기·구도 지시를 잘 따름, 4K. 참조 개수는 쓰는 서비스에서 확인하세요."},"seedream5":{"kind":"image","name":"Seedream 5.0 Pro","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"ByteDance. 여러 장을 같은 인물·설정으로 이어 만들기에 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."},"flux2":{"kind":"image","name":"FLUX.2 Pro","minSec":0,"maxSec":0,"fixed":[],"maxImages":8,"maxVideos":0,"maxAudio":0,"note":"Black Forest Labs. 빠르고 디테일이 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."},"kling_o1":{"kind":"image","name":"Kling O1","minSec":0,"maxSec":0,"fixed":[],"maxImages":10,"maxVideos":0,"maxAudio":0,"note":"Kuaishou. 실사풍 이미지 — Kling 영상과 같은 회사라 이어 쓰기 좋음. 참조 개수는 쓰는 서비스에서 확인하세요."}};
 let DATA = null; // 마지막으로 저장한 프로젝트 내용
 async function projectInfo(data) {
   DATA = data;
@@ -289,7 +289,7 @@ function cutsFromCsv(text) {
   return cuts;
 }
 // 원래 작품 전용 자동 고침(배치도·3D 릴 교체)은 새 프로젝트·가져온 프로젝트에 돌지 않게 표시
-const DONE_MIG = { modelsV2: 1, placeV1: 1, placeS01v2: 1, placeS01v3: 1, reelV2: 1, reelV3: 1 };
+const DONE_MIG = { modelsV3: 1, placeV1: 1, placeS01v2: 1, placeS01v3: 1, reelV2: 1, reelV3: 1 };
 function projectFrom(title, cuts, previs, on) {
   const scenes = [...new Set(cuts.map(c => c.scene))].map(id => ({ id, title: '', costume: '' }));
   const presets = JSON.parse(JSON.stringify(SEED_PRESETS));
@@ -367,6 +367,7 @@ async function createBlank() {
   const L0 = await projList(); let title = '새 프로젝트', n = 2; while (L0.some(x => x.title === title)) title = '새 프로젝트 ' + n++;
   PID = await newProjectId();
   const data = projectFrom(title, [blankCut('S01_C0010', 'S01', 0, 3)], '');
+  for (const [k, p] of Object.entries((await kvGet('myModels')) || {})) if (!data.presets[k]) data.presets[k] = { ...p, custom: true }; // 직접 추가해 둔 모델
   for (const d of ['미디어', '프리비즈', '레퍼런스/캐릭터', '레퍼런스/배경', '레퍼런스/소품', '생성단위', '생성영상']) await dirsAdd(d);
   await kvSet('proj:' + PID, data); await projTouch(PID, title);
   localStorage.setItem('jb-guide-' + PID, '1');
@@ -482,6 +483,9 @@ B.webCuts = async (how, step) => {
   data.cuts = cuts; data.scenes = [...new Set(cuts.map(c => c.scene))].map(id => old.get(id) || { id, title: '', costume: '' }); data.units = []; data.nextUnit = 1;
   await kvSet('proj:' + PID, data); DATA = data; return cuts.length;
 };
+// 직접 추가한 생성형 AI 모델 — 이 브라우저의 모든 프로젝트에서 씀
+B.myModels = async () => (await kvGet('myModels')) || {};
+B.saveMyModel = async (k, p) => { const m = (await kvGet('myModels')) || {}; if (p) m[k] = { ...p, off: undefined, custom: true }; else delete m[k]; await kvSet('myModels', m); };
 B.detectCuts = async (rel, th) => { const b = await VFS.blob(rel); if (!b) throw new Error('3D 릴 파일이 없습니다'); return detect(b, th); };
 B.addRef = async group => {
   const fs = checkSize(await pickFiles(ACC_IMAGE, true)); if (!fs.length) return [];

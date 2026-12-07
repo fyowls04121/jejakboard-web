@@ -17,6 +17,11 @@ st.textContent = `.homelink{font-weight:800;color:var(--accent);text-decoration:
 .mchip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--panel2));box-shadow:inset 0 0 0 1px var(--accent)}
 .mchip.tog:not(.on){opacity:.55}
 .mmore{background:none;border:0;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:2px 0;margin-top:2px}
+.mchip.madd{border-style:dashed;color:var(--accent);background:transparent}
+.maddf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 10px 58px;padding:8px 10px;border:1px dashed var(--accent);border-radius:8px}
+#sModels .maddf{margin-left:82px}
+.maddf input{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 7px;color:var(--fg);font:inherit}
+.maddf #maName{flex:1;min-width:180px}.maddf label{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.maddf label input{width:58px}
 .mdet{margin-top:10px}.mdet summary{cursor:pointer;font-size:13px;color:var(--muted)}`;
 document.head.appendChild(st);
 
