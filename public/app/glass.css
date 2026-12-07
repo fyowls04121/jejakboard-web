@@ -3,42 +3,42 @@
 
 /* --- 색: 단단한 면(타임라인 블록·고정 라벨용) + 유리 면 --- */
 :root,:root[data-theme="dark"]{
-  --bg:#090b0e; --panel:#12161c; --card:#1a1f27; --panel2:#1a1f27; --line:#262d37; --fg:#eef1f5; --muted:#a3abb7; --dim:#6f7885;
-  --brand:#6ea8ff; --brand-ink:#06101f; --accent:#6ea8ff; --accent-hi:#b9d5ff; --accent-ink:#06101f;
+  --bg:#0f172a; --panel:#152036; --card:#192134; --panel2:#192134; --line:#26324a; --fg:#f8fafc; --muted:#a3b0c2; --dim:#64748b;
+  --brand:#ec4899; --brand-hi:#f9a8d4; --brand-ink:#0f172a; --accent:#60a5fa; --accent-hi:#bfdbfe; --accent-ink:#0b1424;
   --info:#7fb2e0; --ok:#9fd497; --warn:#f0cf6e; --bad:#ff8a7a; --rev:#d59be0;
   --glass:rgba(255,255,255,.03); --glass-2:rgba(255,255,255,.075); --gline:rgba(255,255,255,.1);
   --ghi:inset 0 1px 0 rgba(255,255,255,.1);
   --gshadow:0 18px 40px -22px rgba(0,0,0,.8);
-  --blob1:#16305a; --blob2:#3b2716; --blob3:#123a32;
+  --blob1:#1e3a8a; --blob2:#5b1740; --blob3:#172554;
   color-scheme:dark;
 }
 :root[data-theme="gray"]{
-  --bg:#3a3c40; --panel:#44474c; --card:#4e5157; --panel2:#4e5157; --line:#585c63; --fg:#f4f5f7; --muted:#c5c9cf; --dim:#9ba1a9;
-  --hover:#5d6168; --line2:#676b72;
-  --brand:#8fb9ff; --brand-ink:#0b1424; --accent:#8fb9ff; --accent-hi:#cfe1ff; --accent-ink:#0b1424;
+  --bg:#333a47; --panel:#3c4453; --card:#465061; --panel2:#465061; --line:#525d70; --fg:#f1f5f9; --muted:#cbd5e1; --dim:#94a3b8;
+  --hover:#556072; --line2:#5f6b80;
+  --brand:#f472b6; --brand-hi:#fbcfe8; --brand-ink:#1f0a14; --accent:#60a5fa; --accent-hi:#bfdbfe; --accent-ink:#0b1424;
   --info:#9cc6ef; --ok:#9fd497; --warn:#f0cf6e; --bad:#ff8a7a; --rev:#e2b2ec;
   --glass:rgba(255,255,255,.06); --glass-2:rgba(255,255,255,.13); --gline:rgba(255,255,255,.2);
   --ghi:inset 0 1px 0 rgba(255,255,255,.22);
   --gshadow:0 18px 40px -22px rgba(0,0,0,.55);
-  --blob1:#55688a; --blob2:#7d6956; --blob3:#4b6a62;
+  --blob1:#3e5a8c; --blob2:#7a3d5e; --blob3:#3b4f7a;
   color-scheme:dark;
 }
 :root[data-theme="light"]{
-  --bg:#e8ebf0; --panel:#f3f5f8; --card:#ffffff; --panel2:#ffffff; --line:#d3d9e2; --fg:#121722; --muted:#586172; --dim:#8a93a3;
-  --brand:#2c6be0; --brand-ink:#ffffff; --accent:#2c6be0; --accent-hi:#7fb0ff; --accent-ink:#ffffff;
+  --bg:#f5f7fb; --panel:#f8fafc; --card:#ffffff; --panel2:#ffffff; --line:#e0e7ff; --fg:#0f172a; --muted:#475569; --dim:#8592a6;
+  --brand:#ec4899; --brand-hi:#fbcfe8; --brand-ink:#0f172a; --accent:#2563eb; --accent-hi:#93c5fd; --accent-ink:#ffffff;
   --info:#1f6fbf; --ok:#26803a; --warn:#9a6400; --bad:#c62828; --rev:#8e44ad;
   --c-chun:#c54fb6; --c-mong:#2a8fb8; --c-bang:#5f8f2a; --c-sh2:#a39500;
   --glass:rgba(255,255,255,.42); --glass-2:rgba(255,255,255,.72); --gline:rgba(255,255,255,.95);
   --ghi:inset 0 1px 0 #fff;
   --gshadow:0 18px 40px -24px rgba(28,44,84,.35);
-  --blob1:#c9dcff; --blob2:#ffe0c8; --blob3:#d3efe6;
+  --blob1:#cfdcff; --blob2:#ffd3e8; --blob3:#dde8ff;
   color-scheme:light;
 }
 :root[data-theme="light"] .cutname .idx{color:var(--accent-hi)}
 :root[data-theme="light"] .tc-big{color:var(--accent)}
 
 /* --- 글꼴 · 배경 빛 --- */
-body{font-family:"Pretendard Variable",Pretendard,var(--f-body);background:var(--bg);word-break:keep-all}
+body{--f-mono:"JetBrains Mono",Consolas,"Cascadia Mono",monospace;font-family:"Pretendard Variable",Pretendard,var(--f-body);background:var(--bg);word-break:keep-all}
 body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
   background:radial-gradient(38% 42% at 82% 12%,var(--blob1),transparent 70%),radial-gradient(30% 38% at 8% 80%,var(--blob2),transparent 70%),radial-gradient(34% 40% at 55% 100%,var(--blob3),transparent 70%);
   filter:blur(30px)}
@@ -76,15 +76,15 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
   transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
 .btn:hover:not(:disabled){transform:translateY(-1px);border-color:color-mix(in srgb,var(--accent) 45%,var(--gline))}
 .btn:active:not(:disabled){transform:translateY(1px)}
-.btn.primary{color:var(--brand-ink);border-color:color-mix(in srgb,var(--accent-hi) 70%,transparent);
-  background:radial-gradient(120% 90% at 50% -10%,color-mix(in srgb,var(--accent-hi) 80%,transparent),transparent 55%),linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),var(--accent));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 18px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
+.btn.primary{color:var(--brand-ink);border-color:color-mix(in srgb,var(--brand-hi) 70%,transparent);
+  background:radial-gradient(120% 90% at 50% -10%,color-mix(in srgb,var(--brand-hi) 80%,transparent),transparent 55%),linear-gradient(180deg,color-mix(in srgb,var(--brand) 80%,#fff),var(--brand));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 18px -10px color-mix(in srgb,var(--brand) 80%,transparent)}
 .btn.on{border-color:var(--accent);color:var(--accent)}
 .sel,.f select,.f input,.f textarea,select.sel{border-radius:8px}
 .tgroup,.tctrl,.monctl{border-radius:999px;border-color:var(--gline);background:var(--glass);box-shadow:var(--ghi)}
 .ibtn{border-radius:999px}
 .ibtn:hover{background:var(--glass-2);border-color:var(--gline)}
-.tctrl .ibtn.play{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),var(--accent));border-color:transparent;color:var(--brand-ink)}
+.tctrl .ibtn.play{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),var(--accent));border-color:transparent;color:var(--accent-ink)}
 .scene-chip{border-radius:999px;border-bottom-width:1px;background:var(--glass)}
 .scene-chip.cur{background:var(--glass-2);border-color:var(--accent);color:var(--accent)}
 

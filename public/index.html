@@ -7,46 +7,56 @@
 <meta name="description" content="생성형 AI 모델에 넣을 레퍼런스·프리비즈·프롬프트를 컷 단위로 정리해 주는 제작 보드. 브라우저에서 바로 씁니다.">
 <script>try{var t=localStorage.getItem('jb-theme');if(t==='light'||t==='gray'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* ===== 테마: 라이트 · 그레이 · 다크 (앱과 같은 jb-theme 값) ===== */
 :root{
   --f:"Pretendard Variable",Pretendard,"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
-  --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
   --r-lg:26px;--r-md:18px;--r-sm:12px;--r-pill:999px;
   --screen:#0c0f14;
 }
 html[data-theme="light"]{
-  --bg:#e8ebf0;--ink:#121722;--muted:#586172;--faint:#8a93a3;
-  --accent:#2c6be0;--accent-hi:#7fb0ff;--on-accent:#fff;
+  --bg:#f5f7fb;--ink:#0f172a;--muted:#475569;--faint:#8592a6;
+  --accent:#2563eb;--accent-hi:#93c5fd;--on-accent:#fff;
   --glass:rgba(255,255,255,.38);--glass-2:rgba(255,255,255,.7);--glass-line:rgba(255,255,255,.9);--glass-edge:rgba(18,28,48,.10);
   --hi:inset 0 1px 0 rgba(255,255,255,1),inset 0 -1px 1px rgba(18,28,48,.06);
   --shadow:0 24px 60px -24px rgba(28,44,84,.35),0 2px 8px rgba(28,44,84,.06);
-  --blob1:#c9dcff;--blob2:#ffe0c8;--blob3:#d3efe6;
-  --dot-on:#141a26;--dot-off:rgba(20,26,38,.09);
+  --blob1:#cfdcff;--blob2:#ffd3e8;--blob3:#dde8ff;
+  --dot-on:#0f172a;--dot-off:rgba(20,26,38,.09);
   --warn:#9a6400;--ok:#26803a;
+  --gen:#ec4899;
+  --gen-hi:#fbcfe8;
+  --on-gen:#0f172a;
   color-scheme:light;
 }
 html[data-theme="gray"]{
-  --bg:#3a3c40;--ink:#f4f5f7;--muted:#c5c9cf;--faint:#9ba1a9;
-  --accent:#8fb9ff;--accent-hi:#cfe1ff;--on-accent:#0b1424;
+  --bg:#333a47;--ink:#f1f5f9;--muted:#cbd5e1;--faint:#94a3b8;
+  --accent:#60a5fa;--accent-hi:#bfdbfe;--on-accent:#0b1424;
   --glass:rgba(255,255,255,.07);--glass-2:rgba(255,255,255,.15);--glass-line:rgba(255,255,255,.24);--glass-edge:rgba(0,0,0,.3);
   --hi:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 1px rgba(0,0,0,.25);
   --shadow:0 24px 60px -24px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.15);
-  --blob1:#55688a;--blob2:#7d6956;--blob3:#4b6a62;
-  --dot-on:#f4f5f7;--dot-off:rgba(255,255,255,.09);
+  --blob1:#3e5a8c;--blob2:#7a3d5e;--blob3:#3b4f7a;
+  --dot-on:#f1f5f9;--dot-off:rgba(255,255,255,.09);
   --warn:#f0cf6e;--ok:#9fd497;
+  --gen:#f472b6;
+  --gen-hi:#fbcfe8;
+  --on-gen:#1f0a14;
   color-scheme:dark;
 }
 html[data-theme="dark"]{
-  --bg:#090b0e;--ink:#eef1f5;--muted:#a3abb7;--faint:#6f7885;
-  --accent:#6ea8ff;--accent-hi:#b9d5ff;--on-accent:#06101f;
+  --bg:#0f172a;--ink:#f8fafc;--muted:#94a3b8;--faint:#64748b;
+  --accent:#60a5fa;--accent-hi:#bfdbfe;--on-accent:#0b1424;
   --glass:rgba(255,255,255,.035);--glass-2:rgba(255,255,255,.085);--glass-line:rgba(255,255,255,.13);--glass-edge:rgba(0,0,0,.5);
   --hi:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 1px rgba(0,0,0,.4);
   --shadow:0 30px 70px -28px rgba(0,0,0,.8),0 2px 8px rgba(0,0,0,.3);
-  --blob1:#16305a;--blob2:#3b2716;--blob3:#123a32;
-  --dot-on:#eef2f7;--dot-off:rgba(255,255,255,.07);
+  --blob1:#1e3a8a;--blob2:#5b1740;--blob3:#172554;
+  --dot-on:#f8fafc;--dot-off:rgba(255,255,255,.07);
   --warn:#f0cf6e;--ok:#9fd497;
+  --gen:#ec4899;
+  --gen-hi:#f9a8d4;
+  --on-gen:#0f172a;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -73,9 +83,9 @@ img,video{display:block;max-width:100%}
   -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);transform:translateY(var(--y));transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease,filter .18s ease}
 .btn:hover{--y:-2px;box-shadow:var(--hi),0 16px 30px -14px rgba(0,0,0,.4)}
 .btn:active{--y:1px;filter:brightness(.97);box-shadow:var(--hi),0 4px 10px -6px rgba(0,0,0,.35)}
-.btn.pri{color:var(--on-accent);border-color:color-mix(in srgb,var(--accent-hi) 70%,transparent);
-  background:radial-gradient(120% 90% at 50% -10%,color-mix(in srgb,var(--accent-hi) 85%,transparent),transparent 55%),linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),var(--accent));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 4px rgba(0,0,0,.18),0 14px 30px -12px color-mix(in srgb,var(--accent) 70%,transparent)}
+.btn.pri{color:var(--on-gen);border-color:color-mix(in srgb,var(--gen-hi) 70%,transparent);
+  background:radial-gradient(120% 90% at 50% -10%,color-mix(in srgb,var(--gen-hi) 85%,transparent),transparent 55%),linear-gradient(180deg,color-mix(in srgb,var(--gen) 80%,#fff),var(--gen));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 4px rgba(0,0,0,.18),0 14px 30px -12px color-mix(in srgb,var(--gen) 70%,transparent)}
 .btn.sm{min-height:40px;padding:0 18px;font-size:14px}
 .btn .arr{transition:transform .2s ease}.btn:hover .arr{transform:translateX(3px)}
 
@@ -108,7 +118,7 @@ img,video{display:block;max-width:100%}
 .hero{min-height:calc(100svh - 80px);display:grid;align-items:center;padding:40px 0 56px}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 10px;border-radius:var(--r-pill);font-size:14px;font-weight:600;color:var(--muted)}
-.chip .live{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.chip .live{width:8px;height:8px;border-radius:50%;background:var(--gen);box-shadow:0 0 0 4px color-mix(in srgb,var(--gen) 22%,transparent)}
 h1{font-size:clamp(40px,5.2vw,72px);line-height:1.08;letter-spacing:-.045em;font-weight:800;margin:22px 0 20px}
 h1 .soft{color:var(--faint);white-space:nowrap}
 .lead{font-size:clamp(17px,1.5vw,19px);color:var(--muted);max-width:520px;margin:0 0 32px}
