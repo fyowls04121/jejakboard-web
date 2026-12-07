@@ -2533,13 +2533,16 @@ function migrateReelV2() {
   setTimeout(() => toast('3D 릴을 새 버전(Full_color_V2)으로 바꾸고 컷 구간을 맞췄습니다', 4500), 800);
 }
 /* ---------- 패널 크기 조절 (왼쪽 영상 | 오른쪽 설정, 위 | 아래 타임라인) ---------- */
-const LW0 = 46, TLH0 = 300;
+const LW0 = 46;
+// 타임라인 기본 높이: 화면 세로의 약 46% (최소 300px, 위 모니터 자리 최소 380px 남김)
+const tlh0 = () => Math.round(Math.max(300, Math.min(innerHeight * 0.46, innerHeight - 380)));
 function applyLayout() {
-  const app = document.querySelector('.app');
+  const app = document.querySelector('.app'), th = P.tlh || tlh0();
   app.style.setProperty('--lw', (P.lw || LW0) + '%');
-  app.style.setProperty('--tlh', (P.tlh || TLH0) + 'px');
-  app.style.setProperty('--bw', (P.bw || Math.max(260, (P.tlh || TLH0) + 40)) + 'px');
+  app.style.setProperty('--tlh', th + 'px');
+  app.style.setProperty('--bw', (P.bw || Math.min(420, Math.max(260, th + 40))) + 'px');
 }
+addEventListener('resize', () => { if (P && !P.tlh) applyLayout(); });
 function splitter(el, axis) {
   let drag = null;
   el.addEventListener('pointerdown', e => {
@@ -2556,7 +2559,7 @@ function splitter(el, axis) {
   });
   const end = () => { if (!drag) return; drag = null; document.body.classList.remove('col-resize', 'row-resize'); el.classList.remove('on'); touch(); if (tab === 'set') renderSetPane(); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-  el.addEventListener('dblclick', () => { if (axis === 'x') P.lw = LW0; else if (axis === 'b') P.bw = null; else P.tlh = TLH0; applyLayout(); touch(); if (tab === 'set') renderSetPane(); toast('기본 크기로 되돌렸습니다'); });
+  el.addEventListener('dblclick', () => { if (axis === 'x') P.lw = LW0; else if (axis === 'b') P.bw = null; else P.tlh = null; applyLayout(); touch(); if (tab === 'set') renderSetPane(); toast('기본 크기로 되돌렸습니다'); });
 }
 splitter($('splitV'), 'x'); splitter($('splitH'), 'y'); splitter($('splitB'), 'b');
 // 배치도 초안 적용 (한 번만). 적용 전 상태를 되돌리기 기록에 남김
