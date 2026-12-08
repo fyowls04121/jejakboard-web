@@ -208,13 +208,15 @@ html[data-theme="light"] .tabs{background:linear-gradient(180deg,rgba(40,46,54,.
 .tl .lab{font-size:11px;font-weight:600;color:var(--faint)}
 .lane{position:relative;height:100%}
 .cuts{display:flex;gap:3px;height:100%}
-.cuts i{transition:background .35s ease,box-shadow .35s ease;flex:var(--w,1);border-radius:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 14%,transparent),color-mix(in srgb,var(--ink) 8%,transparent));border:1px solid var(--glass-line)}
+.cuts i{background-size:cover;background-position:center;transition:background .35s ease,box-shadow .35s ease,opacity .35s ease,filter .35s ease;flex:var(--w,1);border-radius:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 14%,transparent),color-mix(in srgb,var(--ink) 8%,transparent));border:1px solid var(--glass-line)}
 .units{display:flex;gap:3px;height:100%}
 .units span{flex:var(--w,1);display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:8px;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;color:var(--on-accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent));box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .units span.b{color:var(--ink);background:linear-gradient(180deg,var(--glass-2),var(--glass));box-shadow:var(--hi),0 0 0 1.5px var(--accent)}
 .units small{font-weight:600;opacity:.8}
 .units span.e{opacity:.55;box-shadow:var(--hi),0 0 0 1px var(--glass-line);border:1px dashed color-mix(in srgb,var(--ink) 30%,transparent)}
-.app-frame[data-v="cut"] .cuts i.on{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent));box-shadow:0 0 0 1.5px var(--accent)}
+.cuts i.th{opacity:.62}
+.app-frame[data-v="cut"] .cuts i.on{opacity:1;filter:brightness(1.08);box-shadow:0 0 0 1.5px var(--accent),0 0 14px -4px var(--accent)}
+.app-frame[data-v="cut"] .cuts i.on:not(.th){background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,var(--accent) 18%,transparent))}
 .app-frame[data-v="cut"] .units span{opacity:.45}
 .ph{transition:opacity .4s ease;position:absolute;left:0;top:var(--pt,8px);height:var(--ph,60px);width:2px;margin-left:-1px;border-radius:2px;background:var(--accent);transform:translateX(var(--px,0px));box-shadow:0 0 10px var(--accent)}
 .ph::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
@@ -265,6 +267,7 @@ footer{padding:28px 0 56px;color:var(--faint);font-size:14px}
 html.rvon .rv{opacity:0;translate:0 26px;
   transition:opacity .85s var(--rv-e) var(--dl,0s),translate .85s var(--rv-e) var(--dl,0s),transform 110ms cubic-bezier(.23,1,.32,1),box-shadow .5s ease}
 html.rvon .rv.in{opacity:1;translate:0 0}
+html.rvreset .rv{transition:none!important}
 /* 첫 화면: 내려갈수록 제품 화면이 살짝 물러남 */
 html.rvon .hero .app-frame{transform:perspective(1400px) rotateX(calc(var(--hp,0) * 7deg)) scale(calc(1 - var(--hp,0) * .06));transform-origin:50% 0;opacity:calc(1 - var(--hp,0) * .35)}
 html.rvon .hero .wrap>div:first-child{translate:0 calc(var(--hp,0) * -40px);opacity:calc(1 - var(--hp,0) * .6)}
@@ -613,6 +616,18 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   pv.play().catch(() => {});
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pv.play().catch(() => {}); });
   if (still) { pv.removeAttribute('autoplay'); pv.pause(); }
+  // 프리비즈 칸 썸네일: 프리비즈 영상에서 컷마다 가운데 장면을 한 번만 떠 옴 (앱의 프리비즈 줄처럼)
+  (function cutThumbs() {
+    const v = document.createElement('video'), cv = document.createElement('canvas'), g = cv.getContext('2d'); let k = 0;
+    v.muted = true; v.preload = 'auto'; v.playsInline = true; cv.width = 112; cv.height = 63;
+    const next = () => { if (k >= CUTS.length) { v.removeAttribute('src'); v.load(); return; } v.currentTime = (CUTS[k][1] + CUTS[k][2]) / 2; };
+    v.addEventListener('seeked', () => { try { g.drawImage(v, 0, 0, cv.width, cv.height); cutEls[k].style.backgroundImage = `url(${cv.toDataURL('image/jpeg', .72)})`; cutEls[k].classList.add('th'); } catch {} k++; next(); });
+    v.addEventListener('loadeddata', next, { once: true });
+    const go = () => { v.src = pv.getAttribute('src'); };
+    'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 1500 }) : setTimeout(go, 600);
+  })();
+  // 뒤로 가기로 돌아왔을 때(페이지가 그대로 복원됨): 재생을 다시 잇고 단위 영상도 다시 맞춤
+  addEventListener('pageshow', e => { if (!e.persisted) return; curCut = curUnit = -1; tagTxt = ''; if (!still) pv.play().catch(() => {}); loopOn = false; wake(); });
   const ORDER = ['cut', 'unit', 'ref'];
   function setView(nv) {
     view = nv; frame.dataset.v = nv;
@@ -645,6 +660,10 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     });
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px', threshold: .12 });
     groups.forEach(el => io.observe(el));
+    // 뒤로 가기로 돌아오면 처음 들어온 것처럼 다시 하나씩 드러남
+    addEventListener('pageshow', e => { if (!e.persisted) return;
+      root.classList.add('rvreset'); groups.forEach(el => el.classList.remove('in')); void document.body.offsetHeight; root.classList.remove('rvreset');
+      groups.forEach(el => io.observe(el)); onScroll(); });
     // 스크롤 따라: 첫 화면 물러나기 · 사용 흐름 진행 선
     const hero = document.querySelector('.hero'), how = document.getElementById('how'), flow = how && how.querySelector('.flow'), steps = how ? [...how.querySelectorAll('.card')] : [];
     let raf = 0;
