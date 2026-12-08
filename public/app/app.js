@@ -1104,7 +1104,7 @@ function createUnit(A, B, keep = 'a') {
   const tool = curTool(), { mn, mx, pr } = limOf(tool), raw = B - A;
   [A, B] = fitRange(A, B, tool, keep);
   if (raw > mx + 1e-3) setTimeout(() => toast(`${pr.name} 최대 ${mx}초에 맞춰 앞부분 ${fs2(B - A)}초만 단위로 만들었습니다. 긴 구간은 ‘현재 씬 자동 나누기’를 쓰세요.`, 4500), 50);
-  else if (raw < mn - 1e-3) setTimeout(() => toast(`${pr.name} 최소 ${mn}초에 맞춰 ${fs2(B - A)}초로 늘렸습니다.`, 3500), 50);
+  else if (raw < mn - 1e-3) setTimeout(() => toast(B - A >= mn - 1e-3 ? `${pr.name} 최소 ${mn}초에 맞춰 ${fs2(B - A)}초로 늘렸습니다.` : `컷 길이가 ${fs2(B - A)}초뿐이라 그만큼만 만들었습니다 (${pr.name} 최소 ${mn}초 — 컷을 늘리거나 추가하세요)`, 3500), 50);
   histBefore('생성 단위 만들기');
   const u = { id: newUnitId(), a: posToAnchor(A), b: posToAnchor(B), tool, prompt: '', notes: '', extraRefs: [], excludeRefs: [], takes: [], pick: null, status: '대기' };
   P.units.push(u); selUnit = u.id; renumberUnits(); touch(); layout(); renderTimeline(); setTab('unit');
@@ -1409,6 +1409,10 @@ function renderTimeline() {
   const uRow = {}; { const ends = []; [...P.units].sort((x, y) => unitRange(x)[0] - unitRange(y)[0]).forEach(u => { const [a, b] = unitRange(u); let r = ends.findIndex(e => e <= a + 1e-3); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = b; uRow[u.key] = r; }); uRow.n = Math.max(1, ends.length); }
   const UH = 40, GH = 54, AH = 28, rowSt = (u, h) => uRow.n > 1 ? `;top:${3 + uRow[u.key] * h}px;height:${h - 5}px;bottom:auto` : '';
   const units = P.units.map(u => { const [a, b] = unitRange(u); const bad = unitIssues(u).some(x => x[0] === 'bad'); const pr = preset(u); return `<div class="blk un${bad ? ' bad' : ''}${u.id === selUnit ? ' cur' : ''}${MS.units.has(u.key) ? ' msel' : ''}" data-u="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--lc:${labelUnit(u)}${rowSt(u, UH)}" title="${u.id} · ${fs2(b - a)}초${pr ? ' · ' + esc(pr.name) : ''} — 끌기: 아래 컷 묶음째 옮기기 · 우클릭: 삭제 · 상태 · 레이블 색 · 줄 잠금 · Alt+끌기: 복사"><span class="ln"><b>${u.id}</b> ${esc(pr ? pr.name : '')}</span>${(u.takes || []).length ? `<span class="ln note">테이크 ${u.takes.length}</span>` : ''}<span class="uh l" data-uh="a"></span><span class="uh r" data-uh="b"></span></div>`; }).join('');
+  const uEnd = P.units.reduce((m, u) => Math.max(m, unitRange(u)[1]), 0);
+  let uAdd = '';
+  if (!isLocked('units') && uEnd < EDUR - .2) { const w = Math.max(56, Math.min(EDUR - uEnd, 8) * pps - 4); uAdd = `<button type="button" class="uadd" data-uadd="${uEnd}" style="left:${uEnd * pps + 2}px;width:${w}px" title="${fs2(uEnd)}초부터 생성 단위 추가"><span class="pl">＋</span>${w > 150 ? '<span class="tx">생성 단위 추가</span>' : ''}</button>`;
+    if (!P.units.length) uAdd += `<span class="lanehint" style="left:${uEnd * pps + w + 14}px">AI로 한 번에 만들 구간 — ＋를 누르거나 이 줄을 우클릭해 추가, 양 끝을 끌어 길이 조절</span>`; }
   const gen = P.units.map(u => {
     const take = u.pick && (u.takes || []).find(t => t.file === u.pick);
     const [a, b] = take ? takeRange(u) : unitRange(u), L = b - a, st = `left:${a * pps + 1}px;width:${Math.max(4, L * pps - 2)}px${rowSt(u, GH)}`;
@@ -1428,7 +1432,7 @@ function renderTimeline() {
     const html = items.map(({ d, a, b, r }) => { const col = whoColor(d.who), inner = isInner(d.text), txt = inner ? innerText(d.text) : d.text;
       const lcol = labelDlg(d); return `<div class="blk dl${inner ? ' inner' : ''}${d.key === selDlg ? ' cur' : ''}${MS.dlgs.has(d.key) ? ' msel' : ''}" data-dk="${d.key}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;top:${3 + r * 22}px;height:19px;bottom:auto;border-color:${lcol};--lc:${lcol}" title="${esc(d.who + (inner ? ' (속마음)' : '') + ': ' + txt + (dlgTrD(d) && dlgTrD(d).en ? '\nEN: ' + dlgTrD(d).en : '') + '\n' + fs2(a) + '–' + fs2(b) + '초 · ' + fs2(b - a) + '초\n끌기: 옮기기 · 양 끝 끌기: 길이 · Delete: 지우기 · Alt+끌기: 복사')}"><span class="ln"><b style="color:${col}">${esc(d.who)}</b> ${esc(txt)}</span><span class="dh l" data-dh="a"></span><span class="dh r" data-dh="b"></span></div>`; }).join('');
     const lk = `<button type="button" class="lk${isLocked('dlg') ? ' on' : ''}" data-lock="dlg" title="대사 줄 ${isLocked('dlg') ? '잠금 풀기' : '잠그기'}">${isLocked('dlg') ? LOCK_ON : LOCK_OFF}</button>`;
-    return `<div class="trk dlgs gapT${isLocked('dlg') ? ' locked' : ''}${isHidden('dlg') ? ' hid' : ''}" style="min-height:${nr * 22 + 6}px"><div class="lbl"><span class="lbt">대사</span>${eyeBtn('dlg')}${lk}</div><div class="lane${nr > 1 ? ' rows' : ''}" style="width:${W}px;--rh:22px">${html}</div></div>`;
+    return `<div class="trk dlgs gapT${isLocked('dlg') ? ' locked' : ''}${isHidden('dlg') ? ' hid' : ''}" style="min-height:${nr * 22 + 6}px"><div class="lbl"><span class="lbt">대사</span>${eyeBtn('dlg')}${lk}</div><div class="lane${nr > 1 ? ' rows' : ''}" style="width:${W}px;--rh:22px">${html || '<span class="lanehint">컷 정보 탭에서 대사를 추가하면 여기 나옵니다 — 끌어서 위치 · 양 끝을 끌어 길이 조절</span>'}</div></div>`;
   };
   const audLane = tr => {
     const tk = 'a' + tr, mu = !!(P.amute && P.amute[tk]), lk = `<button type="button" class="lk${isLocked(tk) ? ' on' : ''}" data-lock="${tk}" title="${TRNAME[tk]} 줄 ${isLocked(tk) ? '잠금 풀기' : '잠그기'}">${isLocked(tk) ? LOCK_ON : LOCK_OFF}</button>`;
@@ -1452,10 +1456,10 @@ function renderTimeline() {
     lane('ruler', '시간', ticks),
     lane('scn', '씬', scn),
     dlgLane(),
-    lane('units', '생성 단위', units, uRow.n > 1 ? { h: uRow.n * UH + 6, rh: UH } : {}),
+    lane('units', '생성 단위', units + uAdd, uRow.n > 1 ? { h: uRow.n * UH + 6, rh: UH } : {}),
     lane('thumbs', '3D 프리비즈', C().map((c, i) => thumb(i)).join('')),
     lane('vref', '영상 레퍼런스', vref),
-    lane('gen', '생성 영상', gen, uRow.n > 1 ? { h: uRow.n * GH + 6, rh: GH } : {}),
+    lane('gen', '생성 영상', gen || '<span class="lanehint">AI로 만든 생성 영상을 여기로 끌어다 놓기 — 그 자리에 생성 단위가 함께 만들어집니다</span>', uRow.n > 1 ? { h: uRow.n * GH + 6, rh: GH } : {}),
     lane('stl', '상태', P.units.map(u => { const [a, b] = unitRange(u), st = u.status || '대기'; return `<button type="button" class="blk stb su" data-su="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--sc:${STC[st] || 'var(--dim)'}${uRow.n > 1 ? `;top:${3 + uRow[u.key] * 24}px;height:19px;bottom:auto` : ''}" title="${u.id} · ${esc(st)} — 누르면 상태 바꾸기 (이 생성 단위의 컷 전체)"><span class="ln st"><i class="dot"></i><span class="stt">${(b - a) * pps > 90 ? u.id + ' · ' : ''}${esc(st)}</span></span></button>`; }).join('') || '<span class="lanehint">생성 단위를 만들면 단위마다 상태가 여기 나옵니다</span>', { gap: 1, ...(uRow.n > 1 ? { h: uRow.n * 24 + 6, rh: 24 } : {}) }),
     ...[1, 2, 3].map(tr => audLane(tr)),
   ];
@@ -1469,6 +1473,7 @@ function scrollTo(t) { const tl = $('tl'); const x = 104 + t * pps; if (x < tl.s
 function scrollTimeline() { scrollTo(ES[cur]); }
 
 $('tlInner').addEventListener('click', e => {
+  const uad = e.target.closest('[data-uadd]'); if (uad) { if (!tlMoved) addUnitAt(+uad.dataset.uadd); return; }
   const sub = e.target.closest('.trk.stl .blk[data-su]'); if (sub) { const u = P.units.find(x => x.id === sub.dataset.su); if (u) openUnitSt(e.clientX, e.clientY, u); return; }
   const lkb = e.target.closest('[data-lock]'); if (lkb) { toggleLock(lkb.dataset.lock); return; }
   const eyb = e.target.closest('[data-eye]'); if (eyb) { toggleHide(eyb.dataset.eye); return; }

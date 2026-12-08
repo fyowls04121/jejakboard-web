@@ -736,3 +736,11 @@ footer.status .saved{min-width:96px;text-align:right}
 html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* 가벼운 모드에서 떠 있는 것(안내 · 메뉴 · 알림 · 대화 상자 · 프로젝트 목록)은 흐림 대신 거의 불투명한 바탕을 유리 그라데이션 밑에 깔아 글자가 겹쳐 보이지 않게 */
 html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,html.lite .jb-dlg-card,html.lite .wl-card,html.lite .wl-item,html.lite .wl-limit,html.lite .startc{background-color:color-mix(in srgb,var(--panel) 95%,transparent)!important}
+
+/* 생성 단위 줄: 점선 ＋ 추가 상자 */
+.uadd{position:absolute;top:5px;bottom:5px;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px dashed var(--muted);border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;padding:0;font:inherit;z-index:1;transition:border-color .15s,color .15s,background-color .15s}
+.uadd .pl{font-size:18px;line-height:1;font-weight:600}
+.uadd .tx{font-size:11.5px;font-weight:600}
+.uadd:hover{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.uadd:active{transform:scale(.98)}
+.uadd:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
