@@ -124,7 +124,7 @@ st.textContent += `
     { t: '#bProjects', h: '준비 끝', b: () => `<p>다른 프로젝트를 열거나 새로 만들 때는 맨 왼쪽 위 <b>세 줄 버튼</b>(프로젝트 목록)을 누릅니다.</p><p class="tnote">단축키는 맨 아래 줄에 있어요. 이 안내는 타임라인 오른쪽 아래 <b>안내 보기</b>로 언제든 다시 볼 수 있습니다.</p>` },
   ];
 
-  let i = 0, open = false, confirmX = false, els = null, raf = 0;
+  let i = 0, open = false, confirmX = false, confirmOff = false, els = null, raf = 0;
   const N = STEPS.length;
   function build() {
     els = { dims: [0, 1, 2, 3].map(() => { const d = document.createElement('div'); d.className = 'tour-dim'; document.body.appendChild(d); return d; }) };
@@ -136,7 +136,7 @@ st.textContent += `
   }
   // 짚을 곳: 선택자 하나 또는 여러 개(합친 범위) → 화면 위 사각형
   const vis = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
-  const targets = () => { const s = STEPS[i]; return [].concat(s.t || []).map(q => $q(q)).filter(vis); };
+  const targets = () => { if (confirmOff) return reopen && vis(reopen) ? [reopen] : []; const s = STEPS[i]; return [].concat(s.t || []).map(q => $q(q)).filter(vis); };
   const target = () => targets()[0] || null;
   const tRect = () => { const L = targets(); if (!L.length) return null; const rs = L.map(e => e.getBoundingClientRect()); return { left: Math.min(...rs.map(r => r.left)), top: Math.min(...rs.map(r => r.top)), right: Math.max(...rs.map(r => r.right)), bottom: Math.max(...rs.map(r => r.bottom)) }; };
   function place() {
@@ -160,7 +160,14 @@ st.textContent += `
   }
   function render() {
     const c = els.card, s = STEPS[i];
-    if (confirmX) {
+    if (confirmOff) {
+      c.innerHTML = `<div class="tk">다시 보지 않기</div><h4>정말 안내를 끌까요?</h4><p>다음부터 프로젝트를 열어도 안내가 자동으로 뜨지 않습니다.</p>
+        <p class="tnote">지금 꺼도 괜찮아요. 화면에서 빛나는 <b>타임라인 오른쪽 아래 ‘안내 보기’</b> 버튼을 누르면 언제든 처음부터 다시 볼 수 있습니다.</p>
+        <div class="tact" style="justify-content:flex-end;margin-top:16px"><button class="btn sm" type="button" id="tOffYes">네, 끌게요</button><button class="btn sm primary" type="button" id="tOffNo">안내 계속 보기</button></div>`;
+      c.querySelector('#tOffNo').onclick = () => fade(() => { confirmOff = false; show(); });
+      c.querySelector('#tOffYes').onclick = () => { try { localStorage.setItem('jb-tour-off', '1'); } catch {} finish(); w.toast('안내를 껐습니다 — 타임라인 오른쪽 아래 ‘안내 보기’로 언제든 다시 볼 수 있어요', 4500); };
+      setTimeout(() => c.querySelector('#tOffNo').focus(), 30);
+    } else if (confirmX) {
       c.innerHTML = `<h4>정말 안내를 보지 않고 시작하시겠어요?</h4><p class="tnote">타임라인 오른쪽 아래 <b>안내 보기</b>로 언제든 다시 볼 수 있습니다.</p>
         <div class="tact" style="justify-content:flex-end;margin-top:16px"><button class="btn sm" type="button" id="tQuit">안내 없이 시작</button><button class="btn sm primary" type="button" id="tKeep">안내 계속 보기</button></div>`;
       c.querySelector('#tKeep').onclick = () => fade(() => { confirmX = false; show(); });
@@ -175,7 +182,7 @@ st.textContent += `
           <div class="tnav"><button type="button" id="tPrev" title="이전 설명 (←)" aria-label="이전 설명"${i ? '' : ' disabled'}>${TRI('l')}</button><span class="tcount" aria-live="polite">${i + 1} / ${N}</span><button type="button" id="tNext" title="다음 설명 (→)" aria-label="다음 설명"${i < N - 1 ? '' : ' disabled'}>${TRI('r')}</button>
           ${i === N - 1 ? '<button class="btn sm primary tgo" type="button" id="tDone">시작하기</button>' : ''}</div></div>`;
       c.querySelector('.tx').onclick = () => { fade(() => { confirmX = true; show(); }); };
-      c.querySelector('#tOff').onclick = () => { try { localStorage.setItem('jb-tour-off', '1'); } catch {} finish(); w.toast('다음부터 자동으로 띄우지 않습니다 — 타임라인 오른쪽 아래 ‘안내 보기’로 다시 볼 수 있어요', 4500); };
+      c.querySelector('#tOff').onclick = () => fade(() => { confirmOff = true; show(); });
       c.querySelector('#tPrev').onclick = () => go(i - 1);
       c.querySelector('#tNext').onclick = () => go(i + 1);
       const d = c.querySelector('#tDone'); if (d) d.onclick = () => finish();
@@ -184,7 +191,8 @@ st.textContent += `
     }
   }
   function show() {
-    const s = STEPS[i]; if (!confirmX && s.enter) s.enter();
+    const s = STEPS[i]; if (!confirmX && !confirmOff && s.enter) s.enter();
+    if (reopen) reopen.hidden = !confirmOff; // 끌지 물을 때는 다시 보기 버튼 자리를 짚어 줌
     render();
     const el = target(); if (el && !confirmX) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch {} }
     place(); requestAnimationFrame(place); setTimeout(place, 320); // 탭이 바뀌어 크기가 달라져도 다시 맞춤
@@ -199,13 +207,13 @@ st.textContent += `
   function key(e) {
     if (!open) return;
     const inField = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (confirmX) { fade(() => { confirmX = false; show(); }); } else { fade(() => { confirmX = true; show(); }); } return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (confirmOff) { fade(() => { confirmOff = false; show(); }); return; } if (confirmX) { fade(() => { confirmX = false; show(); }); } else { fade(() => { confirmX = true; show(); }); } return; }
     if (inField) return;
-    if (!confirmX && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); e.stopPropagation(); go(i + (e.key === 'ArrowRight' ? 1 : -1)); return; }
+    if (!confirmX && !confirmOff && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); e.stopPropagation(); go(i + (e.key === 'ArrowRight' ? 1 : -1)); return; }
     if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (!(e.target && e.target.closest && e.target.closest('.tour-card'))) { e.preventDefault(); e.stopPropagation(); } }
   }
   function start(k = 0) {
-    if (open) return; open = true; i = k; confirmX = false; if (!els) build();
+    if (open) return; open = true; i = k; confirmX = false; confirmOff = false; if (!els) build();
     els.dims.concat([els.ring, els.arrow, els.card]).forEach(x => x.hidden = false);
     addEventListener('keydown', key, true); addEventListener('resize', onMove); addEventListener('scroll', onMove, true);
     if (reopen) reopen.hidden = true;
@@ -214,7 +222,7 @@ st.textContent += `
   }
   const onMove = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
   function finish() {
-    open = false; confirmX = false; localStorage.removeItem(newKey); try { if (isSample()) sessionStorage.setItem('jb-tour-sample', '1'); } catch {}
+    open = false; confirmX = false; confirmOff = false; localStorage.removeItem(newKey); try { if (isSample()) sessionStorage.setItem('jb-tour-sample', '1'); } catch {}
     if (els) els.dims.concat([els.ring, els.arrow, els.card]).forEach(x => x.hidden = true);
     removeEventListener('keydown', key, true); removeEventListener('resize', onMove); removeEventListener('scroll', onMove, true);
     if (reopen) reopen.hidden = false;
