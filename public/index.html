@@ -174,14 +174,13 @@ html[data-theme="light"] .tabs{background:linear-gradient(180deg,rgba(40,46,54,.
 .af-body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
 .screen{position:relative;border-radius:var(--r-md);overflow:hidden;background:var(--screen);aspect-ratio:16/10;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .screen .sv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s ease}
-.screen .sv.pv{opacity:.96}.app-frame[data-v="ref"] .sv.pv{opacity:0}.app-frame[data-v="ref"] .sv[data-v="ref"]{opacity:.96}
+.screen .sv.pv{opacity:.96}
 /* 위: 3D 프리비즈(레퍼런스 탭에선 그 컷의 배경) · 아래: 같은 시간의 생성 영상 */
 .scol{display:flex;flex-direction:column;gap:10px;min-width:0}
 .screen,.screen.gen{aspect-ratio:16/9}
 .screen.gen .sv{transition:none}
 .app-frame[data-u="U01"] .screen.gen .sv[data-u="U01"],.app-frame[data-u="U02"] .screen.gen .sv[data-u="U02"],.app-frame[data-u="U03"] .screen.gen .sv[data-u="U03"]{opacity:.96}
 .screen.gen{transition:opacity .5s ease,filter .5s ease}
-.app-frame[data-v="ref"] .screen.gen{opacity:.45;filter:saturate(.6)}
 .app-frame[data-v="unit"] .screen.gen{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 0 0 1.5px var(--accent)}
 .refs.six figure{transition:opacity .4s ease,filter .4s ease}.refs.six figure.off{opacity:.32;filter:grayscale(.6)}
 .refs figure.new{animation:refIn .45s cubic-bezier(.22,1,.36,1)}@keyframes refIn{from{opacity:0;transform:scale(.94)}}
@@ -189,7 +188,7 @@ html[data-theme="light"] .tabs{background:linear-gradient(180deg,rgba(40,46,54,.
 .units span.e:not(.b){opacity:.9}
 .mc{transition:color .35s ease,background .35s ease,box-shadow .35s ease}
 .screen .tag{transition:opacity .25s ease}.screen .tag.swap{opacity:0}
-.app-frame[data-v="ref"] .ov .dots{opacity:0}.ov .dots{transition:opacity .4s ease}
+.ov .dots{transition:opacity .4s ease}
 .screen .ov{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .screen .ov .dots{--d:3.4px;padding:8px 10px;border-radius:12px;background:rgba(8,10,14,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12)}
 .screen .tag{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:700;color:#fff;background:rgba(8,10,14,.42);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -419,7 +418,6 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
         <div class="scol">
         <div class="screen">
           <video class="sv pv" id="heroPv" src="/sample/landing/프리비즈_편집시간.mp4" muted loop playsinline autoplay preload="auto"></video>
-          <img class="sv" data-v="ref" id="heroRef" src="/sample/files/레퍼런스/배경/침실_거실정면.jpg" alt="">
           <span class="tag" id="heroTag">S03_C0071 · 3D 프리비즈</span>
           <div class="ov">
             <span class="dots" id="tc" data-dots="00:00:00"></span>
@@ -619,7 +617,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   let view = 'cut', curCut = -1, curUnit = -1, tagTxt = '';
   const setTag = txt => { if (tagTxt === txt) return; tagTxt = txt; tag.classList.add('swap'); setTimeout(() => { tag.textContent = tagTxt; tag.classList.remove('swap'); }, 250); };
   const bgOf = c => c[7].includes('bg_living') ? 'bg_living' : (c[7].find(r => RF[r][2] === '배경') || c[7][0]); // 레퍼런스 화면: 그 컷의 배경(없으면 첫 레퍼런스)
-  const tagFor = () => { const c = CUTS[curCut], u = UNITS[curUnit]; if (!c || !u) return; if (view === 'ref') setTag('레퍼런스 · ' + RF[bgOf(c)][0]); else setTag(c[0] + ' · 3D 프리비즈'); genTag.textContent = u[0] + ' · 생성 영상'; };
+  const tagFor = () => { const c = CUTS[curCut], u = UNITS[curUnit]; if (!c || !u) return; setTag(c[0] + ' · 3D 프리비즈'); /* 어느 탭에서든 위는 프리비즈, 아래는 생성 영상 */ genTag.textContent = u[0] + ' · 생성 영상'; };
   const IMG = r => '/sample/files/레퍼런스/' + RF[r][1];
   function showCut(k) {
     if (k === curCut) return; curCut = k; const c = CUTS[k];
@@ -632,8 +630,6 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     $id('cRefN').textContent = c[7].length;
     $id('cRefs').innerHTML = ['캐릭터', '배경', '소품'].map(g => { const L = c[7].filter(r => RF[r][2] === g); return L.length ? `<div class="ap-gr"><h5>${g} <b>${L.length}</b></h5><div class="ap-th">${L.map(r => `<figure><img src="${IMG(r)}" alt=""><i>${RF[r][0]}</i></figure>`).join('')}</div></div>` : ''; }).join('');
     document.querySelectorAll('.ap-lib figure').forEach(f => f.classList.toggle('off', !c[7].includes(f.dataset.r)));
-    const src = IMG(bgOf(c));
-    if (!refImg.src.endsWith(encodeURI(src))) refImg.src = src;
     tagFor();
   }
   function showUnit(k, t) {
