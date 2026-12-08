@@ -638,25 +638,32 @@ for (const k of ['list', 'cut', 'unit']) {
 function renderPane() { if (tab === 'list') renderListPane(); else if (tab === 'cut') renderCutPane(); else if (tab === 'unit') renderUnitPane(); else if (tab === 'lib') renderLibPane(); else renderSetPane(); }
 
 /* ---------- 컷 목록: 시나리오의 모든 컷을 처음부터 끝까지 (생성 단위가 없어도 보임) ---------- */
-function renderListPane() { return paneKeep('list', renderListPane0); }
+// 컷 목록: 생성 단위별로 컷을 접고 폄 (프로젝트마다 이 브라우저에 기억)
+const foldKey = () => 'jb-fold:' + (P.title || '') + ':' + C().length;
+let listFold = new Set(), listFoldFor = '';
+function loadFold() { const k = foldKey(); if (k === listFoldFor) return; listFoldFor = k; try { listFold = new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch { listFold = new Set(); } }
+function saveFold() { try { localStorage.setItem(listFoldFor, JSON.stringify([...listFold])); } catch {} }
+const foldIds = () => { const s = new Set(P.units.map(u => u.id)); if (C().some((c, i) => !P.units.some(u => unitCuts(u).includes(i)))) s.add('_none'); return [...s]; };
+const listAllFolded = () => { const ids = foldIds(); return ids.length > 0 && ids.every(x => listFold.has(x)); };
+function renderListPane() { loadFold(); return paneKeep('list', renderListPane0); }
 function renderListPane0() {
   const pane = $('pane-list'), N = C().length, uOf = {}; for (const u of P.units) for (const i of unitCuts(u)) (uOf[i] = uOf[i] || []).push(u);
   for (const k in uOf) uOf[k].sort((x, y) => unitRange(x)[0] - unitRange(y)[0]);
   const covered = C().filter((c, i) => uOf[i]).length; let sc = null, gu, rows = '';
   const uHead = u => { const [a0, b0] = unitRange(u), pr = preset(u), st = u.status || '대기', n = unitCuts(u).length, bad = unitIssues(u).some(x => x[0] === 'bad');
-    return `<div class="cl-ug${u.id === selUnit ? ' sel' : ''}" data-gounit="${u.id}" style="--lc:${labelUnit(u)}" title="${u.id} 자세히 — 모델 · 레퍼런스 · 프롬프트 · 생성 영상"><b>${u.id}</b><span class="cl-um">${esc(pr ? pr.name : '모델 없음')}</span><span class="cl-un${bad ? ' bad' : ''}">${n}컷 · ${fs2(b0 - a0)}s</span><span class="cl-st" style="--sc:${STC[st] || 'var(--dim)'}"><i class="dot"></i>${esc(st)}</span><span class="cl-go">자세히 ›</span></div>`; };
+    return `<div class="cl-ug${u.id === selUnit ? ' sel' : ''}" data-gounit="${u.id}" style="--lc:${labelUnit(u)}" title="${u.id} 자세히 — 모델 · 레퍼런스 · 프롬프트 · 생성 영상"><button class="cl-fold" type="button" data-fold="${u.id}" aria-expanded="${!listFold.has(u.id)}" title="${u.id} 컷 접기·펴기"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button><b>${u.id}</b><span class="cl-um">${esc(pr ? pr.name : '모델 없음')}</span><span class="cl-un${bad ? ' bad' : ''}">${n}컷 · ${fs2(b0 - a0)}s</span><span class="cl-st" style="--sc:${STC[st] || 'var(--dim)'}"><i class="dot"></i>${esc(st)}</span><span class="cl-go">자세히 ›</span></div>`; };
   C().forEach((c, i) => {
     if (c.scene !== sc) { sc = c.scene; gu = undefined; const s = P.scenes.find(x => x.id === sc) || {}, n = C().filter(x => x.scene === sc).length; rows += `<div class="cl-sc"><b>${esc(sc || '씬 없음')}</b> ${esc(s.title || '')} <span class="note">${n}컷</span></div>`; }
     const us = uOf[i] || [], g = us[0] || null;
-    if (g !== gu) { gu = g; rows += g ? uHead(g) : `<div class="cl-ug none">생성 단위에 안 묶인 컷</div>`; }
+    if (g !== gu) { gu = g; rows += g ? uHead(g) : `<div class="cl-ug none"><button class="cl-fold" type="button" data-fold="_none" aria-expanded="${!listFold.has('_none')}" title="접기·펴기"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>생성 단위에 안 묶인 컷</div>`; }
     const meta = [c.shot, c.loc, (c.cast || []).length ? castOf(c).join(', ') : ''].filter(Boolean).map(esc).join(' · ');
-    rows += `<div data-ci="${i}" class="cl-r${g ? ' inu' : ''}${i === cur ? ' sel' : ''}" style="--lc:${labelCut(c)}" title="누르면 이 컷으로 이동 · 두 번 누르면 컷 정보"><div class="cl-top"><b class="mono">${esc(c.id.replace(/^S\d+_/, ''))}</b><span class="cl-m">${meta}</span><span class="mono cl-l">${fs2(len(i))}s</span>${us.slice(1).map(u => `<span class="chip" data-gounit="${u.id}" title="이 컷은 ${u.id}에도 걸쳐 있습니다">+${u.id}</span>`).join('')}</div><div class="cl-x">${esc(c.desc || '—')}</div></div>`;
+    rows += `<div data-ci="${i}" class="cl-r${g ? ' inu' : ''}${i === cur ? ' sel' : ''}"${listFold.has(g ? g.id : '_none') ? ' hidden' : ''} style="--lc:${labelCut(c)}" title="누르면 이 컷으로 이동 · 두 번 누르면 컷 정보"><div class="cl-top"><b class="mono">${esc(c.id.replace(/^S\d+_/, ''))}</b><span class="cl-m">${meta}</span><span class="mono cl-l">${fs2(len(i))}s</span>${us.slice(1).map(u => `<span class="chip" data-gounit="${u.id}" title="이 컷은 ${u.id}에도 걸쳐 있습니다">+${u.id}</span>`).join('')}</div><div class="cl-x">${esc(c.desc || '—')}</div></div>`;
   });
-  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개 <span class="cnt">· 생성 단위 ${P.units.length}개</span><span class="spacer"></span><button class="btn sm" type="button" data-lnew="uNewCut" title="지금 고른 컷 하나로 생성 단위를 만듭니다">＋ 지금 컷으로 단위</button><button class="btn sm" type="button" data-lnew="uNewScene" title="지금 컷이 있는 씬 전체를 한 단위로">＋ 씬 전체로</button><button class="btn sm" type="button" data-lnew="uAutoSplit" title="지금 씬을 모델 길이 제한에 맞게 여러 단위로 자동으로 나눕니다">씬 자동 나누기</button></h3>
+  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개 <span class="cnt">· 생성 단위 ${P.units.length}개</span><span class="spacer"></span><button class="btn sm" type="button" data-foldall title="생성 단위 안의 컷을 한 번에 접거나 폅니다">${listAllFolded() ? '모두 펴기' : '모두 접기'}</button><button class="btn sm" type="button" data-lnew="uNewCut" title="지금 고른 컷 하나로 생성 단위를 만듭니다">＋ 지금 컷으로 단위</button><button class="btn sm" type="button" data-lnew="uNewScene" title="지금 컷이 있는 씬 전체를 한 단위로">＋ 씬 전체로</button><button class="btn sm" type="button" data-lnew="uAutoSplit" title="지금 씬을 모델 길이 제한에 맞게 여러 단위로 자동으로 나눕니다">씬 자동 나누기</button></h3>
     ${psub(`컷이 생성 단위로 어떻게 묶였는지 봅니다 (묶인 컷 ${covered}/${N} · 편집 길이 ${fmt(EDUR)}). 단위 줄을 누르면 모델·프롬프트·생성 영상을 고칩니다.`)}${rows}</section>`;
 }
 function markList() { if (tab !== 'list') return; document.querySelectorAll('#pane-list .cl-ug[data-gounit]').forEach(r => r.classList.toggle('sel', r.dataset.gounit === selUnit)); document.querySelectorAll('#pane-list .cl-r[data-ci]').forEach(r => r.classList.toggle('sel', +r.dataset.ci === cur)); const r = document.querySelector('#pane-list .cl-r.sel'); if (r && playing) r.scrollIntoView({ block: 'nearest' }); }
-$('pane-list').addEventListener('click', e => { const nb = e.target.closest('[data-lnew]'); if (nb) { setTab('unit'); const b = $(nb.dataset.lnew); if (b) b.click(); return; } const g = e.target.closest('[data-gounit]'); if (g) { selUnit = g.dataset.gounit; const u = P.units.find(x => x.id === selUnit); setTab('unit'); renderTimeline(); if (u) seekE(unitRange(u)[0]); return; } const r = e.target.closest('.cl-r[data-ci]'); if (r) setCut(+r.dataset.ci, { seek: true }); });
+$('pane-list').addEventListener('click', e => { const fb = e.target.closest('[data-fold]'); if (fb) { e.stopPropagation(); const id = fb.dataset.fold; listFold.has(id) ? listFold.delete(id) : listFold.add(id); saveFold(); renderListPane(); return; } if (e.target.closest('[data-foldall]')) { const all = listAllFolded(); listFold = all ? new Set() : new Set(foldIds()); saveFold(); renderListPane(); return; } const nb = e.target.closest('[data-lnew]'); if (nb) { setTab('unit'); const b = $(nb.dataset.lnew); if (b) b.click(); return; } const g = e.target.closest('[data-gounit]'); if (g) { selUnit = g.dataset.gounit; const u = P.units.find(x => x.id === selUnit); setTab('unit'); renderTimeline(); if (u) seekE(unitRange(u)[0]); return; } const r = e.target.closest('.cl-r[data-ci]'); if (r) setCut(+r.dataset.ci, { seek: true }); });
 $('pane-list').addEventListener('dblclick', e => { const r = e.target.closest('.cl-r[data-ci]'); if (r) { setCut(+r.dataset.ci, { seek: true }); setTab('cut'); } });
 let listRT = null; const listLater = () => { if (tab !== 'list') return; clearTimeout(listRT); listRT = setTimeout(() => { if (tab === 'list') renderListPane(); }, 150); };
 
@@ -713,8 +720,7 @@ ${scenLocked() ? `  <section class="panel">
     <h3>배치도 <span class="spacer"></span><button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '인물·카메라 위치를 고치려면 누르세요' : '고친 내용은 바로 저장됩니다 — 다 됐으면 눌러서 잠그기'}">${planLocked() ? LOCK_ON + ' 잠김 · 눌러서 고치기' : LOCK_OFF + ' 고치는 중 · 다 됐으면 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
     ${psub('평면도 위에 인물과 카메라의 위치·방향을 표시합니다. 시간마다 저장하면 움직임이 됩니다.')}<div id="mapBox"></div>
   </section>
-  <section class="panel genbox" id="cGen">${genBox('c', c)}</section>
-  ${units.map(u => `<section class="panel genbox" data-gu="${u.id}">${genBox('u', u)}</section>`).join('')}
+  ${units.length ? units.map(u => `<section class="panel genbox" data-gu="${u.id}">${genBox('u', u)}</section>`).join('') : `<section class="panel genbox" id="cGen">${genBox('c', c)}</section>`}
   <section class="panel">
     <h3>레퍼런스 <span class="spacer"></span><button class="btn sm" type="button" id="cCopyRefs" title="이 컷 레퍼런스 이름 목록을 복사">목록 복사</button><button class="btn sm" type="button" id="cPickRefs">레퍼런스 고르기</button></h3>
     ${psub('이 컷에 쓰는 인물·배경·소품 이미지입니다.')}${(c.refs || []).length ? refGroups(c.refs.filter(k => P.refs[k])) : '<div class="pempty">아직 없습니다 — ‘레퍼런스 고르기’로 이 컷에 쓸 이미지를 고르세요</div>'}
@@ -1153,9 +1159,9 @@ function renderUnitPane0() {
     </section>
     ${isImg(pr) || !genOf('u', u) ? '' : `<section class="panel genbox" id="uGen">${genBox('u', u)}</section>`}
     <section class="panel">
-      <h3>${(!isImg(pr) && genOf('u', u)) ? '직접 쓰는 프롬프트' : `생성 단위 프롬프트 <span class="gid">${esc(u.id)}</span>`} <span class="note">${(!isImg(pr) && genOf('u', u)) ? '— 위 생성 단위 프롬프트가 있으면 패키지에는 그쪽이 들어갑니다' : ''}</span><span class="spacer"></span><button class="btn sm" type="button" id="uDraft" title="컷 설명·대사로 참고용 초안을 씁니다 (형식은 모델에 맞게 고쳐 쓰세요)">컷 정보로 참고 초안</button><button class="btn sm" type="button" id="uLoad" title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" id="uCopy">복사</button></h3>
+      ${(!isImg(pr) && genOf('u', u)) ? '' : pKind('u', u)}<h3${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}>프롬프트<span class="spacer"></span><button class="btn sm" type="button" id="uDraft" title="컷 설명·대사로 참고용 초안을 씁니다 (형식은 모델에 맞게 고쳐 쓰세요)">컷 정보로 참고 초안</button><button class="btn sm" type="button" id="uLoad" title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" id="uCopy">복사</button></h3>
       ${(!isImg(pr) && genOf('u', u)) ? '' : psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 생성 패키지의 프롬프트.txt에 들어갑니다.')}
-      <label class="f full"><textarea id="uPrompt" style="min-height:${(!isImg(pr) && genOf('u', u)) ? 90 : 220}px">${esc(u.prompt)}</textarea></label>
+      <label class="f full"${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}><textarea id="uPrompt" style="min-height:220px">${esc(u.prompt)}</textarea></label>
       <label class="f full" style="margin-top:6px">메모 (시드, 설정값, 수정할 점)<textarea id="uNotes" class="short">${esc(u.notes)}</textarea></label>
     </section>
     <section class="panel">
@@ -2240,9 +2246,10 @@ function genImgRow(kind, o, g, m, part) {
 }
 const genRows = (kind, o, g, m, part) => [genVideoRow(kind, o, g, m, part), genImgRow(kind, o, g, m, part), ...genSlot(g, m, part).settings];
 // 프롬프트 칸: 모델마다 형식이 달라 정해진 형식 없음 — 각자 쓰는 모델에 맞게 다듬은 프롬프트를 붙여 넣고 고치는 곳
+const pKind = (kind, o) => { if (kind !== 'u') return `<div class="pkind">개별 컷 · ${esc(o.id)} 하나로 만듭니다</div>`; const n = unitCuts(o).length; return `<div class="pkind u">생성 단위 · ${esc(o.id)} — 컷 ${n}개를 한 번에 만듭니다</div>`; };
 function promptBox(kind, o) {
-  const ttl = kind === 'u' ? `생성 단위 프롬프트 <span class="gid">${esc(o.id)}</span>` : `컷 프롬프트 <span class="gid">${esc(o.id)}</span>`;
-  return `<h3>${ttl}<span class="spacer"></span><button class="btn sm" type="button" data-pload title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" data-pcopy>복사</button></h3>
+  const ttl = `프롬프트`;
+  return `${pKind(kind, o)}<h3>${ttl}<span class="spacer"></span><button class="btn sm" type="button" data-pload title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" data-pcopy>복사</button></h3>
     ${psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 고치면 바로 저장되고 생성 패키지의 프롬프트.txt에 들어갑니다.')}
     <textarea class="gtext ptext" spellcheck="false" placeholder="여기에 프롬프트를 붙여 넣거나 직접 쓰세요">${esc(o.prompt || '')}</textarea>`;
 }
@@ -2259,14 +2266,14 @@ function bindPromptBox(box, kind, o) {
 }
 function genBox(kind, o) {
   const g = genOf(kind, o);
-  const ttl = kind === 'u' ? `생성 단위 프롬프트 <span class="gid">${esc(o.id)}</span>` : `컷 프롬프트 <span class="gid">${esc(o.id)}</span>`;
+  const ttl = `프롬프트`;
   if (!g) return promptBox(kind, o);
   const m = genModel(o, g), ps = genParts(g, m), part = Math.min(o.gpart || 0, ps ? ps.length - 1 : 0), sl = genSlot(g, m, part);
   const k = genKey(g, m, part), edited = o.gp && o.gp[k] != null, stale = genStale(kind, o, g);
   const tog = ['2.0', '2.5'].filter(x => g[x]).map(x => `<button type="button" class="gtb${x === m ? ' on' : ''}" data-gm="${x}">${esc(genML(x))}${x === g.rec ? ' <i>★추천</i>' : ''}</button>`).join('');
   const [A0] = genRange(kind, o), r = ps ? ps[part].range : [0, genRange(kind, o)[1] - A0];
   const refRows = sl.refs.map(x => { const R = P.refs[x.key]; return `<div class="grf">${R ? `<img src="${urlOf(R.file)}" alt="" loading="lazy">` : '<span class="gmiss">없음</span>'}<b class="mono">${esc(refTxt(x.tag))}</b><span>${esc(x.name)}<br><span class="note">${esc(x.role)}${R ? ' · ' + esc(R.file.split('/').pop()) : ' · 이 프로젝트 레퍼런스에 없음'}</span></span></div>`; }).join('') || '<p class="note">올릴 이미지가 없습니다 (프리비즈 영상만).</p>';
-  return `<h3>${ttl} <span class="gtog">${tog}</span><span class="spacer"></span><button class="btn sm" type="button" data-gcopy>${kind === 'u' ? esc(o.id) + ' 생성 단위' : '컷'} 프롬프트 복사</button>${edited ? '<button class="btn sm" type="button" data-greset>원래 프롬프트로</button>' : ''}</h3>
+  return `${pKind(kind, o)}<h3>${ttl} <span class="gtog">${tog}</span><span class="spacer"></span><button class="btn sm" type="button" data-gcopy>${kind === 'u' ? esc(o.id) + ' 생성 단위' : '컷'} 프롬프트 복사</button>${edited ? '<button class="btn sm" type="button" data-greset>원래 프롬프트로</button>' : ''}</h3>
     <div class="gwhy">★ ${esc(genML(g.rec))} 추천 — ${esc(genTxt(g.why))}</div>
     ${stale ? `<div class="m-warn">! ${esc(stale)}</div>` : ''}
     ${ps ? `<div class="gparts"><span class="note">${esc(genML(m))} — 최대 ${(P.presets[m === '2.0' ? 'seedance2' : 'seedance25'] || {}).maxSec || 15}초라 ${ps.length}번 나눠 만듭니다:</span>${ps.map((p, n) => `<button type="button" class="gtb${n === part ? ' on' : ''}" data-gpart="${n}" title="${fs2(p.range[0])}–${fs2(p.range[1])}초">파트 ${n + 1}</button>`).join('')}</div>` : ''}

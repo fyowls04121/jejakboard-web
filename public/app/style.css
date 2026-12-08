@@ -619,6 +619,13 @@ footer.status .saved{min-width:96px;text-align:right}
 .cl-go{margin-left:auto;font-size:11px;color:var(--dim)}
 .cl-ug:hover .cl-go{color:var(--fg)}
 .cl-r.inu{margin-left:12px}
+.cl-fold{display:grid;place-items:center;width:20px;height:20px;margin:0 -2px 0 -4px;padding:0;border:0;border-radius:6px;background:none;color:var(--dim);cursor:pointer;flex:none}
+.cl-fold:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,transparent)}
+.cl-fold svg{transition:transform .15s ease}
+.cl-fold[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.cl-fold:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pkind{font-size:11px;font-weight:600;color:var(--dim);margin:0 0 4px}
+.pkind.u{color:color-mix(in srgb,var(--accent) 80%,var(--fg))}
 .ubar{display:flex;align-items:center;gap:8px;padding:0 2px}
 .cl-x{margin-top:3px;font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* 패널 공통: 한 줄 설명 · 접는 도움말 · 빈 상태 · 탭 머리 안내 */
