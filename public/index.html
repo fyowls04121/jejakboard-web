@@ -178,6 +178,9 @@ h1 .soft{color:var(--faint);white-space:nowrap}
 .refs figure:hover img{transform:scale(1.03)}
 .refs b{position:absolute;left:4px;top:4px;font:700 10px/1 var(--mono);color:#fff;padding:3px 5px;border-radius:6px;background:rgba(8,10,14,.55)}
 .pkg{width:100%;min-height:40px;font-size:13.5px}
+/* 소개 화면 속 앱 그림은 보기만: 재생 버튼 말고는 누르거나 올려도 반응 없음 */
+.app-frame .af-top,.app-frame .side,.app-frame .tl,.app-frame .tag{pointer-events:none;user-select:none;-webkit-user-select:none}
+.app-frame .pkg{cursor:default}
 .tl{margin-top:12px;border-radius:var(--r-md);padding:10px 12px 12px;background:var(--glass);border:1px solid var(--glass-line);position:relative;overflow:hidden}
 .tl .row{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px;height:30px}
 .tl .row+.row{margin-top:6px}
