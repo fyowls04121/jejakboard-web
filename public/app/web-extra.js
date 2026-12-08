@@ -51,7 +51,6 @@ st.textContent += `
 .tour-arrow{position:fixed;z-index:1003;width:36px;height:36px;pointer-events:none;color:#f2f5f8;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent-hi) 70%,transparent)) drop-shadow(0 2px 3px rgba(0,0,0,.35));
   transform:rotate(var(--rot,0deg));animation:tourBob 1.1s ease-in-out infinite;opacity:1}
 :root[data-theme="light"] .tour-arrow{color:#1b1e22;filter:drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.8))}
-.tour-arrow .off{opacity:.16}
 .tour-arrow.swap{opacity:0;transition:left 440ms cubic-bezier(.22,1,.36,1),top 440ms cubic-bezier(.22,1,.36,1),opacity .14s ease}
 .tour-arrow:not(.swap){transition:left 440ms cubic-bezier(.22,1,.36,1),top 440ms cubic-bezier(.22,1,.36,1),opacity .36s ease .12s}
 .tour-card>*{transition:opacity .32s ease,filter .32s ease,translate .32s cubic-bezier(.22,1,.36,1)}
@@ -103,7 +102,7 @@ st.textContent += `
   };
   // 도트 화살표 (아래를 가리키는 9×9 점, 첫 화면 숫자 판과 같은 둥근 점)
   const AR = ['...###...', '...###...', '...###...', '...###...', '#########', '.#######.', '..#####..', '...###...', '....#....'];
-  const ARROW = `<svg viewBox="0 0 9 9" width="36" height="36" aria-hidden="true">${AR.flatMap((r, y) => [...r].map((c, x) => `<circle cx="${x + .5}" cy="${y + .5}" r=".36" fill="currentColor"${c === '#' ? '' : ' class="off"'}/>`)).join('')}</svg>`;
+  const ARROW = `<svg viewBox="0 0 9 9" width="36" height="36" aria-hidden="true">${AR.flatMap((r, y) => [...r].map((c, x) => c === '#' ? `<circle cx="${x + .5}" cy="${y + .5}" r=".36" fill="currentColor"/>` : '')).join('')}</svg>`;
   const TRI = d => `<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${d === 'l' ? 'M7 1.5 2.5 5 7 8.5z' : 'M3 1.5 7.5 5 3 8.5z'}" fill="currentColor"/></svg>`;
 
   const STEPS = [
