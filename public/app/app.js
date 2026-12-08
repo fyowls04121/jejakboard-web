@@ -452,7 +452,7 @@ const START_CARD = `<button class="sc-x" type="button" data-st="x" title="닫기
 // 빈 프로젝트(릴 없음 · 컷 1개 · 단위 없음)일 때만 모니터 자리에 띄움 — 닫으면 이 프로젝트에선 다시 안 뜸
 let startOn = null; const startKey = () => 'jb-start-x-' + localStorage.getItem('jb-web-pid');
 function startSync(noReel) {
-  const on = !!(noReel && C().length <= 1 && !P.units.length && !/^샘플 — /.test(P.title || '') && !localStorage.getItem(startKey()));
+  const on = !!(noReel && C().length <= 1 && !P.units.length && !/^샘플( — |$)/.test(P.title || '') && !localStorage.getItem(startKey()));
   if (on === startOn) return; startOn = on;
   let el = $('startCard');
   if (on && !el) { el = document.createElement('div'); el.id = 'startCard'; el.className = 'startc'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', '처음 시작하기'); el.innerHTML = START_CARD; $('leftMon').appendChild(el); el.addEventListener('click', startClick); }

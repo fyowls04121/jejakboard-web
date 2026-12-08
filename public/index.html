@@ -354,15 +354,15 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     <div class="app-frame glass" data-v="cut" role="img" aria-label="제작보드 작업 화면: 컷 · 생성 단위 · 레퍼런스 탭이 차례로 넘어가며 3D 프리비즈와 컷 정보, 생성 영상과 모델·참조 이미지, 레퍼런스 모음을 보여 줌">
       <div class="af-top">
         <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="af-title">실무 샘플 — 변학도를 거절해야 하는데 너무 잘생겼습니다</span>
+        <span class="af-title">샘플</span>
         <span class="tabs" id="afTabs"><span class="on" data-v="cut">컷</span><span data-v="unit">생성 단위</span><span data-v="ref">레퍼런스</span></span>
       </div>
       <div class="af-body">
         <div class="screen">
           <video class="sv" data-v="cut" id="heroPv" src="/sample/landing/프리비즈_편집시간.mp4" muted loop playsinline autoplay preload="auto"></video>
-          <video class="sv" data-v="unit" data-u="U01" src="/sample/files/생성영상/U01/U01_V01.mp4" muted playsinline preload="auto"></video>
-          <video class="sv" data-v="unit" data-u="U02" src="/sample/files/생성영상/U02/U02_V01.mp4" muted playsinline preload="auto"></video>
-          <video class="sv" data-v="unit" data-u="U03" src="/sample/files/생성영상/U03/U03_V01.mp4" muted playsinline preload="auto"></video>
+          <video class="sv" data-v="unit" data-u="U01" src="/sample/landing/U01.mp4" muted playsinline preload="auto"></video>
+          <video class="sv" data-v="unit" data-u="U02" src="/sample/landing/U02.mp4" muted playsinline preload="auto"></video>
+          <video class="sv" data-v="unit" data-u="U03" src="/sample/landing/U03.mp4" muted playsinline preload="auto"></video>
           <img class="sv" data-v="ref" id="heroRef" src="/sample/files/레퍼런스/배경/침실_거실정면.jpg" alt="">
           <span class="tag" id="heroTag">S03_C0071 · 3D 프리비즈</span>
           <div class="ov">
@@ -550,9 +550,9 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     ['S03_C0130', 30.0833, 35.125, '롱 샷 · 달리 아웃', '공작저 침실', '춘향', '홀로 남은 춘향의 뒷모습. 카메라가 천천히 물러난다.', ['ch_black', 'bg_living', 'bg_plan']]];
   const TOTAL = 35.125;
   // 생성 단위: [이름, 시작, 끝, 모델 번호(0 Seedance·1 Kling·2 Veo), 길이 제한, 최대 이미지, 생성 영상(없으면 생성 전)]
-  const UNITS = [['U01', 0, 5.0417, 0, '4~30초', 30, '/sample/files/생성영상/U01/U01_V01.mp4'],
-    ['U02', 5.0417, 20.0833, 0, '4~30초', 30, '/sample/files/생성영상/U02/U02_V01.mp4'],
-    ['U03', 20.0833, 35.125, 0, '4~30초', 30, '/sample/files/생성영상/U03/U03_V01.mp4']];
+  const UNITS = [['U01', 0, 5.0417, 0, '4~30초', 30, '/sample/landing/U01.mp4'],
+    ['U02', 5.0417, 20.0833, 0, '4~30초', 30, '/sample/landing/U02.mp4'],
+    ['U03', 20.0833, 35.125, 0, '4~30초', 30, '/sample/landing/U03.mp4']];
   const unitRefs = u => [...new Set(CUTS.filter(c => c[1] < u[2] - .01 && c[2] > u[1] + .01).flatMap(c => c[7]))];
   const tcf = t => { const f = Math.floor((t % 1) * 24), s = Math.floor(t) % 60, m = Math.floor(t / 60); return [m, s, f].map(x => String(x).padStart(2, '0')).join(':'); };
   const cutEls = [...document.querySelectorAll('.tl .cuts i')], unitEls = [...document.querySelectorAll('.tl .units span')], modelEls = [...document.querySelectorAll('.pane[data-v="unit"] .mc')];

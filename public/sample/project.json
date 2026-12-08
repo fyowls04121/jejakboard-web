@@ -1,6 +1,6 @@
 {
  "version": 1,
- "title": "샘플 — 변학도를 거절해야 하는데 너무 잘생겼습니다",
+ "title": "샘플",
  "locks": {
   "units": false
  },
@@ -576,7 +576,7 @@
   "춘향": "#C98A5E"
  },
  "lastTool": "seedance25",
- "sampleRev": 8,
+ "sampleRev": 12,
  "modelsV3": 1,
  "modelsV4": 1,
  "placeV1": 1,
