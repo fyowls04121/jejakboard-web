@@ -204,6 +204,43 @@ html[data-theme="light"] .tabs{background:linear-gradient(180deg,rgba(40,46,54,.
 .refs figure:hover img{transform:scale(1.03)}
 .refs b{position:absolute;left:4px;top:4px;font:700 10px/1 var(--mono);color:#fff;padding:3px 5px;border-radius:6px;background:rgba(8,10,14,.55)}
 .pkg{width:100%;min-height:40px;font-size:13.5px}
+/* 미리보기 오른쪽 패널 — 실제 제작보드의 컷 정보 · 컷 목록 · 레퍼런스 탭 모양 */
+.tabs span.off{opacity:.55}
+.ap-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.ap-id{font:700 17px/1.2 var(--mono);color:var(--ink);margin-right:4px;letter-spacing:-.01em}
+.ap-chip,.ap-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--r-pill);font-size:11px;font-weight:600;font-style:normal;color:var(--muted);background:var(--glass);border:1px solid var(--glass-line);white-space:nowrap}
+.ap-tag.on{color:var(--ink);box-shadow:0 0 0 1.2px var(--accent)}
+.ap-meta{display:flex;gap:10px;font-size:11.5px;color:var(--muted);margin-bottom:8px}
+.ap-meta span+span::before{content:"→ ";opacity:.6}
+.ap-desc{margin:0 0 10px!important;font-size:12.5px!important;line-height:1.6!important;font-weight:600}
+.ap-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:11.5px;color:var(--muted)}
+.ap-kv>span:nth-child(even){display:flex;gap:4px;flex-wrap:wrap}
+.ap-grp{display:flex;flex-direction:column;gap:8px}
+.ap-gr h5,.ap-g h5{margin:0 0 5px;font-size:11px;font-weight:700;color:var(--muted)}
+.ap-gr h5 b,.ap-g h5 b{font-weight:600;opacity:.7;margin-left:2px}
+.ap-th{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ap-th figure,.ap-refs figure,.ap-lib figure{margin:0;position:relative;border-radius:8px;overflow:hidden;aspect-ratio:1;background:var(--screen)}
+.ap-th img,.ap-refs img,.ap-lib img{width:100%;height:100%;object-fit:cover;display:block}
+.ap-th i,.ap-refs i,.ap-lib i{position:absolute;left:0;right:0;bottom:0;padding:9px 4px 3px;font-size:9.5px;line-height:1.2;font-weight:600;font-style:normal;color:#fff;background:linear-gradient(transparent,rgba(8,10,14,.7));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-crumb{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.ap-crumb b{color:var(--fg);font-size:12px}
+.ap-crumb span{overflow:hidden;text-overflow:ellipsis}
+.ap-tbl{display:flex;flex-direction:column;gap:3px}
+.ap-tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;white-space:nowrap;gap:6px;align-items:center;padding:5px 8px;border-radius:8px;font:500 11px/1.3 var(--mono);color:var(--muted);transition:background .35s ease,color .35s ease,box-shadow .35s ease}
+.ap-tr b{color:var(--fg);font-weight:700}.ap-tr>span:not(.ap-st){overflow:hidden;text-overflow:ellipsis}
+.ap-tr.on{background:linear-gradient(180deg,var(--glass-2),var(--glass));color:var(--fg);box-shadow:inset 0 0 0 1px var(--glass-line),0 0 0 1.2px var(--accent)}
+.ap-st{font-family:inherit;font-size:10.5px;padding:1px 7px;border-radius:var(--r-pill);color:var(--ink);background:var(--glass);border:1px solid var(--glass-line)}
+.models .mc small{font-weight:500;opacity:.7;font-size:10.5px}
+.ap-ok{margin:8px 0 0!important;font-size:11.5px!important;color:var(--muted)!important}
+.ap-refs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ap-refs b{position:absolute;left:4px;top:4px;font:700 9.5px/1 var(--mono);color:#fff;padding:3px 5px;border-radius:6px;background:rgba(8,10,14,.55)}
+.ap-take h4{margin:0!important;align-items:center}
+.ap-file{font:600 11.5px/1 var(--mono);color:var(--fg)}
+.ap-libbox{display:flex;flex-direction:column;gap:10px}.ap-libbox h4{margin:0!important}
+.ap-lib{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ap-lib small{position:absolute;right:4px;top:4px;font-size:9px;font-weight:700;color:#fff;padding:2px 5px;border-radius:6px;background:rgba(8,10,14,.5)}
+.ap-lib figure{transition:opacity .4s ease,filter .4s ease}.ap-lib figure.off{opacity:.32;filter:grayscale(.6)}
+.ap-th figure,.ap-refs figure.new{animation:refIn .45s cubic-bezier(.22,1,.36,1)}
 /* 소개 화면 속 앱 그림은 보기만: 재생 버튼 말고는 누르거나 올려도 반응 없음 */
 .app-frame .af-body,.app-frame .af-top,.app-frame .tl{pointer-events:none;user-select:none;-webkit-user-select:none}
 .app-frame .play{cursor:default}
@@ -360,7 +397,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
       <div class="af-top">
         <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="af-title">샘플</span>
-        <span class="tabs" id="afTabs"><span class="on" data-v="cut">컷</span><span data-v="unit">생성 단위</span><span data-v="ref">레퍼런스</span></span>
+        <span class="tabs" id="afTabs"><span class="on" data-v="cut">컷 정보</span><span data-v="unit">컷 목록</span><span data-v="ref">레퍼런스</span><span class="off">설정</span></span>
       </div>
       <div class="af-body">
         <div class="scol">
@@ -382,32 +419,29 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
         </div>
         <div class="side">
           <div class="pane" data-v="cut">
-            <div class="box"><h4><span id="cId">컷 S03_C0071</span><span id="cLen">5.0초</span></h4>
-              <div class="kv"><span class="mc on" id="cCam">클로즈업 샷</span><span class="mc" id="cLoc">공작저 침실</span><span class="mc" id="cWho">몽룡</span></div></div>
-            <div class="box"><h4><span>장면 설명</span></h4><p id="cDesc">손이 잡힌 몽룡이 춘향을 내려다보다, 이내 미소를 지으며 앉는다.</p></div>
-            <div class="box"><h4><span>3D 릴 구간</span><span>프리비즈</span></h4><span class="span-t" id="cSpan">00:00:00 → 00:05:01</span></div>
+            <div class="box ap-cut">
+              <div class="ap-head"><b class="ap-id" id="cId">S03_C0071</b><span class="ap-chip">S03 침실, 출정</span><span class="ap-chip" id="cCam">클로즈업 샷</span></div>
+              <div class="ap-meta"><span id="cLoc">공작저 (침실)</span><span id="cSpan">편집 5.04초</span></div>
+              <p class="ap-desc" id="cDesc">손이 잡힌 몽룡이 춘향을 내려다보다, 이내 미소를 지으며 앉는다.</p>
+              <div class="ap-kv"><span>등장</span><span id="cWho"><i class="ap-tag">몽룡</i></span><span>생성 단위</span><span><i class="ap-tag on" id="cUnit">U01</i></span></div>
+            </div>
+            <div class="box"><h4><span>레퍼런스</span><span id="cRefN">3</span></h4><div class="ap-grp" id="cRefs"></div></div>
           </div>
           <div class="pane" data-v="unit">
-          <div class="box"><h4><span id="uName">U01 · 생성형 AI 모델</span><span id="uLim">4~30초</span></h4>
-            <div class="models"><span class="mc on">Seedance 2.5</span><span class="mc">Kling 4.0</span><span class="mc">Veo 3.1</span></div></div>
-          <div class="box"><h4><span>참조 이미지</span><span id="uCnt">2 / 30</span></h4>
-            <div class="refs" id="uRefs">
-              <figure><img src="/sample/files/레퍼런스/캐릭터/몽룡_네이비의복.jpg" alt="" loading="eager"><b>@1</b></figure>
-              <figure><img src="/sample/files/레퍼런스/배경/침실_거실정면.jpg" alt=""><b>@2</b></figure>
-            </div></div>
-          <span class="btn pri pkg" aria-hidden="true">생성 패키지 만들기</span>
+            <div class="box ap-list"><div class="ap-crumb"><b>‹ 컷 목록</b><span>생성 단위 — 모델 · 레퍼런스 · 생성 영상</span></div>
+              <div class="ap-tbl" id="uTbl"><div class="ap-tr" data-u="U01"><b>U01</b><span>1컷 · 5.04s</span><span class="ap-st">완료</span></div><div class="ap-tr" data-u="U02"><b>U02</b><span>2컷 · 15.04s</span><span class="ap-st">완료</span></div><div class="ap-tr" data-u="U03"><b>U03</b><span>4컷 · 15.04s</span><span class="ap-st">완료</span></div></div></div>
+            <div class="box"><h4><span id="uName">U01 · 생성형 AI 모델</span><span id="uLim">4~30초</span></h4>
+              <div class="models"><span class="mc on">Seedance 2.5 <small>4~30초</small></span><span class="mc">Kling 4.0 <small>3~30초</small></span><span class="mc">Veo 3.1 <small>4·6·8초</small></span></div>
+              <p class="ap-ok" id="uOk">✓ 모델 제한 안에 있습니다 · 5.04초</p></div>
+            <div class="box"><h4><span>레퍼런스 <b id="uCnt">3장</b></span><span>최대 30</span></h4><div class="ap-refs" id="uRefs"></div></div>
+            <div class="box ap-take"><h4><span>생성 영상</span><span class="ap-file" id="uTake">● U01_V01.mp4</span></h4></div>
           </div>
           <div class="pane" data-v="ref">
-            <div class="box"><h4><span>레퍼런스 · 캐릭터 · 배경 · 소품</span><span>6</span></h4>
-              <div class="refs six">
-                <figure data-r="ch_black"><img src="/sample/files/레퍼런스/캐릭터/춘향_검은색드레스.jpg" alt=""><i>춘향_검은색드레스</i></figure>
-                <figure data-r="ch_face"><img src="/sample/files/레퍼런스/캐릭터/춘향_표정.jpg" alt=""><i>춘향_표정</i></figure>
-                <figure data-r="mr_navy"><img src="/sample/files/레퍼런스/캐릭터/몽룡_네이비의복.jpg" alt=""><i>몽룡_네이비의복</i></figure>
-                <figure data-r="mr_armor"><img src="/sample/files/레퍼런스/캐릭터/몽룡_갑옷.jpg" alt=""><i>몽룡_갑옷</i></figure>
-                <figure data-r="bg_living"><img src="/sample/files/레퍼런스/배경/침실_거실정면.jpg" alt=""><i>침실_거실정면</i></figure>
-                <figure data-r="bg_plan"><img src="/sample/files/레퍼런스/배경/침실_평면도.jpg" alt=""><i>침실_평면도</i></figure>
-              </div></div>
-            <div class="box"><p>생성 단위에 끌어다 놓은 순서대로 <b>@1 · @2 · @3</b> 번호가 붙어, 프롬프트 속 번호와 첨부 순서가 어긋나지 않습니다.</p></div>
+            <div class="box ap-libbox"><h4><span>레퍼런스</span><span>8</span></h4>
+            <div class="ap-g"><h5>캐릭터 <b>5</b></h5><div class="ap-lib"><figure data-r="ch_black"><img src="/sample/files/레퍼런스/캐릭터/춘향_검은색드레스.jpg" alt="" loading="lazy"><i>춘향 · 검은색 드레스</i><small>컷 5개</small></figure><figure data-r="ch_face"><img src="/sample/files/레퍼런스/캐릭터/춘향_표정.jpg" alt="" loading="lazy"><i>춘향 · 표정</i><small>컷 5개</small></figure><figure data-r="mr_navy"><img src="/sample/files/레퍼런스/캐릭터/몽룡_네이비의복.jpg" alt="" loading="lazy"><i>몽룡 · 네이비 의복</i><small>컷 3개</small></figure><figure data-r="mr_face"><img src="/sample/files/레퍼런스/캐릭터/몽룡_표정.jpg" alt="" loading="lazy"><i>몽룡 · 표정</i><small>컷 4개</small></figure><figure data-r="mr_armor"><img src="/sample/files/레퍼런스/캐릭터/몽룡_갑옷.jpg" alt="" loading="lazy"><i>몽룡 · 갑옷</i><small>컷 1개</small></figure></div></div>
+            <div class="ap-g"><h5>배경 <b>2</b></h5><div class="ap-lib"><figure data-r="bg_living"><img src="/sample/files/레퍼런스/배경/침실_거실정면.jpg" alt="" loading="lazy"><i>침실 · 거실 정면</i><small>컷 6개</small></figure><figure data-r="bg_plan"><img src="/sample/files/레퍼런스/배경/침실_평면도.jpg" alt="" loading="lazy"><i>침실 · 평면도</i><small>컷 2개</small></figure></div></div>
+            <div class="ap-g"><h5>소품 <b>1</b></h5><div class="ap-lib"><figure data-r="prop_sword"><img src="/sample/files/레퍼런스/소품/몽룡칼.jpg" alt="" loading="lazy"><i>몽룡 칼</i><small>컷 1개</small></figure></div></div>
+            </div>
           </div>
         </div>
       </div>
@@ -550,14 +584,14 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   // 시계는 하나: 3D 프리비즈(편집 길이 35초)가 처음부터 끝까지 반복 재생되고, 타임라인 재생 선·컷·생성 단위·레퍼런스가 모두 그 시간을 따라 바뀜
   const frame = document.querySelector('.app-frame'), GV = Object.fromEntries([...document.querySelectorAll('.screen video[data-u]')].map(x => [x.dataset.u, x])), pv = document.getElementById('heroPv'), tc = document.getElementById('tc'), ph = document.getElementById('ph'), tag = document.getElementById('heroTag'), genTag = document.getElementById('genTag'), tabs = document.getElementById('afTabs'), refImg = document.getElementById('heroRef');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, $id = id => document.getElementById(id);
-  const RF = { ch_black: ['춘향_검은색드레스', '캐릭터/춘향_검은색드레스.jpg'], ch_face: ['춘향_표정', '캐릭터/춘향_표정.jpg'], mr_navy: ['몽룡_네이비의복', '캐릭터/몽룡_네이비의복.jpg'], mr_armor: ['몽룡_갑옷', '캐릭터/몽룡_갑옷.jpg'], bg_living: ['침실_거실정면', '배경/침실_거실정면.jpg'], bg_plan: ['침실_평면도', '배경/침실_평면도.jpg'] };
-  const CUTS = [['S03_C0071', 0, 5.0417, '클로즈업 샷', '공작저 침실', '몽룡', '손이 잡힌 몽룡이 춘향을 내려다보다, 이내 미소를 지으며 앉는다.', ['mr_navy', 'bg_living']],
-    ['S03_C0080', 5.0417, 12.0417, '미디엄 클로즈업 샷', '공작저 침실', '몽룡 · 춘향', '몽룡이 춘향의 손을 잡고, 눈높이에 맞춰 앉은 채 이야기한다.', ['mr_navy', 'ch_black', 'ch_face', 'bg_living']],
-    ['S03_C0090', 12.0417, 20.0833, '클로즈업 샷', '공작저 침실', '춘향', '몽룡의 대사가 이어지고, 울먹이다 끄덕이는 춘향.', ['ch_black', 'ch_face', 'bg_living']],
-    ['S03_C0100', 20.0833, 24.625, '풀 샷 · 하이앵글', '침실 창가', '춘향', '창밖으로 출정하는 기사들. 춘향이 무거운 발걸음으로 창가에 선다.', ['ch_black', 'bg_living', 'bg_plan']],
-    ['S03_C0110', 24.625, 27.9583, '풀 샷 · 하이앵글', '저택 앞', '몽룡', '말을 타고 떠나던 몽룡이 뒤돌아 창문의 춘향을 보고, 웃으며 손을 흔든다.', ['mr_armor']],
-    ['S03_C0120', 27.9583, 30.0833, '미디엄 샷 · 로우앵글', '침실 창가', '춘향', '춘향이 창 너머로 손을 흔들며 배웅한다.', ['ch_black', 'ch_face']],
-    ['S03_C0130', 30.0833, 35.125, '롱 샷 · 달리 아웃', '공작저 침실', '춘향', '홀로 남은 춘향의 뒷모습. 카메라가 천천히 물러난다.', ['ch_black', 'bg_living', 'bg_plan']]];
+  const RF = { ch_black: ['춘향 · 검은색 드레스', '캐릭터/춘향_검은색드레스.jpg', '캐릭터'], ch_face: ['춘향 · 표정', '캐릭터/춘향_표정.jpg', '캐릭터'], mr_navy: ['몽룡 · 네이비 의복', '캐릭터/몽룡_네이비의복.jpg', '캐릭터'], mr_face: ['몽룡 · 표정', '캐릭터/몽룡_표정.jpg', '캐릭터'], mr_armor: ['몽룡 · 갑옷', '캐릭터/몽룡_갑옷.jpg', '캐릭터'], bg_living: ['침실 · 거실 정면', '배경/침실_거실정면.jpg', '배경'], bg_plan: ['침실 · 평면도', '배경/침실_평면도.jpg', '배경'], prop_sword: ['몽룡 칼', '소품/몽룡칼.jpg', '소품'] };
+  const CUTS = [['S03_C0071', 0, 5.0417, '클로즈업 샷', '공작저 (침실)', '몽룡', '손이 잡힌 몽룡이 춘향을 내려다보다, 이내 미소를 지으며 앉는다.', ["mr_navy", "mr_face", "bg_living"]],
+    ['S03_C0080', 5.0417, 12.0417, '미디엄 클로즈업 샷', '공작저 (침실)', '몽룡, 춘향', '몽룡이 춘향의 손을 잡고, 눈높이에 맞춰 앉은 채 이야기한다.', ["mr_navy", "ch_black", "mr_face", "ch_face", "bg_living"]],
+    ['S03_C0090', 12.0417, 20.0834, '클로즈업 샷', '공작저 (침실)', '춘향', '몽룡의 대사가 이어지고, 울먹이다 끄덕이는 춘향.', ["ch_black", "ch_face", "bg_living"]],
+    ['S03_C0100', 20.0834, 24.6251, '풀샷 · 하이앵글', '공작저 (침실)', '몽룡, 춘향, 병사', '창밖으로 출정하는 기사들. 춘향이 무거운 발걸음으로 창가에 선다.', ["mr_navy", "ch_black", "mr_face", "ch_face", "bg_plan", "bg_living"]],
+    ['S03_C0110', 24.6251, 27.9584, '풀 샷 · 하이앵글', '공작저 (저택 입구쪽?)', '몽룡', '말을 타고 떠나던 몽룡이 뒤돌아 창문의 춘향을 보고, 웃으며 손을 흔든다.', ["mr_armor", "mr_face", "prop_sword"]],
+    ['S03_C0120', 27.9584, 30.0834, '미디엄 샷 · 로우앵글', '공작저 (침실)', '춘향', '춘향이 창 너머로 손을 흔들며 배웅한다.', ["ch_black", "ch_face", "bg_living"]],
+    ['S03_C0130', 30.0834, 35.1251, '롱 샷 · 약간 로우앵글 · 달리 아웃', '공작저 (침실)', '춘향', '홀로 남은 춘향의 뒷모습. 카메라가 천천히 물러난다.', ["ch_black", "ch_face", "bg_plan", "bg_living"]]];
   const TOTAL = 35.125;
   // 생성 단위: [이름, 시작, 끝, 모델 번호(0 Seedance·1 Kling·2 Veo), 길이 제한, 최대 이미지, 생성 영상(없으면 생성 전)]
   const UNITS = [['U01', 0, 5.0417, 0, '4~30초', 30, '/sample/landing/U01.mp4'],
@@ -568,26 +602,34 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   const cutEls = [...document.querySelectorAll('.tl .cuts i')], unitEls = [...document.querySelectorAll('.tl .units span')], modelEls = [...document.querySelectorAll('.pane[data-v="unit"] .mc')];
   let view = 'cut', curCut = -1, curUnit = -1, tagTxt = '';
   const setTag = txt => { if (tagTxt === txt) return; tagTxt = txt; tag.classList.add('swap'); setTimeout(() => { tag.textContent = tagTxt; tag.classList.remove('swap'); }, 250); };
-  const bgOf = c => c[7].includes('bg_living') ? 'bg_living' : c[7][0]; // 레퍼런스 화면: 그 컷의 배경(없으면 첫 레퍼런스)
+  const bgOf = c => c[7].includes('bg_living') ? 'bg_living' : (c[7].find(r => RF[r][2] === '배경') || c[7][0]); // 레퍼런스 화면: 그 컷의 배경(없으면 첫 레퍼런스)
   const tagFor = () => { const c = CUTS[curCut], u = UNITS[curUnit]; if (!c || !u) return; if (view === 'ref') setTag('레퍼런스 · ' + RF[bgOf(c)][0]); else setTag(c[0] + ' · 3D 프리비즈'); genTag.textContent = u[0] + ' · 생성 영상'; };
+  const IMG = r => '/sample/files/레퍼런스/' + RF[r][1];
   function showCut(k) {
     if (k === curCut) return; curCut = k; const c = CUTS[k];
     cutEls.forEach((e, n) => e.classList.toggle('on', n === k));
-    $id('cId').textContent = '컷 ' + c[0]; $id('cLen').textContent = (c[2] - c[1]).toFixed(1) + '초'; $id('cCam').textContent = c[3]; $id('cLoc').textContent = c[4];
-    $id('cWho').textContent = c[5] || '등장 없음'; $id('cDesc').textContent = c[6]; $id('cSpan').textContent = tcf(c[1]) + ' → ' + tcf(c[2]);
-    // 레퍼런스: 이 컷에 쓰는 것만 밝게, 화면에는 이 컷의 배경
-    document.querySelectorAll('.refs.six figure').forEach(f => f.classList.toggle('off', !c[7].includes(f.dataset.r)));
-    const bg = bgOf(c), src = '/sample/files/레퍼런스/' + RF[bg][1];
+    $id('cId').textContent = c[0]; $id('cCam').textContent = c[3]; $id('cLoc').textContent = c[4];
+    $id('cSpan').textContent = '편집 ' + (c[2] - c[1]).toFixed(2) + '초'; $id('cDesc').textContent = c[6];
+    $id('cWho').innerHTML = (c[5] ? c[5].split(', ') : ['없음']).map(x => `<i class="ap-tag">${x}</i>`).join('');
+    const ku = UNITS.findIndex(u => c[1] < u[2] - .01); $id('cUnit').textContent = UNITS[Math.max(0, ku)][0];
+    // 레퍼런스: 앱처럼 분류별로 묶어서
+    $id('cRefN').textContent = c[7].length;
+    $id('cRefs').innerHTML = ['캐릭터', '배경', '소품'].map(g => { const L = c[7].filter(r => RF[r][2] === g); return L.length ? `<div class="ap-gr"><h5>${g} <b>${L.length}</b></h5><div class="ap-th">${L.map(r => `<figure><img src="${IMG(r)}" alt=""><i>${RF[r][0]}</i></figure>`).join('')}</div></div>` : ''; }).join('');
+    document.querySelectorAll('.ap-lib figure').forEach(f => f.classList.toggle('off', !c[7].includes(f.dataset.r)));
+    const src = IMG(bgOf(c));
     if (!refImg.src.endsWith(encodeURI(src))) refImg.src = src;
     tagFor();
   }
   function showUnit(k, t) {
     if (k === curUnit) return; curUnit = k; const u = UNITS[k];
     unitEls.forEach((e, n) => e.classList.toggle('b', n !== k));
+    document.querySelectorAll('.ap-tr').forEach(r => r.classList.toggle('on', r.dataset.u === u[0]));
     modelEls.forEach((e, n) => e.classList.toggle('on', n === u[3]));
     $id('uName').textContent = u[0] + ' · 생성형 AI 모델'; $id('uLim').textContent = u[4];
-    const rs = unitRefs(u); $id('uCnt').textContent = rs.length + ' / ' + u[5];
-    $id('uRefs').innerHTML = rs.map((r, n) => `<figure class="new"><img src="/sample/files/레퍼런스/${RF[r][1]}" alt=""><b>@${n + 1}</b></figure>`).join('');
+    $id('uOk').textContent = '✓ 모델 제한 안에 있습니다 · ' + (u[2] - u[1]).toFixed(2) + '초';
+    const rs = unitRefs(u); $id('uCnt').textContent = rs.length + '장';
+    $id('uRefs').innerHTML = rs.map((r, n) => `<figure class="new"><img src="${IMG(r)}" alt=""><b>image ${n + 1}</b><i>${RF[r][0]}</i></figure>`).join('');
+    $id('uTake').textContent = '● ' + u[0] + '_V01.mp4';
     frame.dataset.gen = u[6] ? '1' : '0'; frame.dataset.u = u[0];
     // 단위마다 미리 불러 둔 자기 영상: 들어설 때 한 번만 맞추고 재생 (다른 단위 영상은 멈춰 둠)
     for (const [id, x] of Object.entries(GV)) { if (id === u[0]) { const w = Math.max(0, t - u[1]); if (Math.abs(x.currentTime - w) > .3) { try { x.currentTime = w; } catch {} } x.playbackRate = 1; if (!still) x.play().catch(() => {}); } else if (!x.paused) x.pause(); }
