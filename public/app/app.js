@@ -108,8 +108,8 @@ window.addEventListener('blur', () => { ptrDown = false; });
 // 입력칸을 벗어나면 그 칸에서 고친 것을 한 단계로 끊음 (다른 칸 입력과 섞이지 않게)
 document.addEventListener('focusout', e => { if (autoT && e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) setTimeout(() => { if (autoT && !ptrDown) autoCommit(); }, 0); }, true);
 function histSync() { clearTimeout(autoT); autoT = null; histResync = false; histBase = snapState(); }
-const HFN = { prompt: '프롬프트', notes: '메모', refs: '레퍼런스', marks: '배치도', plan: '평면도', status: '상태', len: '길이', fit: '맞춤', srcIn: '3D 릴 구간', srcOut: '3D 릴 구간', label: '레이블 색', shot: '샷', loc: '장소', desc: '설명', cast: '등장', costume: '의상', snd: '소리', tool: '모델', extraRefs: '레퍼런스', excludeRefs: '레퍼런스', takes: '생성 영상', pick: '고른 테이크', a: '구간', b: '구간', noAudio: '소리' };
-const HTN = { refs: '레퍼런스 목록', tags: '태그', charColors: '인물 색', scenes: '씬 정보', presets: '생성형 AI 모델 설정', locks: '줄 잠금', lockScen: '시나리오 잠금', lockPlan: '배치도 잠금', title: '제목', audio: '오디오', amute: '오디오 음소거', dlg: '대사', previs: '3D 릴', units: '생성 단위', cuts: '컷', nextUnit: '생성 단위' };
+const HFN = { prompt: '프롬프트', notes: '메모', refs: '레퍼런스', marks: '배치도', plan: '평면도', status: '상태', len: '길이', fit: '맞춤', srcIn: '3D 프리비즈 구간', srcOut: '3D 프리비즈 구간', label: '레이블 색', shot: '샷', loc: '장소', desc: '설명', cast: '등장', costume: '의상', snd: '소리', tool: '모델', extraRefs: '레퍼런스', excludeRefs: '레퍼런스', takes: '생성 영상', pick: '고른 테이크', a: '구간', b: '구간', noAudio: '소리' };
+const HTN = { refs: '레퍼런스 목록', tags: '태그', charColors: '인물 색', scenes: '씬 정보', presets: '생성형 AI 모델 설정', locks: '줄 잠금', lockScen: '시나리오 잠금', lockPlan: '배치도 잠금', title: '제목', audio: '오디오', amute: '오디오 음소거', dlg: '대사', previs: '3D 프리비즈', units: '생성 단위', cuts: '컷', nextUnit: '생성 단위' };
 function histLabel(oldJ, newJ) {
   try {
     const o = JSON.parse(oldJ), n = JSON.parse(newJ), J = JSON.stringify;
@@ -195,7 +195,7 @@ function layout() {
   const base = C().reduce((s, c, i) => s + (srcLen(i) ?? 2), 0);
   $('mCuts').textContent = C().length;
   $('mLen').textContent = fmt(EDUR) + ' (' + fs2(EDUR) + '초)';
-  const d = EDUR - base; $('mDiff').textContent = Math.abs(d) < FR / 2 ? '3D 릴과 같음' : '3D 릴보다 ' + (d > 0 ? '+' : '') + fs2(d) + '초';
+  const d = EDUR - base; $('mDiff').textContent = Math.abs(d) < FR / 2 ? '3D 프리비즈과 같음' : '3D 프리비즈보다 ' + (d > 0 ? '+' : '') + fs2(d) + '초';
   $('mUnits').textContent = P.units.length;
   const sceneStarts = new Set(P.scenes.map(s => C().findIndex(c => c.scene === s.id)));
   $('cutMarks').innerHTML = ES.slice(1).map((s, k) => `<span class="cutmark${sceneStarts.has(k + 1) ? ' scene' : ''}" style="left:${s / EDUR * 100}%"></span>`).join('');
@@ -228,7 +228,7 @@ let selDlg = null, selReel = null, selTake = null;
 const LDEF = { previs: '#808C97', gen: '#5E98A3', units: '#5A7896', a1: '#5E98A3', aud: '#86A8BF', vref: '#7E8E9C' }; // 타임라인 기본 색: 스틸 블루 계열 · 프리비즈 회색
 const labelCut = c => c.label || LDEF.previs, labelUnit = u => u.label || LDEF.units, labelGen = u => u.glabel || LDEF.gen, labelDlg = d => d.label || whoColor(d.who), labelA1 = u => u.alabel || LDEF.a1, labelAud = a => a.label || (a.tr === 0 ? LDEF.vref : LDEF.aud);
 /* 줄 잠금 (타임라인) */
-const TRNAME = { previs: '프리비즈', gen: '생성 영상', units: '생성 단위', dlg: '대사', a0: '영상 레퍼런스', a1: 'A1 생성 소리', a2: 'A2 오디오', a3: 'A3 오디오' };
+const TRNAME = { previs: '3D 프리비즈', gen: '생성 영상', units: '생성 단위', dlg: '대사', a0: '영상 레퍼런스', a1: 'A1 생성 소리', a2: 'A2 오디오', a3: 'A3 오디오' };
 const TRK_OF = { thumbs: 'previs', gen: 'gen', units: 'units', dlgs: 'dlg', vref: 'a0', aud1: 'a1', aud2: 'a2', aud3: 'a3' };
 const isLocked = t => !!(P && P.locks && P.locks[t]);
 function lockGuard(t) { if (!isLocked(t)) return false; toast(`${TRNAME[t]} 줄이 잠겨 있습니다 — 줄 이름을 우클릭하거나 자물쇠 아이콘을 눌러 풀 수 있습니다`, 3000); return true; }
@@ -285,7 +285,7 @@ function applyLabel(targets, hx) {
   for (const { kind, obj } of targets) { const f = kind === 'gen' ? 'glabel' : kind === 'a1' ? 'alabel' : 'label'; if (hx) obj[f] = hx; else delete obj[f]; }
   touch(); const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep;
 }
-// 선택한 것 지우기 (줄 잠금 존중) — 대사: 지우기 · 생성 단위: 지우기 · 생성 영상: 고른 테이크 빼기 · 프리비즈: ‘릴 없음’
+// 선택한 것 지우기 (줄 잠금 존중) — 대사: 지우기 · 생성 단위: 지우기 · 생성 영상: 고른 테이크 빼기 · 프리비즈: ‘프리비즈 없음’
 function deleteSelection() {
   const pre = snapState(), skipped = new Set(); let n = 0;
   const genB = {}, genA = {};
@@ -295,7 +295,7 @@ function deleteSelection() {
   if (MS.auds.size) { const before = (P.audio || []).length; P.audio = (P.audio || []).filter(x => { if (!MS.auds.has(x.key)) return true; if (isLocked('a' + x.tr)) { skipped.add('a' + x.tr); return true; } return false; }); n += before - P.audio.length; }
   if (MS.a1.size) { if (isLocked('a1')) skipped.add('a1'); else for (const u of P.units) if (MS.a1.has(u.key) && !u.noAudio) { u.noAudio = true; n++; } }
   if (MS.units.size) { if (isLocked('units')) skipped.add('units'); else { const before = P.units.length; P.units = P.units.filter(u => !MS.units.has(u.key)); n += before - P.units.length; selUnit = null; renumberUnits(); } }
-  // 프리비즈 컷: 컷 삭제 (뒤가 당겨짐) — 3D 릴만 빼려면 우클릭 › ‘3D 릴 빼기’
+  // 프리비즈 컷: 컷 삭제 (뒤가 당겨짐) — 3D 프리비즈만 빼려면 우클릭 › ‘3D 프리비즈 빼기’
   const cutsB = clone(C()); let cutN = 0;
   if (MS.cuts.size) { if (isLocked('previs')) skipped.add('previs'); else { for (let i = C().length - 1; i >= 0; i--) if (MS.cuts.has(C()[i].id) && C().length > 1) { cutRemoveCore(i); cutN++; n++; } if (cutN) { renumberUnits(); if (cur >= C().length) cur = C().length - 1; selReel = null; } } }
   if (skipped.size) toast(`잠긴 줄은 건너뜀: ${[...skipped].map(t => TRNAME[t]).join(', ')}`, 3000);
@@ -308,7 +308,7 @@ function deleteSelection() {
 }
 // 생성 단위 줄 우클릭: 그 위치에 / 선택한 구간으로 생성 단위 추가
 function addUnitAt(t) { if (lockGuard('units')) return; const { mn, mx } = limOf(curTool()); const L = Math.min(mx, Math.max(mn, 8)); const A = Math.max(0, Math.min(EDUR - mn, snapEdge(t, false))); createUnit(A, Math.min(EDUR, A + L), 'a'); }
-function addUnitFromSel() { if (lockGuard('units')) return; const sp = msSpan(); if (!sp) return toast('먼저 타임라인에서 끌어서 여러 개를 고르세요'); createUnit(sp[0], sp[1], 'a'); msClear(); markMS(); } // 타임라인에서 고른 3D 릴 클립(컷 번호) · 생성 영상(단위 id)
+function addUnitFromSel() { if (lockGuard('units')) return; const sp = msSpan(); if (!sp) return toast('먼저 타임라인에서 끌어서 여러 개를 고르세요'); createUnit(sp[0], sp[1], 'a'); msClear(); markMS(); } // 타임라인에서 고른 3D 프리비즈 클립(컷 번호) · 생성 영상(단위 id)
 const dnorm = s => String(s || '').replace(/[\s.…·,~!?]/g, '');
 const dlgRange = d => d.t0 != null ? [d.t0, d.t1] : [anchorToPos(d.a), anchorToPos(d.b)];
 // 예전(컷에 묶인) 대사를 지금 위치의 절대 시간으로 바꿈
@@ -357,12 +357,12 @@ function deleteTake(uid) {
   put(after); selTake = null; refreshAfterFx();
   toast(`${uid}에서 ‘${gone ? gone.name : '영상'}’을 뺐습니다${after.pick ? ' — 다른 테이크로 바뀜' : ''} (파일은 생성영상 폴더에 남아 있음 · Ctrl+Z로 되돌리기)`, 4500);
 }
-// 3D 릴 지우기: 그 컷을 ‘릴 없음’으로 (3D 릴 파일은 그대로)
+// 3D 프리비즈 지우기: 그 컷을 ‘프리비즈 없음’으로 (3D 프리비즈 파일은 그대로)
 function deleteReel(i) {
   if (lockGuard('previs')) return;
-  const c = C()[i]; selReel = null; if (!c || !hasSrc(i)) { relayout(); return toast(`${c ? c.id : ''}에는 3D 릴 구간이 없습니다`); }
-  histBefore(`${c.id} 3D 릴 빼기`); c.srcIn = null; c.srcOut = null; touch(); relayout(); if (tab === 'cut') renderCutPane(); applyVideo(true);
-  toast(`${c.id}의 3D 릴 구간을 뺐습니다 — 화면은 검은 화면 (Ctrl+Z로 되돌리기)`, 4000);
+  const c = C()[i]; selReel = null; if (!c || !hasSrc(i)) { relayout(); return toast(`${c ? c.id : ''}에는 3D 프리비즈 구간이 없습니다`); }
+  histBefore(`${c.id} 3D 프리비즈 빼기`); c.srcIn = null; c.srcOut = null; touch(); relayout(); if (tab === 'cut') renderCutPane(); applyVideo(true);
+  toast(`${c.id}의 3D 프리비즈 구간을 뺐습니다 — 화면은 검은 화면 (Ctrl+Z로 되돌리기)`, 4000);
 }
 function deleteDlg(d) {
   if (lockGuard('dlg')) return;
@@ -446,10 +446,10 @@ const START_CARD = `<button class="sc-x" type="button" data-st="x" title="닫기
   <p>컷 · 생성 단위 · 프롬프트가 다 채워진 예시 프로젝트입니다. 새 탭에서 열려서 여기 작업은 그대로 남아요.</p>
   <div class="sc-act"><a class="btn sm primary" href="/app/?sample" target="_blank" rel="noopener">샘플 둘러보기</a><button class="btn sm" type="button" data-st="tour">화면 안내 보기</button></div>
   <div class="sc-h">내 프로젝트는 이렇게 시작해요</div>
-  <ol><li><b>컷 나누기 (글콘티)</b><span>시나리오 문서(엑셀 · CSV · md · txt)를 불러오거나, 프리비즈 영상을 넣으면 장면이 바뀌는 곳에서 자동으로 나눕니다</span><span class="sc-btns"><button class="btn sm" type="button" data-st="doc">시나리오 문서 불러오기</button><button class="btn sm" type="button" data-st="reel">프리비즈 고르기</button></span></li>
+  <ol><li><b>컷 나누기 (글콘티)</b><span>컷 정보 탭에서 장면 설명 · 대사를 직접 적거나 붙여 넣습니다</span></li>
   <li><b>생성 단위로 묶기</b><span>AI로 한 번에 만들 컷들을 타임라인 ‘생성 단위’ 줄에서 끌어 묶어요</span></li></ol>
   <p class="sc-note">레퍼런스 이미지 · 생성 영상은 순서와 상관없이 아무 때나 타임라인에 끌어다 놓으면 들어갑니다.</p>`;
-// 빈 프로젝트(릴 없음 · 컷 1개 · 단위 없음)일 때만 모니터 자리에 띄움 — 닫으면 이 프로젝트에선 다시 안 뜸
+// 빈 프로젝트(프리비즈 없음 · 컷 1개 · 단위 없음)일 때만 모니터 자리에 띄움 — 닫으면 이 프로젝트에선 다시 안 뜸
 let startOn = null; const startKey = () => 'jb-start-x-' + localStorage.getItem('jb-web-pid');
 function startSync(noReel) {
   const on = false && !!(noReel && C().length <= 1 && !P.units.length && !/^샘플( — |$)/.test(P.title || '') && !localStorage.getItem(startKey()));
@@ -461,20 +461,19 @@ function startSync(noReel) {
 async function startClick(e) {
   const b = e.target.closest('[data-st]'); if (!b) return;
   if (b.dataset.st === 'x') { try { localStorage.setItem(startKey(), '1'); } catch {} startSync(!INFO.previsUrl); return; }
-  if (b.dataset.st === 'doc') { setTab('set'); const r = document.querySelector('[data-recut="csv"]'); if (r) r.click(); return; }
   if (b.dataset.st === 'tour') { if (window.__tour) window.__tour.start(0); return; }
   if (b.dataset.st === 'reel') { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('프리비즈 영상을 넣었습니다. 다음은 설정 탭에서 컷 나누기 (Ctrl+Z로 되돌리기)', 5000); setTab('set'); }
 }
 function applyVideo(force) {
   const i = cutAtE(et), u = et - ES[i], tgt = srcAt(i, u);
   const noReel = !INFO.previsUrl;
-  // 레이어처럼: 프리비즈가 있으면 프리비즈, 없는 구간(릴 없음 · 릴에 이 컷 구간 없음)은 그 시간의 영상 레퍼런스
+  // 레이어처럼: 프리비즈가 있으면 프리비즈, 없는 구간(프리비즈 없음 · 프리비즈에 이 컷 구간 없음)은 그 시간의 영상 레퍼런스
   const rx = (noReel || tgt == null) && !isHidden('a0') ? (P.audio || []).filter(x => x.tr === 0 && et >= x.t0 && et < x.t1).pop() : null;
   rvShow(rx);
   $('pvSlate').hidden = !(noReel || tgt == null) || !!rx;
   startSync(noReel);
-  if (noReel) setSlate('noreel', `<strong>3D 릴 영상이 연결되지 않았습니다</strong><span class="note">설정 탭에서 3D 릴 파일을 고르세요. 프로젝트의 프리비즈 폴더로 복사됩니다.</span>`);
-  else if (tgt == null) setSlate('gap' + i, `<strong>${esc(C()[i].id)}</strong><span class="note">3D 릴에 이 컷의 구간이 없습니다 (검은 화면)</span>`);
+  if (noReel) setSlate('noreel', `<strong>3D 프리비즈이 연결되지 않았습니다</strong><span class="note">설정 탭에서 3D 프리비즈 파일을 고르세요. 프로젝트의 프리비즈 폴더로 복사됩니다.</span>`);
+  else if (tgt == null) setSlate('gap' + i, `<strong>${esc(C()[i].id)}</strong><span class="note">3D 프리비즈에 이 컷의 구간이 없습니다 (검은 화면)</span>`);
   if (!noReel && tgt != null) {
     if (playing && !frozen(i, u)) {
       const r = Math.min(16, Math.max(.0625, rate(i)));
@@ -506,7 +505,7 @@ function applyVideo(force) {
 gv.addEventListener('loadedmetadata', () => applyVideo(true));
 const rv = $('rv');
 function rvShow(x) {
-  rv.hidden = !x; $('pvSrc').textContent = x ? '영상 레퍼런스' : '프리비즈 (3D 릴)'; $('pvScreen').classList.toggle('ref', !!x);
+  rv.hidden = !x; $('pvSrc').textContent = x ? '영상 레퍼런스' : '3D 프리비즈'; $('pvScreen').classList.toggle('ref', !!x);
   if (!x) { if (!rv.paused) rv.pause(); return; }
   let f = false; if (rv.dataset.file !== x.file) { rv.src = urlOf(x.file); rv.dataset.file = x.file; f = true; }
   $('rvTag').textContent = '영상 레퍼런스 · ' + x.name;
@@ -526,7 +525,7 @@ function paint() {
   setTxt('pvName', C()[i].id + ' · ' + (C()[i].shot || '').split(' · ')[0]);
   setTxt('pvTc', fmt(u) + ' / ' + fmt(len(i)) + (Math.abs(r - 1) > .005 ? '  ×' + r.toFixed(2) : '') + (fz ? '  정지' : ''));
   const s = srcAt(i, u);
-  setTxt('pvGlobal', `<b>${fmt(et)}</b> / ${fmt(EDUR)}<span class="sub">${s != null ? '릴 ' + fmt(s) : '릴 없음'}</span>`, true); setTxt('tlTc', fmt(et));
+  setTxt('pvGlobal', `<b>${fmt(et)}</b> / ${fmt(EDUR)}<span class="sub">${s != null ? '프리비즈 ' + fmt(s) : '프리비즈 없음'}</span>`, true); setTxt('tlTc', fmt(et));
   const pc = (et / EDUR * 100).toFixed(2) + '%'; setSty('pvProg', 'width', pc); setSty('knob', 'left', pc);
   const ph = $('ph'); if (ph) { const x = phX().toFixed(1) + 'px'; if (ph.style.left !== x) ph.style.left = x; }
   mapTick();
@@ -620,9 +619,9 @@ $('sceneChips').addEventListener('dblclick', e => { const b = e.target.closest('
 
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => setTab(t.dataset.tab));
-const tabBtnOf = t => t === 'unit' ? 'list' : t; // 생성 단위 상세는 '컷 목록' 탭 안에서 열림
+const tabBtnOf = t => t;
 function setTab(t) { tab = t; saveView(); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tabBtnOf(t))); for (const k of TABS) $('pane-' + k).hidden = k !== t; renderPane(); }
-const TABS = ['list', 'cut', 'unit', 'lib', 'set'];
+const TABS = ['list', 'cut', 'lib', 'unit', 'set'];
 /* 오른쪽 탭 세로 스크롤 유지 — 컷·단위를 바꾸거나 재생 중 넘어가도 보던 위치 그대로 (탭마다 따로 기억) */
 const paneWant = {}; let paneHold = 0;
 function paneKeep(k, fn) {
@@ -652,7 +651,7 @@ function renderListPane0() {
   for (const k in uOf) uOf[k].sort((x, y) => unitRange(x)[0] - unitRange(y)[0]);
   const covered = C().filter((c, i) => uOf[i]).length; let sc = null, gu, rows = '';
   const uHead = u => { const [a0, b0] = unitRange(u), pr = preset(u), st = u.status || '대기', n = unitCuts(u).length, bad = unitIssues(u).some(x => x[0] === 'bad');
-    return `<div class="cl-ug${u.id === selUnit ? ' sel' : ''}" data-gounit="${u.id}" style="--lc:${labelUnit(u)}" title="${u.id} 자세히 — 모델 · 레퍼런스 · 프롬프트 · 생성 영상"><button class="cl-fold" type="button" data-fold="${u.id}" aria-expanded="${!listFold.has(u.id)}" title="${u.id} 컷 접기·펴기"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button><b>${u.id}</b><span class="cl-um">${esc(pr ? pr.name : '모델 없음')}</span><span class="cl-un${bad ? ' bad' : ''}">${n}컷 · ${fs2(b0 - a0)}s</span><span class="cl-st" style="--sc:${STC[st] || 'var(--dim)'}"><i class="dot"></i>${esc(st)}</span><span class="cl-go">자세히 ›</span></div>`; };
+    return `<div class="cl-ug${u.id === selUnit ? ' sel' : ''}" data-gounit="${u.id}" style="--lc:${labelUnit(u)}" title="${u.id} 자세히 — 모델 · 레퍼런스 · 프롬프트 · 생성 영상"><button class="cl-fold" type="button" data-fold="${u.id}" aria-expanded="${!listFold.has(u.id)}" title="${u.id} 컷 접기·펴기"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button><b>${u.id}</b><span class="cl-um">${esc(pr ? pr.name : '모델 없음')}</span><span class="cl-un${bad ? ' bad' : ''}">${n}컷${bad ? ' · 모델 길이 제한 확인' : ''}</span><span class="cl-go">자세히 ›</span></div>`; };
   C().forEach((c, i) => {
     if (c.scene !== sc) { sc = c.scene; gu = undefined; const s = P.scenes.find(x => x.id === sc) || {}, n = C().filter(x => x.scene === sc).length; rows += `<div class="cl-sc"><b>${esc(sc || '씬 없음')}</b> ${esc(s.title || '')} <span class="note">${n}컷</span></div>`; }
     const us = uOf[i] || [], g = us[0] || null;
@@ -660,7 +659,7 @@ function renderListPane0() {
     const meta = [c.shot, c.loc, (c.cast || []).length ? castOf(c).join(', ') : ''].filter(Boolean).map(esc).join(' · ');
     rows += `<div data-ci="${i}" class="cl-r${g ? ' inu' : ''}${i === cur ? ' sel' : ''}"${listFold.has(g ? g.id : '_none') ? ' hidden' : ''} style="--lc:${labelCut(c)}" title="누르면 이 컷으로 이동 · 두 번 누르면 컷 정보"><div class="cl-top"><b class="mono">${esc(c.id.replace(/^S\d+_/, ''))}</b><span class="cl-m">${meta}</span><span class="mono cl-l">${fs2(len(i))}s</span>${us.slice(1).map(u => `<span class="chip" data-gounit="${u.id}" title="이 컷은 ${u.id}에도 걸쳐 있습니다">+${u.id}</span>`).join('')}</div><div class="cl-x">${esc(c.desc || '—')}</div></div>`;
   });
-  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개 <span class="cnt">· 생성 단위 ${P.units.length}개</span><span class="spacer"></span><button class="btn sm" type="button" data-foldall title="생성 단위 안의 컷을 한 번에 접거나 폅니다">${listAllFolded() ? '모두 펴기' : '모두 접기'}</button><button class="btn sm" type="button" data-lnew="uNewCut" title="지금 고른 컷 하나로 생성 단위를 만듭니다">＋ 지금 컷으로 단위</button><button class="btn sm" type="button" data-lnew="uNewScene" title="지금 컷이 있는 씬 전체를 한 단위로">＋ 씬 전체로</button><button class="btn sm" type="button" data-lnew="uAutoSplit" title="지금 씬을 모델 길이 제한에 맞게 여러 단위로 자동으로 나눕니다">씬 자동 나누기</button></h3>
+  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개 <span class="cnt">· 생성 단위 ${P.units.length}개</span><span class="spacer"></span><button class="btn sm" type="button" data-foldall title="생성 단위 안의 컷을 한 번에 접거나 폅니다">${listAllFolded() ? '모두 펴기' : '모두 접기'}</button></h3>
     ${psub(`컷이 생성 단위로 어떻게 묶였는지 봅니다 (묶인 컷 ${covered}/${N} · 편집 길이 ${fmt(EDUR)}). 단위 줄을 누르면 모델·프롬프트·생성 영상을 고칩니다.`)}${rows}</section>`;
 }
 function markList() { if (tab !== 'list') return; document.querySelectorAll('#pane-list .cl-ug[data-gounit]').forEach(r => r.classList.toggle('sel', r.dataset.gounit === selUnit)); document.querySelectorAll('#pane-list .cl-r[data-ci]').forEach(r => r.classList.toggle('sel', +r.dataset.ci === cur)); const r = document.querySelector('#pane-list .cl-r.sel'); if (r && playing) r.scrollIntoView({ block: 'nearest' }); }
@@ -679,7 +678,7 @@ function renderCutPane() { return paneKeep('cut', renderCutPane0); }
 function renderCutPane0() {
   const i = cur, c = C()[i], sc = P.scenes.find(s => s.id === c.scene) || {};
   const L = len(i), S = srcLen(i);
-  const durTxt = S == null ? `릴 없음 → 편집 ${fs2(L)}초` : Math.abs(L - S) < FR / 2 ? `릴 ${fs2(S)}초` : `릴 ${fs2(S)}초 → 편집 ${fs2(L)}초` + (fit(i) === 'speed' ? ` (×${(S / L).toFixed(2)})` : L > S ? ' (끝 정지)' : ' (뒤 자름)');
+  const durTxt = S == null ? `프리비즈 없음 → 편집 ${fs2(L)}초` : Math.abs(L - S) < FR / 2 ? `프리비즈 ${fs2(S)}초` : `프리비즈 ${fs2(S)}초 → 편집 ${fs2(L)}초` + (fit(i) === 'speed' ? ` (×${(S / L).toFixed(2)})` : L > S ? ' (끝 정지)' : ' (뒤 자름)');
   const units = P.units.filter(u => unitCuts(u).includes(i));
   const plans = Object.entries(P.refs).filter(([k, r]) => r.group === '배경');
   const pane = $('pane-cut');
@@ -1134,7 +1133,7 @@ function draftPrompt(u) {
 function renderUnitPane() { return paneKeep('unit', renderUnitPane0); }
 function renderUnitPane0() {
   const pane = $('pane-unit');
-  const rows = P.units.map(u => { const [a, b] = unitRange(u), iss = unitIssues(u), bad = iss.some(x => x[0] === 'bad'); const pr = preset(u); return `<tr data-u="${u.id}" class="${u.id === selUnit ? 'sel' : ''}"><td class="mono">${u.id}</td><td class="mono">${fmt(a)}–${fmt(b)}</td><td class="mono ${bad ? 'bad' : ''}">${fs2(b - a)}s</td><td>${esc(pr ? pr.name : '—')}</td><td>${unitCuts(u).length}컷</td><td>${esc(u.status || '대기')}</td><td>${(u.takes || []).length || ''}</td><td>${bad ? '<span class="bad">확인 필요</span>' : iss.length ? '<span class="warn">주의</span>' : '<span style="color:var(--ok)">OK</span>'}</td></tr>`; }).join('');
+  const rows = P.units.map(u => { const [a, b] = unitRange(u), iss = unitIssues(u), bad = iss.some(x => x[0] === 'bad'); const pr = preset(u); return `<tr data-u="${u.id}" class="${u.id === selUnit ? 'sel' : ''}"><td class="mono">${u.id}</td><td>${esc(pr ? pr.name : '—')}</td><td>${unitCuts(u).length}컷</td><td>${bad ? '<span class="bad">확인 필요</span>' : iss.length ? '<span class="warn">주의</span>' : '<span style="color:var(--ok)">OK</span>'}</td></tr>`; }).join('');
   const u = P.units.find(x => x.id === selUnit);
   let det = '';
   if (u) {
@@ -1142,13 +1141,9 @@ function renderUnitPane0() {
     const iss = unitIssues(u), pr = preset(u);
     det = `<section class="panel">
       <h3><span class="mono" style="color:var(--accent);font-size:16px">${u.id}</span><span class="spacer"></span>
-        <button class="btn sm" type="button" id="uPlay">▶ 이 구간 재생</button><button class="btn sm" type="button" id="uExport" title="이 생성 단위의 생성 패키지(폴더)만 만들기">이 단위 패키지 만들기</button><button class="btn sm" type="button" id="uOpen">PC 폴더 · ZIP으로 받기</button><button class="btn sm danger" type="button" id="uDel">삭제</button></h3>
+        <button class="btn sm" type="button" id="uExport" title="이 생성 단위의 생성 패키지(폴더)만 만들기">이 단위 패키지 만들기</button><button class="btn sm" type="button" id="uOpen">PC 폴더 · ZIP으로 받기</button><button class="btn sm danger" type="button" id="uDel">삭제</button></h3>
       <div class="form">
         <div class="f full mpick"><span>생성형 AI 모델</span><div class="mchips">${modelChips(u.tool)}</div></div>
-        <label class="f">상태<select id="uStatus">${STATUS.map(s => `<option${s === (u.status || '대기') ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
-        <label class="f">길이 <span class="note">(${pr ? lenTxt(pr) : ''})</span><input class="mono" value="${fs2(b - a)}초" disabled></label>
-        <label class="f half">시작 (편집 시간, 초)<input id="uA" type="number" step="0.0417" value="${a.toFixed(3)}"></label>
-        <label class="f half">끝 (편집 시간, 초)<input id="uB" type="number" step="0.0417" value="${b.toFixed(3)}"></label>
       </div>
       <div class="msgs">${iss.map(([k, m]) => `<div class="m-${k}">${k === 'bad' ? '✕' : '!'} ${esc(m)}</div>`).join('') || '<div class="m-ok">✓ 모델 제한 안에 있습니다.</div>'}${pr && !isImg(pr) && ((b - a) < pr.minSec - 1e-3 || (b - a) > pr.maxSec + 1e-3) ? '<div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="uFit">제한에 맞추기 (시작 고정)</button><span class="note">컷 길이를 바꾸면 단위 길이도 같이 바뀌어 제한을 벗어날 수 있습니다.</span></div>' : ''}${pr && pr.note ? `<div class="note">${esc(pr.note)}</div>` : ''}</div>
       <p class="note" style="margin:8px 0 0">폴더 이름: <span class="mono">생성단위\\${esc(unitFolder(u))}</span></p>
@@ -1171,10 +1166,9 @@ function renderUnitPane0() {
       <div class="takes"${isImg(pr) ? ' hidden' : ''}>${(u.takes || []).map(t => `<span class="take${t.file === u.pick ? ' sel' : ''}"><button type="button" data-pick="${esc(t.file)}">${t.file === u.pick ? '● ' : ''}${esc(t.name)}</button><button class="x" type="button" data-unpick="${esc(t.file)}" title="목록에서 빼기 (파일은 남음)">✕</button></span>`).join('') || '<p class="note">생성형 AI 모델로 만든 영상을 가져오면 생성영상\\' + u.id + ' 폴더로 복사되고, 프리비즈와 함께 재생됩니다.</p>'}</div>
     </section>`;
   }
-  pane.innerHTML = `<div class="ubar"><button class="btn sm" type="button" id="uBack">‹ 컷 목록</button><span class="note">생성 단위 — 모델 · 레퍼런스 · 프롬프트 · 생성 영상</span></div><section class="panel"><h3>생성 단위 ${P.units.length}개<span class="spacer"></span><button class="btn sm" type="button" id="uNewCut">현재 컷으로 만들기</button><button class="btn sm" type="button" id="uNewScene">현재 씬 전체로 만들기</button><button class="btn sm" type="button" id="uAutoSplit" title="현재 씬을 컷 경계에서 끊어, 고른 모델의 최대 길이 안으로 자동으로 나눕니다">현재 씬 자동 나누기</button></h3>
-    ${psub('AI 모델에 한 번에 넣을 구간입니다. 컷 몇 개를 묶어 만들고, 줄을 누르면 아래에서 자세히 봅니다.')}
-    ${P.units.length ? `<div style="overflow:auto"><table class="ul"><thead><tr><th>단위</th><th>구간</th><th>길이</th><th>모델</th><th>컷</th><th>상태</th><th>테이크</th><th>점검</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">아래 타임라인의 ‘생성 단위’ 줄에서 원하는 구간을 끌면 만들어집니다. 예: 0초부터 15초까지 끌면 생성형 AI 모델에 한 번에 넣을 묶음이 됩니다.</p>'}</section>${det}`;
-  $('uBack').onclick = () => setTab('list');
+  pane.innerHTML = `<section class="panel"><h3>생성 단위 ${P.units.length}개<span class="spacer"></span><button class="btn sm" type="button" id="uNewCut">현재 컷으로 만들기</button><button class="btn sm" type="button" id="uNewScene">현재 씬 전체로 만들기</button><button class="btn sm" type="button" id="uAutoSplit" title="현재 씬을 컷 경계에서 끊어, 고른 모델의 최대 길이 안으로 자동으로 나눕니다">현재 씬 자동 나누기</button></h3>
+    ${psub('AI로 한 번에 만들 구간입니다. 시나리오와 3D 프리비즈가 정리된 뒤, 영상 만들기 직전에 나누세요. 줄을 누르면 아래에서 자세히 봅니다.')}
+    ${P.units.length ? `<div style="overflow:auto"><table class="ul"><thead><tr><th>단위</th><th>모델</th><th>컷</th><th>점검</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">아래 타임라인의 ‘생성 단위’ 줄에서 원하는 구간을 끌면 만들어집니다. 예: 0초부터 15초까지 끌면 생성형 AI 모델에 한 번에 넣을 묶음이 됩니다.</p>'}</section>${det}`;
   pane.querySelectorAll('tr[data-u]').forEach(tr => tr.onclick = () => { selUnit = tr.dataset.u; renderUnitPane(); renderTimeline(); const [a] = unitRange(P.units.find(x => x.id === selUnit)); seekE(a); scrollTo(a); });
   $('uNewCut').onclick = () => createUnit(ES[cur], ES[cur] + len(cur));
   $('uNewScene').onclick = () => { const sc = C()[cur].scene, idx = C().map((c, k) => c.scene === sc ? k : -1).filter(k => k >= 0); createUnit(ES[idx[0]], ES[idx[idx.length - 1]] + len(idx[idx.length - 1])); };
@@ -1200,9 +1194,9 @@ function renderUnitPane0() {
   pane.querySelectorAll('[data-gomodels]').forEach(bt => bt.onclick = () => { setTab('set'); setTimeout(() => { const s = $('sModels'); if (s) s.scrollIntoView({ block: 'start' }); }, 30); });
   if ($('uImgRef')) $('uImgRef').onclick = () => $('uAddRef').click();
   if ($('uFit')) $('uFit').onclick = () => { histBefore(`${u.id} 제한에 맞추기`); fitUnit(u, 'a'); upd(); };
-  $('uStatus').onchange = e => { histBefore(`${u.id} 상태 → ${e.target.value}`); setUnitSt(u, e.target.value); touch(); renderTimeline(); };
-  $('uA').onchange = e => { histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), b = unitRange(u)[1]; const v = snapF(Math.max(0, Math.min(b - mn, Math.max(b - mx, +e.target.value)))); u.a = posToAnchor(v); fitUnit(u, 'b'); upd(); };
-  $('uB').onchange = e => { histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), a = unitRange(u)[0]; const v = snapF(Math.min(EDUR, Math.max(a + mn, Math.min(a + mx, +e.target.value)))); u.b = posToAnchor(v); fitUnit(u, 'a'); upd(); };
+  if ($('uStatus')) $('uStatus').onchange = e => { histBefore(`${u.id} 상태 → ${e.target.value}`); setUnitSt(u, e.target.value); touch(); renderTimeline(); };
+  if ($('uA')) $('uA').onchange = e => { histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), b = unitRange(u)[1]; const v = snapF(Math.max(0, Math.min(b - mn, Math.max(b - mx, +e.target.value)))); u.a = posToAnchor(v); fitUnit(u, 'b'); upd(); };
+  if ($('uB')) $('uB').onchange = e => { histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), a = unitRange(u)[0]; const v = snapF(Math.min(EDUR, Math.max(a + mn, Math.min(a + mx, +e.target.value)))); u.b = posToAnchor(v); fitUnit(u, 'a'); upd(); };
   $('uPrompt').oninput = e => { u.prompt = e.target.value; touch(); };
   { const rr = () => { const box = $('uGen'); if (!box) return; box.innerHTML = genBox('u', u); bindGenBox(box, 'u', u, rr); }; bindGenBox($('uGen'), 'u', u, rr); }
   $('uNotes').oninput = e => { u.notes = e.target.value; touch(); };
@@ -1212,7 +1206,7 @@ function renderUnitPane0() {
     inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 1024 * 1024) return toast('1MB보다 큰 텍스트 파일은 불러올 수 없습니다', 4000);
       const t = (await f.text()).replace(/\r\n/g, '\n').trim(); histBefore(`${u.id} 프롬프트 불러오기`); u.prompt = t; $('uPrompt').value = t; touch(); toast(`${f.name}에서 불러왔습니다`); };
     inp.click(); };
-  $('uPlay').onclick = () => { $('loopMode').value = 'unit'; if (!loop) $('bLoop').click(); seekE(unitRange(u)[0]); setPlaying(true); };
+  if ($('uPlay')) $('uPlay').onclick = () => { $('loopMode').value = 'unit'; if (!loop) $('bLoop').click(); seekE(unitRange(u)[0]); setPlaying(true); };
   $('uExport').onclick = () => openExport([u.id]);
   $('uOpen').onclick = () => api.open('생성단위/' + unitFolder(u));
   $('uDel').onclick = e => { const b = e.currentTarget; if (!b.dataset.c) { b.dataset.c = 1; b.textContent = '정말 삭제'; setTimeout(() => { if (b.isConnected) { delete b.dataset.c; b.textContent = '삭제'; } }, 3000); return; } deleteUnit(u); };
@@ -1226,11 +1220,34 @@ function renderUnitPane0() {
 
 /* ---------- library pane ---------- */
 function usedBy(k) { return C().filter(c => (c.refs || []).includes(k)).length + P.units.filter(u => (u.extraRefs || []).includes(k)).length; }
+/* 레퍼런스 탭: 등장인물 추가 · 색 (작업 순서상 시트를 뽑기 전에 정함) */
+function peopleHtml() { return `
+<div class="setrow"><section class="panel"><h3>등장인물 색</h3>${psub('대사 · 컷 · 배치도에 쓰는 인물 색. 고르지 않으면 기본색입니다. 이름을 우클릭해도 바꿀 수 있습니다.')}
+    <div class="cclist">${charNames().map(n => { const cur0 = whoColor(n), has = !!(P.charColors && P.charColors[nk(n)]); return `<div class="ccrow"><span class="ccname" style="color:${cur0}"><i class="dot" style="background:${cur0}"></i>${esc(n)}</span><span class="ccpal">${PALETTE.map(([pn, hx]) => `<button type="button" class="sw${cur0.toUpperCase() === hx ? ' on' : ''}" data-ccn="${esc(n)}" data-cch="${hx}" title="${pn}" style="--sw:${hx}"></button>`).join('')}</span><label class="cccustom" title="직접 입력"><input type="color" data-ccc="${esc(n)}" value="${/^#[0-9a-f]{6}$/i.test(cur0) ? cur0 : '#888888'}"></label>${has ? `<button class="btn sm" type="button" data-ccr="${esc(n)}">기본색</button>` : ''}</div>`; }).join('')}
+      <div class="ccrow"><span class="ccname"><i class="dot" style="background:${CAM_COLOR};box-shadow:0 0 0 1px var(--fg)"></i>카메라</span><span class="note">검정 고정</span></div></div>
+  </section>
+  <section class="panel tagpanel"><h3>등장인물 · 의상</h3>${psub('먼저 등장인물을 추가하세요. 컷 정보 탭에서 컷마다 골라 붙입니다.')}
+    ${['cast', 'costume'].map(k => `<div class="tgsec"><div class="tgh">${k === 'cast' ? '등장 (인물)' : '시트 (의상)'} <span class="note">${tagCat(k).length}개</span></div>
+      <div class="tglist">${tagCat(k).map(v => { const n = tagUse(k, v); return `<span class="tgi">${tagChip(k, v)}<span class="note">${n}컷</span><button class="ibtn tgdel" type="button" data-tgdel="${k}" data-v="${esc(v)}" title="태그 삭제${n ? ` — 쓰고 있는 ${n}개 컷에서도 빠집니다` : ''}">×</button></span>`; }).join('') || '<span class="note">없음</span>'}</div>
+      <div class="row"><input class="tgin" data-tgin="${k}" placeholder="${k === 'cast' ? '새 인물 이름' : '예: 홍길동 교복'}"><button class="btn sm" type="button" data-tgnew="${k}">＋ 추가</button></div></div>`).join('')}
+    ${phint('컷 정보 탭에서 시나리오 잠금을 풀면 ‘＋’ 목록에 여기 태그가 나옵니다. 태그를 지우면 쓰던 컷에서도 빠집니다 (Ctrl+Z로 되돌리기).')}
+  </section></div>
+`; }
+function bindPeople(pane) {
+  pane.querySelectorAll('[data-tgdel]').forEach(b => b.onclick = () => { const k = b.dataset.tgdel, v = b.dataset.v, n = tagUse(k, v); if (n && !b.dataset.c) { b.dataset.c = 1; b.textContent = `${n}컷에서도 빠짐 — 삭제?`; b.classList.add('confirm'); return; } tagDelCat(k, v); renderLibPane(); });
+  const tgAdd = k => { const inp = pane.querySelector(`[data-tgin="${k}"]`); if (tagAddCat(k, inp.value)) { renderLibPane(); toast('태그를 추가했습니다', 1500); } };
+  pane.querySelectorAll('[data-tgnew]').forEach(b => b.onclick = () => tgAdd(b.dataset.tgnew));
+  pane.querySelectorAll('[data-tgin]').forEach(i => i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') tgAdd(i.dataset.tgin); });
+  pane.querySelectorAll('[data-cch]').forEach(b => b.onclick = () => setCharColor(b.dataset.ccn, b.dataset.cch));
+  pane.querySelectorAll('[data-ccc]').forEach(i => i.onchange = () => setCharColor(i.dataset.ccc, i.value));
+  pane.querySelectorAll('[data-ccr]').forEach(b => b.onclick = () => setCharColor(b.dataset.ccr, null));
+}
 function renderLibPane() {
   const pane = $('pane-lib');
   const GSUB = { 캐릭터: '인물의 얼굴·옷차림', 배경: '장소 사진 · 배치도(평면도)', 소품: '장면에 나오는 물건' };
-  pane.innerHTML = `<div class="pintro"><b>레퍼런스</b><span>캐릭터·배경·소품 이미지를 모아 두면 컷과 생성 단위에서 골라 씁니다. 이름은 생성 패키지의 파일 이름이 됩니다.</span></div>` + GROUPS.map(g => { const ks = Object.keys(P.refs).filter(k => P.refs[k].group === g); return `<section class="panel"><h3>${g} <span class="cnt">${ks.length}</span><span class="spacer"></span><button class="btn sm" type="button" data-addref="${g}">＋ 이미지 추가</button></h3>${GSUB[g] ? psub(GSUB[g]) : ''}${ks.length ? '' : '<div class="pempty">아직 없습니다 — ‘＋ 이미지 추가’로 넣으세요</div>'}
+  pane.innerHTML = peopleHtml() + `<div class="pintro"><b>레퍼런스 이미지</b><span>캐릭터 시트 · 배경 · 소품 이미지를 모아 두면 컷과 생성 단위에서 골라 씁니다. 이름은 생성 패키지의 파일 이름이 됩니다.</span></div>` + GROUPS.map(g => { const ks = Object.keys(P.refs).filter(k => P.refs[k].group === g); return `<section class="panel"><h3>${g} <span class="cnt">${ks.length}</span><span class="spacer"></span><button class="btn sm" type="button" data-addref="${g}">＋ 이미지 추가</button></h3>${GSUB[g] ? psub(GSUB[g]) : ''}${ks.length ? '' : '<div class="pempty">아직 없습니다 — ‘＋ 이미지 추가’로 넣으세요</div>'}
     <div class="refs" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${ks.map(k => `<div class="ref"><img src="${urlOf(P.refs[k].file)}" alt="" loading="lazy" data-view="${k}" style="cursor:zoom-in"><span><input class="mono" data-rename="${k}" value="${esc(P.refs[k].name)}" style="width:100%;background:none;border:0;color:var(--fg);font-family:var(--f-body);font-size:12px"></span><span class="note refuse">${usedBy(k) ? `컷 ${usedBy(k)}개에서 사용` : '아직 안 씀'}<button class="btn sm danger" type="button" data-delref="${k}" title="이 레퍼런스 빼기 (쓰던 컷에서도 빠짐)">✕</button></span></div>`).join('')}</div></section>`; }).join('') + '<p class="note" style="padding:0 4px">넣은 이미지는 프로젝트의 ‘레퍼런스’ 폴더로 복사됩니다. 이름 칸을 눌러 바로 고칠 수 있습니다.</p>';
+  bindPeople(pane);
   pane.querySelectorAll('[data-view]').forEach(i => i.onclick = () => openImg(i.dataset.view));
   pane.querySelectorAll('[data-rename]').forEach(inp => inp.onchange = () => { P.refs[inp.dataset.rename].name = inp.value.trim() || P.refs[inp.dataset.rename].name; touch(); });
   pane.querySelectorAll('[data-addref]').forEach(b => b.onclick = async () => { const got = await api.addRef(b.dataset.addref); for (const r of got) { let k = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); P.refs[k] = { group: b.dataset.addref, name: r.name, file: r.file }; } if (got.length) { touch(); renderLibPane(); toast(got.length + '개 추가했습니다'); } });
@@ -1249,7 +1266,7 @@ function tagToggle(c, kind, v, on) {
   histBefore(`${c.id} ${kind === 'cast' ? '등장' : '시트'} ${on ? '추가' : '빼기'}: ${v}`);
   if (kind === 'cast') { const a = (c.cast || []).filter(x => x !== v); if (on) a.push(v); c.cast = a; }
   else { const a = costumeLines(c).filter(x => x !== v); if (on) a.push(v); c.costume = a.join('\n'); }
-  mksCache = null; touch(); renderCutPane(); if (tab === 'set') renderSetPane();
+  mksCache = null; touch(); renderCutPane(); if (tab === 'lib') renderLibPane();
 }
 function tagAddCat(kind, v) { v = String(v || '').trim(); if (!v) return false; if (tagCat(kind).includes(v)) { toast('이미 있는 태그입니다', 1800); return false; } histBefore(`${kind === 'cast' ? '등장' : '시트'} 태그 추가: ${v}`); P.tags = { cast: [], costume: [], ...(P.tags || {}) }; P.tags[kind] = [...P.tags[kind], v]; touch(); return true; }
 function tagDelCat(kind, v) { const n = tagUse(kind, v); histBefore(`${kind === 'cast' ? '등장' : '시트'} 태그 삭제: ${v}`); P.tags = { cast: [], costume: [], ...(P.tags || {}) }; P.tags[kind] = P.tags[kind].filter(x => x !== v);
@@ -1275,20 +1292,10 @@ function renderSetPane() {
     <div class="row" style="margin-bottom:6px"><label class="note" for="sProjName" style="white-space:nowrap">프로젝트 이름</label><input class="tgin" id="sProjName" value="${esc(projName())}"><button class="btn sm primary" type="button" id="sRename">이름 바꾸기</button></div>
     <p class="note" style="margin:0 0 8px" id="sWebUse">저장 공간 확인 중…</p><div class="row" id="sOutRow" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"></div><div class="row"><button class="btn sm" type="button" id="sOpen">프로젝트 ZIP으로 받기</button><button class="btn sm" type="button" id="sChange">프로젝트 목록 · 새 프로젝트</button></div>
     ${phint('파일은 서버로 올라가지 않습니다. 브라우저의 사이트 데이터를 지우면 프로젝트도 함께 지워지니, 다른 컴퓨터로 옮기거나 보관할 때는 ‘프로젝트 ZIP으로 받기’를 쓰세요.')}</section>
-  <section class="panel"><h3>3D 릴 영상</h3>${psub('프리비즈 영상 한 개를 컷마다 구간으로 나눠 씁니다.')}<p class="mono" style="margin:0 0 8px;word-break:break-all">${esc(P.previs || '')} ${INFO.previsUrl ? '' : '<span class="bad">— 파일이 없습니다</span>'}</p>
-    <div class="row"><button class="btn sm" type="button" id="sPrevis">3D 릴 파일 고르기</button></div>
-    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><span class="note" style="white-space:nowrap">컷 새로 나누기</span><button class="btn sm" type="button" data-recut="csv" title="엑셀(.xlsx) · CSV · 마크다운(.md) · 텍스트(.txt) 시나리오에서 컷 · 대사 · 장면 설명을 불러옵니다">시나리오 문서로 (엑셀 · CSV · md · txt)</button><span class="note">예시: <a href="/sample/장면구성표_예시.csv" download>표(CSV)</a> · <a href="/sample/시나리오_예시.md" download>글(md)</a></span><span style="display:inline-flex;gap:4px;align-items:center"><input class="tgin" type="number" id="sRecutStep" value="3" min="0.5" step="0.5" style="width:64px"><span class="note">초마다</span><button class="btn sm" type="button" data-recut="even">일정하게 나누기</button></span></div>
-    ${phint('<ul><li><b>컷 새로 나누기</b>는 지금 컷과 생성 단위를 새로 만듭니다. Ctrl+Z로 되돌릴 수 있습니다.</li><li>3D 릴만 다른 파일로 바꾸면 컷 구간은 그대로 남습니다. 타임라인 ‘프리비즈’ 줄에 영상을 끌어다 놓아도 바뀝니다.</li></ul>')}</section>
-  <div class="setrow"><section class="panel"><h3>캐릭터 색</h3>${psub('대사·컷·배치도에 쓰는 인물 색. 어디서든 이름을 우클릭해도 바꿀 수 있습니다.')}
-    <div class="cclist">${charNames().map(n => { const cur0 = whoColor(n), has = !!(P.charColors && P.charColors[nk(n)]); return `<div class="ccrow"><span class="ccname" style="color:${cur0}"><i class="dot" style="background:${cur0}"></i>${esc(n)}</span><span class="ccpal">${PALETTE.map(([pn, hx]) => `<button type="button" class="sw${cur0.toUpperCase() === hx ? ' on' : ''}" data-ccn="${esc(n)}" data-cch="${hx}" title="${pn}" style="--sw:${hx}"></button>`).join('')}</span><label class="cccustom" title="직접 입력"><input type="color" data-ccc="${esc(n)}" value="${/^#[0-9a-f]{6}$/i.test(cur0) ? cur0 : '#888888'}"></label>${has ? `<button class="btn sm" type="button" data-ccr="${esc(n)}">기본색</button>` : ''}</div>`; }).join('')}
-      <div class="ccrow"><span class="ccname"><i class="dot" style="background:${CAM_COLOR};box-shadow:0 0 0 1px var(--fg)"></i>카메라</span><span class="note">검정 고정</span></div></div>
-  </section>
-  <section class="panel tagpanel"><h3>인물 · 의상 태그</h3>${psub('컷마다 붙이는 등장인물·의상 이름표 목록입니다.')}
-    ${['cast', 'costume'].map(k => `<div class="tgsec"><div class="tgh">${k === 'cast' ? '등장 (인물)' : '시트 (의상)'} <span class="note">${tagCat(k).length}개</span></div>
-      <div class="tglist">${tagCat(k).map(v => { const n = tagUse(k, v); return `<span class="tgi">${tagChip(k, v)}<span class="note">${n}컷</span><button class="ibtn tgdel" type="button" data-tgdel="${k}" data-v="${esc(v)}" title="태그 삭제${n ? ` — 쓰고 있는 ${n}개 컷에서도 빠집니다` : ''}">×</button></span>`; }).join('') || '<span class="note">없음</span>'}</div>
-      <div class="row"><input class="tgin" data-tgin="${k}" placeholder="${k === 'cast' ? '새 인물 이름' : '예: 홍길동 교복'}"><button class="btn sm" type="button" data-tgnew="${k}">＋ 추가</button></div></div>`).join('')}
-    ${phint('컷 탭에서 시나리오 잠금을 풀면 ‘＋’ 목록에 여기 태그가 나옵니다. 태그를 지우면 쓰던 컷에서도 빠집니다 (Ctrl+Z로 되돌리기).')}
-  </section></div>
+  <section class="panel"><h3>3D 프리비즈</h3>${psub('프리비즈 영상 한 개를 컷마다 구간으로 나눠 씁니다.')}<p class="mono" style="margin:0 0 8px;word-break:break-all">${esc(P.previs || '')} ${INFO.previsUrl ? '' : '<span class="bad">— 파일이 없습니다</span>'}</p>
+    <div class="row"><button class="btn sm" type="button" id="sPrevis">3D 프리비즈 파일 고르기</button></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><span class="note" style="white-space:nowrap">컷 새로 나누기</span><span style="display:inline-flex;gap:4px;align-items:center"><input class="tgin" type="number" id="sRecutStep" value="3" min="0.5" step="0.5" style="width:64px"><span class="note">초마다</span><button class="btn sm" type="button" data-recut="even">일정하게 나누기</button></span></div>
+    ${phint('<ul><li><b>컷 새로 나누기</b>는 지금 컷과 생성 단위를 새로 만듭니다. Ctrl+Z로 되돌릴 수 있습니다.</li><li>3D 프리비즈만 다른 파일로 바꾸면 컷 구간은 그대로 남습니다. 타임라인 ‘프리비즈’ 줄에 영상을 끌어다 놓아도 바뀝니다.</li></ul>')}</section>
   <section class="panel" id="sModels"><h3>생성형 AI 모델</h3>${psub('눌러서 켜고 끕니다. 켠 모델만 생성 단위에서 고를 수 있습니다.')}
     ${[['video', '영상 모델']].map(([kind, lab]) => `<div class="mrow"><span class="mlab">${lab}</span>${Object.entries(P.presets).filter(([, p]) => kindOf(p) === kind).map(([k, p]) => `<button type="button" class="mchip tog${p.off ? '' : ' on'}" data-mon="${k}" title="${esc(p.note || '')}">${p.custom ? '★ ' : ''}${esc(p.name)}<small>${p.off ? '꺼짐' : '켜짐'} · ${esc(lenTxt(p))}</small></button>`).join('')}<button type="button" class="mchip madd" data-addm="${kind}">＋ 직접 추가<small>${kind === 'video' ? '영상 모델' : '이미지 모델'}</small></button></div>${addKind === kind ? `<div class="maddf"><input id="maName" placeholder="모델 이름 (예: ${kind === 'video' ? 'Runway Gen-4.5' : 'Midjourney V8'})">${kind === 'video' ? '<label>최소<input id="maMin" type="number" value="4" min="0.5" step="0.5">초</label><label>최대<input id="maMax" type="number" value="10" min="1" step="0.5">초</label>' : ''}<label>참조 이미지<input id="maImg" type="number" value="${kind === 'video' ? 4 : 10}" min="0">장</label><button class="btn sm primary" type="button" id="maOk">추가하고 저장</button><button class="btn sm" type="button" id="maNo">취소</button></div>` : ''}`).join('')}
     <p class="note" style="margin:8px 0 0">목록에 없는 모델은 ‘＋ 직접 추가’ — 이 브라우저에 저장되어 다음 프로젝트에도 나옵니다.</p>
@@ -1325,17 +1332,10 @@ function renderSetPane() {
   $('sRename').onclick = doRename; $('sProjName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') doRename(); };
   $('sLog').onclick = async () => { const r = await api.openLog(); $('sLogMsg').textContent = r === 'none' ? '기록된 오류가 없습니다' : ''; };
   $('sChange').onclick = async () => { const r = await api.changeDir(); if (r) { INFO = r; P = r.data; boot2(); } };
-  pane.querySelectorAll('[data-tgdel]').forEach(b => b.onclick = () => { const k = b.dataset.tgdel, v = b.dataset.v, n = tagUse(k, v); if (n && !b.dataset.c) { b.dataset.c = 1; b.textContent = `${n}컷에서도 빠짐 — 삭제?`; b.classList.add('confirm'); return; } tagDelCat(k, v); renderSetPane(); });
-  const tgAdd = k => { const inp = pane.querySelector(`[data-tgin="${k}"]`); if (tagAddCat(k, inp.value)) { renderSetPane(); toast('태그를 추가했습니다', 1500); } };
-  pane.querySelectorAll('[data-tgnew]').forEach(b => b.onclick = () => tgAdd(b.dataset.tgnew));
-  pane.querySelectorAll('[data-tgin]').forEach(i => i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') tgAdd(i.dataset.tgin); });
-  pane.querySelectorAll('[data-cch]').forEach(b => b.onclick = () => setCharColor(b.dataset.ccn, b.dataset.cch));
-  pane.querySelectorAll('[data-ccc]').forEach(i => i.onchange = () => setCharColor(i.dataset.ccc, i.value));
-  pane.querySelectorAll('[data-ccr]').forEach(b => b.onclick = () => setCharColor(b.dataset.ccr, null));
-  $('sPrevis').onclick = async () => { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('3D 릴을 연결했습니다 (Ctrl+Z로 되돌리기)'); };
+  $('sPrevis').onclick = async () => { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('3D 프리비즈을 연결했습니다 (Ctrl+Z로 되돌리기)'); };
   pane.querySelectorAll('[data-recut]').forEach(b => b.onclick = () => window.__cutsTo && window.__cutsTo(b.dataset.recut, +$('sRecutStep').value));
   $('sRecutStep').onkeydown = e => e.stopPropagation();
-  if ($('sDetect')) $('sDetect').onclick = async () => { if (!INFO.previsUrl) return toast('3D 릴 파일이 없습니다'); $('sDetMsg').textContent = '찾는 중… (몇십 초 걸립니다)'; try { detected = (await api.detectCuts(P.previs, 0.05)).map(snapF); $('sDetMsg').textContent = '찾은 경계 ' + detected.length + '개'; } catch (e) { $('sDetMsg').textContent = '실패: ' + e.message; } };
+  if ($('sDetect')) $('sDetect').onclick = async () => { if (!INFO.previsUrl) return toast('3D 프리비즈 파일이 없습니다'); $('sDetMsg').textContent = '찾는 중… (몇십 초 걸립니다)'; try { detected = (await api.detectCuts(P.previs, 0.05)).map(snapF); $('sDetMsg').textContent = '찾은 경계 ' + detected.length + '개'; } catch (e) { $('sDetMsg').textContent = '실패: ' + e.message; } };
   pane.querySelectorAll('[data-pk]').forEach(inp => inp.onchange = () => { const p = P.presets[inp.dataset.pk], f = inp.dataset.pf; let v = inp.value; if (f === 'fixed') v = v.split(/[,\s]+/).map(Number).filter(n => n > 0); else if (f !== 'name' && f !== 'note') v = +v; p[f] = v; touch(); renderTimeline(); if (p.custom && api.saveMyModel) api.saveMyModel(inp.dataset.pk, p); });
   pane.querySelectorAll('[data-addm]').forEach(bt => bt.onclick = () => { addKind = addKind === bt.dataset.addm ? null : bt.dataset.addm; renderSetPane(); if ($('maName')) $('maName').focus(); });
   if ($('maNo')) $('maNo').onclick = () => { addKind = null; renderSetPane(); };
@@ -1387,14 +1387,14 @@ function renderTimeline() {
     const c = C()[i], L = len(i), S = srcLen(i), changed = S != null && Math.abs(L - S) >= FR / 2;
     const tk = thumbKey(i), img = thumbs[tk] ? `<img src="${thumbs[tk]}" alt="">` : '';
     let extra = ''; if (changed && fit(i) === 'hold' && L > S) extra = `<span class="hold" style="left:${S / L * 100}%"></span>`;
-    const tag = S == null ? ' 릴없음' : !changed ? '' : fit(i) === 'speed' ? ` ×${(S / L).toFixed(2)}` : (L > S ? ' 정지' : ' 자름');
+    const tag = S == null ? ' 프리비즈 없음' : !changed ? '' : fit(i) === 'speed' ? ` ×${(S / L).toFixed(2)}` : (L > S ? ' 정지' : ' 자름');
     const bw = Math.max(3, L * pps - 2), tw = Math.min(bw, 96);
     return blk(i, 'th clip' + (changed ? ' edited' : '') + (S == null ? ' noreel' : '') + (selReel === i ? ' rsel' : '') + (MS.cuts.has(c.id) ? ' msel' : ''), `<span class="cth" style="width:${tw}px">${img}</span>${extra}${bw > tw + 14 ? `<span class="cnm" style="left:${tw + 5}px">${esc(c.id)}${c.shot ? ' · ' + esc(c.shot) : ''}</span>` : `<span class="cap">${c.id.slice(4)}</span>`}${bw > tw + 50 ? `<span class="dur">${fs2(L)}s${tag}</span>` : ''}`, ` title="${c.id} · ${fs2(L)}초${tag}\n우클릭: 레이블 색 · 줄 잠금"`, `--lc:${labelCut(c)}`) + `<span class="handle" data-h="${i}" style="left:${(ES[i] + L) * pps - 6}px" title="끌어서 길이 조절"></span>`;
   };
   // 생성 단위가 겹치면 대사처럼 줄을 나눔 (생성 영상·A1도 같은 줄)
   const uRow = {}; { const ends = []; [...P.units].sort((x, y) => unitRange(x)[0] - unitRange(y)[0]).forEach(u => { const [a, b] = unitRange(u); let r = ends.findIndex(e => e <= a + 1e-3); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = b; uRow[u.key] = r; }); uRow.n = Math.max(1, ends.length); }
   const UH = 40, GH = 54, AH = 28, rowSt = (u, h) => uRow.n > 1 ? `;top:${3 + uRow[u.key] * h}px;height:${h - 5}px;bottom:auto` : '';
-  const units = P.units.map(u => { const [a, b] = unitRange(u); const bad = unitIssues(u).some(x => x[0] === 'bad'); const pr = preset(u); return `<div class="blk un${bad ? ' bad' : ''}${u.id === selUnit ? ' cur' : ''}${MS.units.has(u.key) ? ' msel' : ''}" data-u="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--lc:${labelUnit(u)}${rowSt(u, UH)}" title="${u.id} · ${fs2(b - a)}초${pr ? ' · ' + esc(pr.name) : ''} — 우클릭: 삭제 · 상태 · 레이블 색 · 줄 잠금 · Alt+끌기: 복사"><span class="ln"><b>${u.id}</b> ${esc(pr ? pr.name : '')}</span><span class="ln note">${esc(u.status || '대기')}${(u.takes || []).length ? ' · 테이크 ' + u.takes.length : ''}</span><span class="uh l" data-uh="a"></span><span class="uh r" data-uh="b"></span></div>`; }).join('');
+  const units = P.units.map(u => { const [a, b] = unitRange(u); const bad = unitIssues(u).some(x => x[0] === 'bad'); const pr = preset(u); return `<div class="blk un${bad ? ' bad' : ''}${u.id === selUnit ? ' cur' : ''}${MS.units.has(u.key) ? ' msel' : ''}" data-u="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--lc:${labelUnit(u)}${rowSt(u, UH)}" title="${u.id} · ${fs2(b - a)}초${pr ? ' · ' + esc(pr.name) : ''} — 우클릭: 삭제 · 상태 · 레이블 색 · 줄 잠금 · Alt+끌기: 복사"><span class="ln"><b>${u.id}</b> ${esc(pr ? pr.name : '')}</span>${(u.takes || []).length ? `<span class="ln note">테이크 ${u.takes.length}</span>` : ''}<span class="uh l" data-uh="a"></span><span class="uh r" data-uh="b"></span></div>`; }).join('');
   const gen = P.units.map(u => {
     const [a, b] = unitRange(u), L = b - a, st = `left:${a * pps + 1}px;width:${Math.max(4, L * pps - 2)}px${rowSt(u, GH)}`;
     const take = u.pick && (u.takes || []).find(t => t.file === u.pick);
@@ -1437,12 +1437,12 @@ function renderTimeline() {
   const rows = [
     lane('ruler', '시간', ticks),
     lane('scn', '씬', scn),
+    lane('thumbs', '3D 프리비즈', C().map((c, i) => thumb(i)).join('')),
+    dlgLane(),
+    lane('vref', '영상 레퍼런스', vref),
     lane('units', '생성 단위', units, uRow.n > 1 ? { h: uRow.n * UH + 6, rh: UH } : {}),
     lane('gen', '생성 영상', gen, uRow.n > 1 ? { h: uRow.n * GH + 6, rh: GH } : {}),
-    lane('thumbs', '프리비즈', C().map((c, i) => thumb(i)).join('')),
-    lane('vref', '영상 레퍼런스', vref),
     lane('stl', '상태', P.units.map(u => { const [a, b] = unitRange(u), st = u.status || '대기'; return `<button type="button" class="blk stb su" data-su="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--sc:${STC[st] || 'var(--dim)'}${uRow.n > 1 ? `;top:${3 + uRow[u.key] * 24}px;height:19px;bottom:auto` : ''}" title="${u.id} · ${esc(st)} — 누르면 상태 바꾸기 (이 생성 단위의 컷 전체)"><span class="ln st"><i class="dot"></i><span class="stt">${(b - a) * pps > 90 ? u.id + ' · ' : ''}${esc(st)}</span></span></button>`; }).join('') || '<span class="lanehint">생성 단위를 만들면 단위마다 상태가 여기 나옵니다</span>', { gap: 1, ...(uRow.n > 1 ? { h: uRow.n * 24 + 6, rh: 24 } : {}) }),
-    dlgLane(),
     ...[1, 2, 3].map(tr => audLane(tr)),
   ];
   $('tlInner').innerHTML = rows.join('') + `${snapHitT != null ? `<div class="snapline" id="snapline" style="left:${snapHitT * pps}px"></div>` : ''}<div class="ph${pps / 24 >= 8 ? ' wide' : ''}" id="ph" style="left:${phX()}px;--fw:${pps / 24}px"></div>`;
@@ -1473,7 +1473,7 @@ $('tlInner').addEventListener('click', e => {
   const b = e.target.closest('.blk[data-i]'); if (b) { if (selUnit) { selUnit = null; syncToolSel(); renderTimeline(); } setCut(+b.dataset.i, { seek: true, scroll: false }); if (tab !== 'cut') setTab('cut'); }
 });
 
-/* 끌어다 놓기: 영상 파일을 생성 영상·생성 단위 줄(또는 생성 영상 모니터)에 놓으면 그 단위의 테이크로, 프리비즈 줄(또는 프리비즈 모니터)에 놓으면 3D 릴로 */
+/* 끌어다 놓기: 영상 파일을 생성 영상·생성 단위 줄(또는 생성 영상 모니터)에 놓으면 그 단위의 테이크로, 프리비즈 줄(또는 프리비즈 모니터)에 놓으면 3D 프리비즈로 */
 const VIDEO_RE = /\.(mp4|mov|m4v|webm)$/i;
 const dropFiles = e => { let inner = null; try { inner = JSON.parse(e.dataTransfer?.getData('application/x-jb-paths') || 'null'); } catch {} if (Array.isArray(inner) && inner.length) return inner.map(p => ({ p })).filter(x => VIDEO_RE.test(x.p)); return [...(e.dataTransfer?.files || [])].map(f => ({ f, p: api.pathOf ? api.pathOf(f) : f.path })).filter(x => x.p && VIDEO_RE.test(x.p)); };
 const IMG_RE = /\.(png|jpe?g|webp)$/i;
@@ -1558,21 +1558,21 @@ document.addEventListener('drop', async e => {
   } else if (d.kind === 'reel') {
     if (lockGuard('previs')) return;
     const f = files[0];
-    if (!(await uiConfirm(`${f.p.split(/[\\/]/).pop()}\n\n컷마다 지정한 구간(시작·끝 시간)은 그대로 쓰입니다.`, { title: '3D 릴을 이 영상으로 바꿀까요?', ok: '바꾸기' }))) return;
-    toast('3D 릴을 복사하는 중…', 20000);
+    if (!(await uiConfirm(`${f.p.split(/[\\/]/).pop()}\n\n컷마다 지정한 구간(시작·끝 시간)은 그대로 쓰입니다.`, { title: '3D 프리비즈을 이 영상으로 바꿀까요?', ok: '바꾸기' }))) return;
+    toast('3D 프리비즈을 복사하는 중…', 20000);
     let r; try { r = await api.setPrevisPath(f.p); } catch (err) { return toast('바꾸지 못했습니다: ' + err.message, 5000); }
     setPrevisUndoable(r);
-    toast('3D 릴을 ' + r.rel + '(으)로 바꿨습니다 (Ctrl+Z로 되돌리기)', 3500);
+    toast('3D 프리비즈을 ' + r.rel + '(으)로 바꿨습니다 (Ctrl+Z로 되돌리기)', 3500);
   }
 });
 
 // 직접 추가한 모델은 다른 프로젝트에도 쓰이게 브라우저에 따로 저장됨 → 되돌리기·다시 실행 때 그 저장도 맞춤
 const myModelFx = (k, before, after) => ({ undo: () => { if (api.saveMyModel) api.saveMyModel(k, before).catch(() => {}); if (tab === 'set') renderSetPane(); syncToolSel(); }, redo: () => { if (api.saveMyModel) api.saveMyModel(k, after).catch(() => {}); if (tab === 'set') renderSetPane(); syncToolSel(); } });
-// 3D 릴 바꾸기 (설정 탭에서 고르기 · 화면에 끌어다 놓기) — 되돌리면 영상·썸네일도 이전 것으로
+// 3D 프리비즈 바꾸기 (설정 탭에서 고르기 · 화면에 끌어다 놓기) — 되돌리면 영상·썸네일도 이전 것으로
 function setPrevisUndoable(r) {
   const before = { rel: P.previs, url: INFO.previsUrl }, after = { rel: r.rel, url: r.url };
   const put = v => { P.previs = v.rel; INFO.previsUrl = v.url; if (v.url) pv.src = v.url; else pv.removeAttribute('src'); thumbs = {}; requestThumbs(); if (tab === 'set') renderSetPane(); };
-  histBefore('3D 릴 바꾸기', null, { undo: () => put(before), redo: () => put(after) });
+  histBefore('3D 프리비즈 바꾸기', null, { undo: () => put(before), redo: () => put(after) });
   put(after); touch(true); applyVideo(true);
 }
 // 오디오 파일을 A2·A3 줄에 놓기: 프로젝트 ‘미디어’ 폴더로 복사(이미 프로젝트 안이면 그대로) → 놓은 위치부터 차례로
@@ -1809,7 +1809,7 @@ $('tlInner').addEventListener('contextmenu', e => {
     return;
   }
   const th = e.target.closest('.trk.thumbs .blk[data-i]');
-  if (th) { const c = C()[+th.dataset.i], i = +th.dataset.i; return openMenu(X, Y, `${c.id} (프리비즈)`, [...delIt('cut', c.id, '컷 삭제 — 뒤가 당겨짐'), ...(hasSrc(i) ? [{ label: '3D 릴만 빼기 (컷은 남기고 검은 화면)', fn: () => deleteReel(i) }] : []), { sep: 1 }, ...pal(labelCut(c), 'cut', c), { sep: 1 }, lockIt]); }
+  if (th) { const c = C()[+th.dataset.i], i = +th.dataset.i; return openMenu(X, Y, `${c.id} (프리비즈)`, [...delIt('cut', c.id, '컷 삭제 — 뒤가 당겨짐'), ...(hasSrc(i) ? [{ label: '3D 프리비즈만 빼기 (컷은 남기고 검은 화면)', fn: () => deleteReel(i) }] : []), { sep: 1 }, ...pal(labelCut(c), 'cut', c), { sep: 1 }, lockIt]); }
   const gb = e.target.closest('.trk.gen .blk[data-u]');
   if (gb) { const u = P.units.find(x => x.id === gb.dataset.u); if (!u) return; return openMenu(X, Y, `${u.id} 생성 영상`, [...(u.pick ? delIt('gen', u.key, '생성 영상 빼기 (파일은 남음)') : []), ...pal(labelGen(u), 'gen', u), { sep: 1 }, lockIt]); }
   const ub = e.target.closest('.trk.units .blk[data-u]');
@@ -2239,7 +2239,7 @@ function genWhere(kind, o, g, m, part) {
 function genVideoRow(kind, o, g, m, part) {
   const w = genWhere(kind, o, g, m, part), what = kind === 'u' ? (genParts(g, m) ? '이 파트 구간' : '이 생성 단위 구간') : '이 컷 하나';
   if (!w.length) return ['참조 영상', `‘참조 영상’ 칸에 ${what}만의 프리비즈 넣기 · 이 컷은 생성 단위에 들어 있지 않아 패키지가 만들어지지 않습니다 — 컷을 생성 단위에 넣고 패키지를 만들어 주세요`];
-  return ['참조 영상', `‘참조 영상’ 칸에 프리비즈.mp4 넣기 (${what}만의 3D 릴) · 위치: ${w.map(x => x + '\\참조 영상').join(' 또는 ')}`];
+  return ['참조 영상', `‘참조 영상’ 칸에 프리비즈.mp4 넣기 (${what}만의 3D 프리비즈) · 위치: ${w.map(x => x + '\\참조 영상').join(' 또는 ')}`];
 }
 function genImgRow(kind, o, g, m, part) {
   const sl = genSlot(g, m, part), w = genWhere(kind, o, g, m, part);
@@ -2351,11 +2351,11 @@ async function buildExport(u) {
     head.push('');
   }
   if (u.notes) head.push('[메모]', u.notes);
-  const rows = [['컷 ID', '씬', '단위 안 시작(초)', '단위 안 끝(초)', '길이(초)', '3D 릴 시작(초)', '3D 릴 끝(초)', '재생 방식', '카메라', '장소', '등장', '장면 설명', '대사', '노래/효과음', '컷 프롬프트', '메모', '레퍼런스', '편집용 자막']];
+  const rows = [['컷 ID', '씬', '단위 안 시작(초)', '단위 안 끝(초)', '길이(초)', '3D 프리비즈 시작(초)', '3D 프리비즈 끝(초)', '재생 방식', '카메라', '장소', '등장', '장면 설명', '대사', '노래/효과음', '컷 프롬프트', '메모', '레퍼런스', '편집용 자막']];
   const md = [`# ${u.id} 컷 정보`, '', `모델 ${pr ? pr.name : '미정'} · 길이 ${fs2(B - A)}초 · 편집 ${fs2(A)}–${fs2(B)}초`, '', '| 시간 | 컷 | 카메라 | 내용 | 대사 |', '|---|---|---|---|---|'];
   for (const i of cs) {
     const c = C()[i], s = Math.max(ES[i], A) - A, e = Math.min(ES[i] + len(i), B) - A;
-    rows.push([c.id, c.scene, fs2(s), fs2(e), fs2(e - s), c.srcIn != null ? c.srcIn.toFixed(3) : '', c.srcOut != null ? c.srcOut.toFixed(3) : '', !hasSrc(i) ? '릴 없음' : fit(i) === 'speed' ? '속도 ×' + rate(i).toFixed(3) : '원래 속도', c.shot, c.loc, c.cast.join(' '), stripSubs(c.desc), dlgOfCut(i).map(d => (isInner(d[1]) ? '속마음 ' + d[0] + ': ' + innerText(d[1]) : d[0] + ': ' + d[1])).join(' / '), c.snd, c.prompt, c.notes, (c.refs || []).filter(k => P.refs[k]).map(k => P.refs[k].name).join(' / '), subsOf(c.desc).join(', ')]);
+    rows.push([c.id, c.scene, fs2(s), fs2(e), fs2(e - s), c.srcIn != null ? c.srcIn.toFixed(3) : '', c.srcOut != null ? c.srcOut.toFixed(3) : '', !hasSrc(i) ? '프리비즈 없음' : fit(i) === 'speed' ? '속도 ×' + rate(i).toFixed(3) : '원래 속도', c.shot, c.loc, c.cast.join(' '), stripSubs(c.desc), dlgOfCut(i).map(d => (isInner(d[1]) ? '속마음 ' + d[0] + ': ' + innerText(d[1]) : d[0] + ': ' + d[1])).join(' / '), c.snd, c.prompt, c.notes, (c.refs || []).filter(k => P.refs[k]).map(k => P.refs[k].name).join(' / '), subsOf(c.desc).join(', ')]);
     md.push(`| ${fs2(s)}–${fs2(e)} | ${c.id} | ${(c.shot || '').replace(/\|/g, '/')} | ${stripSubs(c.desc).replace(/\n+/g, ' ').replace(/\|/g, '/')} | ${dlgOfCut(i).map(d => d[0] + ': ' + d[1]).join('<br>').replace(/\|/g, '/')} |`);
   }
   return {
@@ -2388,7 +2388,7 @@ function genExport(u, A, B, cs) {
   return { slots, videos };
 }
 async function sheetCsv() {
-  const rows = [['컷 ID', '씬', '편집 시작(초)', '편집 끝(초)', '길이(초)', '3D 릴 시작(초)', '3D 릴 끝(초)', '상태', '생성 단위', '카메라', '장소', '등장', '장면 설명', '대사', '컷 프롬프트', '메모']];
+  const rows = [['컷 ID', '씬', '편집 시작(초)', '편집 끝(초)', '길이(초)', '3D 프리비즈 시작(초)', '3D 프리비즈 끝(초)', '상태', '생성 단위', '카메라', '장소', '등장', '장면 설명', '대사', '컷 프롬프트', '메모']];
   C().forEach((c, i) => rows.push([c.id, c.scene, fs2(ES[i]), fs2(ES[i] + len(i)), fs2(len(i)), c.srcIn ?? '', c.srcOut ?? '', c.status || '대기', P.units.filter(u => unitCuts(u).includes(i)).map(u => u.id).join(' '), c.shot, c.loc, c.cast.join(' '), c.desc, dlgOfCut(i).map(d => d[0] + ': ' + d[1]).join(' / '), c.prompt, c.notes]));
   return api.csv(rows);
 }
@@ -2403,7 +2403,7 @@ const EX_ITEMS = [
   ['prompt', '프롬프트', '각 폴더의 프롬프트.txt — 그대로 붙여 넣는 프롬프트만'],
   ['settings', '설정값', '각 폴더의 설정값.txt — 넣을 파일 순서 · 길이·화질 등'],
   ['refs', '참조 이미지', '각 폴더의 참조 이미지 — 파일 이름 앞 번호 = 프롬프트 속 이미지 번호'],
-  ['previs', '참조 영상 (프리비즈)', '각 폴더의 참조 영상\\프리비즈.mp4 — 그 구간만의 3D 릴'],
+  ['previs', '참조 영상 (프리비즈)', '각 폴더의 참조 영상\\프리비즈.mp4 — 그 구간만의 3D 프리비즈'],
   ['plan', '배치도 영상', '배치도\\배치도.mp4 — 평면도·인물 위치·동선·카메라 (확인용, 생성 도구에는 넣지 않음) · 컷별 폴더를 고르면 배치도\\컷별\\컷ID.mp4도'],
   ['cuts', '컷별 폴더', '컷별\\컷ID\\모델 이름… — 컷 하나씩 만들 때'],
   ['info', '참고 자료', '참고 — 단위 요약 · 컷 정보 · 첫/마지막 프레임'],
@@ -2450,7 +2450,7 @@ $('exGo').onclick = async () => {
     const ids = [...document.querySelectorAll('[data-exu]:checked')].map(b => b.dataset.exu), items = [...document.querySelectorAll('[data-exi]:checked')].map(b => b.dataset.exi);
     for (const id of exIds) { const c = $('ex-' + id); if (c) c.textContent = ids.includes(id) ? '대기' : ''; }
     const units = []; for (const id of ids) units.push(await buildExport(P.units.find(x => x.id === id)));
-    if (items.includes('previs') && !INFO.previsUrl) toast('3D 릴(프리비즈) 영상이 연결되어 있지 않아 프리비즈 영상은 만들지 못합니다 — 설정 탭에서 3D 릴을 연결하세요', 5000);
+    if (items.includes('previs') && !INFO.previsUrl) toast('3D 프리비즈(프리비즈) 영상이 연결되어 있지 않아 프리비즈 영상은 만들지 못합니다 — 설정 탭에서 3D 프리비즈을 연결하세요', 5000);
     const res = await api.exportUnits({ units, items, summaryCsv: await summaryCsv(), sheetCsv: await sheetCsv(), previs: P.previs, renderPrevis: items.includes('previs') && !!INFO.previsUrl });
     // 배치도 영상: 단위마다 배치도\배치도.mp4 (+ 컷별 폴더를 고르면 배치도\컷별\컷ID.mp4)
     if (items.includes('plan')) for (let k = 0; k < res.length; k++) {
@@ -2520,7 +2520,7 @@ async function renderPlanRange(A, B, tag, rel, prog, fps) {
 const BASE_REFS = new Set();
 // 항목별로 옮기는 필드 (컷 / 생성 단위)
 const SH_ITEMS = [
-  { k: 'len', name: '타임라인 길이', sub: '컷 길이 · 길이를 바꿨을 때 맞춤 방식 · 3D 릴 구간', cut: ['len', 'fit', 'srcIn', 'srcOut'], unit: [] },
+  { k: 'len', name: '타임라인 길이', sub: '컷 길이 · 길이를 바꿨을 때 맞춤 방식 · 3D 프리비즈 구간', cut: ['len', 'fit', 'srcIn', 'srcOut'], unit: [] },
   { k: 'plan', name: '배치도', sub: '평면도 · 인물 위치 · 정면 방향 · 동선 · 카메라', cut: ['plan', 'marks'], unit: [] },
   { k: 'prompt', name: '프롬프트', sub: '컷 프롬프트 · 생성 단위 프롬프트', cut: ['prompt'], unit: ['prompt'] },
   { k: 'refs', name: '레퍼런스', sub: '컷·생성 단위의 레퍼런스 선택 · 새로 추가한 레퍼런스 이미지', cut: ['refs'], unit: ['extraRefs', 'excludeRefs'] },
@@ -2547,7 +2547,7 @@ const syncScenes = linkAll('shScope', '[data-shsc]', 'scenes', () => [C()[cur].s
 const syncItems = linkAll('shItemScope', '[data-shit]', 'pick', () => ['prompt']);
 $('shScenes').addEventListener('change', syncScenes);
 $('shItems').addEventListener('change', syncItems);
-$('bShareOut').onclick = () => {
+if ($('bShareOut')) $('bShareOut').onclick = () => {
   const sAll = document.querySelector('input[name=shScope]:checked').value === 'all', iAll = document.querySelector('input[name=shItemScope]:checked').value === 'all';
   const keepItems = new Set([...document.querySelectorAll('[data-shit]:checked')].map(b => b.value));
   $('shScenes').innerHTML = allScenes().map(s => `<label class="ck"><input type="checkbox" data-shsc value="${s}"${sAll || s === C()[cur].scene ? ' checked' : ''}> ${s}</label>`).join('');
@@ -2624,7 +2624,7 @@ function shareDiff(d) {
   if (out.dlg) { const key = x => { const [a, b] = dlgRange(x); return JSON.stringify([x.who, x.text, r4(a), r4(b)]); }; const mine = (P.dlg || []).filter(x => d.scenes.includes(sceneAt(dlgRange(x)[0]))).map(key), theirs = (d.dlg || []).map(key); out.dlg = { same: mine.length === theirs.length && mine.every(x => theirs.includes(x)), n: theirs.length }; }
   return out;
 }
-$('bShareIn').onclick = async () => {
+if ($('bShareIn')) $('bShareIn').onclick = async () => {
   let d; try { d = await api.shareOpen(); } catch (e) { toast('가져오지 못했습니다: ' + e.message, 5000); return; } if (!d) return;
   if (d.format !== 2) { // 예전 공유 파일(.json): 컷 전체 필드 + 생성 단위 구성
     d.items = ['len', 'plan', 'prompt', 'refs', 'status'].concat(d.units ? ['units', 'status', 'prompt', 'refs'] : []);
@@ -2694,7 +2694,7 @@ $('shInGo').onclick = async () => {
     toast('가져오기를 마쳤습니다', 3000);
   } catch (e) { $('shInStatus').textContent = '실패: ' + e.message; $('shInGo').disabled = false; }
 };
-$('bOpenDir').onclick = () => api.open('');
+if ($('bOpenDir')) $('bOpenDir').onclick = () => api.open('');
 $('bSave').onclick = () => saveNow('manual');
 $('bUndo').onclick = () => undo();
 $('bRedo').onclick = () => redo();
@@ -2934,7 +2934,7 @@ const jsonPre = s => JSON.stringify(s).slice(0, -1); // "경로  (닫는 따옴�
 const usesOf = rel => { const j = snapState(), F = jsonPre(rel); return j.split(F + '"').length - 1 + j.split(F + '/').length - 1; };
 function relRewrite(pairs) { let j = snapState(); for (const { from, to } of pairs) { const F = jsonPre(from), T = jsonPre(to); j = j.split(F + '"').join(T + '"').split(F + '/').join(T + '/'); } return j; }
 const isPrevis = r => P.previs && (P.previs === r || P.previs.startsWith(r + '/'));
-const prevGuard = rels => { if (rels.some(isPrevis)) { toast('3D 릴로 쓰는 파일(또는 그 폴더)은 여기서 옮기거나 지울 수 없습니다 — 설정 탭에서 다른 3D 릴로 바꾼 뒤 해 주세요', 5000); return true; } return false; };
+const prevGuard = rels => { if (rels.some(isPrevis)) { toast('3D 프리비즈로 쓰는 파일(또는 그 폴더)은 여기서 옮기거나 지울 수 없습니다 — 설정 탭에서 다른 3D 프리비즈로 바꾼 뒤 해 주세요', 5000); return true; } return false; };
 async function mbMovePairs(pairs, label) {
   pairs = pairs.filter(x => x.from && x.to && x.from !== x.to); if (!pairs.length) return;
   if (prevGuard(pairs.map(x => x.from))) return;

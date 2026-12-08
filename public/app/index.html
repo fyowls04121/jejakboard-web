@@ -24,16 +24,10 @@
     </div>
     <span class="spacer"></span>
     <div class="tgroup themeseg" id="themeSeg" role="group" aria-label="화면 테마"><button class="ibtn" type="button" data-theme-set="light"></button><button class="ibtn" type="button" data-theme-set="gray"></button><button class="ibtn" type="button" data-theme-set="dark"></button></div>
-    <div class="tgroup" role="group" aria-label="팀 공유">
-      <span class="glabel">팀 공유</span>
-      <button class="btn sm" id="bShareOut" type="button" title="내 작업을 팀원에게 보낼 공유 파일(.zip)로 저장">보내기</button>
-      <button class="btn sm" id="bShareIn" type="button" title="팀원이 보낸 공유 파일로 덮어쓰기">가져오기</button>
-    </div>
     <div class="tgroup" role="group" aria-label="내보내기">
       <span class="glabel">내보내기</span>
-      <button class="btn sm" id="bOpenDir" type="button" title="프로젝트 전체(파일 포함)를 ZIP으로 내려받기 — 다른 컴퓨터에서 ‘프로젝트 ZIP 열기’로 이어서 작업">프로젝트 ZIP 받기</button>
-      <button class="btn sm" id="bPremiere" type="button" title="프리미어 프로에서 열 수 있는 XML로 내보내기">프리미어 XML</button>
-      <button class="btn sm primary" id="bExportAll" type="button" title="생성 단위마다 프롬프트마다 폴더를 만들어 프롬프트·설정값·참조 이미지·참조 영상(프리비즈)을 묶습니다">생성 패키지 만들기</button>
+      <button class="btn sm" id="bExportAll" type="button" title="생성 단위마다 폴더를 만들어 프롬프트 · 설정값 · 참조 이미지 · 3D 프리비즈 구간을 묶습니다 — AI 영상 생성에 바로 씀">생성 패키지 만들기</button>
+      <button class="btn sm" id="bPremiere" type="button" title="가편집한 타임라인을 프리미어 프로에서 열 수 있는 XML로 내보내기">프리미어로 내보내기</button>
     </div>
   </header>
 
@@ -53,7 +47,7 @@
   </section>
   <div class="split v" id="splitB" role="separator" aria-orientation="vertical" title="끌어서 파일 패널 넓이 조절 (두 번 누르면 기본 크기)"></div>
     <section class="left" id="leftMon">
-      <div class="mon-h pvh"><span class="mon-t">프로그램: <b id="pvSrc">프리비즈 (3D 릴)</b></span><span class="tag" id="pvTag">편집 길이 기준 재생</span></div>
+      <div class="mon-h pvh"><span class="mon-t">프로그램: <b id="pvSrc">3D 프리비즈</b></span><span class="tag" id="pvTag">편집 길이 기준 재생</span></div>
       <div class="screen mon-pv" id="pvScreen">
         <div class="pip-rs" title="끌어서 크기 조절"></div>
         <video id="pv" muted playsinline preload="auto"></video>
@@ -97,7 +91,8 @@
       <div class="tabs" role="tablist">
         <button role="tab" class="tab on" data-tab="list" type="button" title="모든 컷과, 컷이 생성 단위로 어떻게 묶였는지">컷 목록</button>
         <button role="tab" class="tab" data-tab="cut" type="button" title="지금 컷의 장면 설명 · 대사 · 배치도 · 프롬프트">컷 정보</button>
-        <button role="tab" class="tab" data-tab="lib" type="button">레퍼런스</button>
+        <button role="tab" class="tab" data-tab="lib" type="button" title="이미지 레퍼런스와 등장인물">레퍼런스</button>
+        <button role="tab" class="tab" data-tab="unit" type="button" title="AI로 한 번에 만들 구간 · 모델 · 프롬프트 · 생성 영상">생성 단위</button>
         <button role="tab" class="tab" data-tab="set" type="button">설정</button>
       </div>
       <div class="pane" id="pane-list"></div>
@@ -127,7 +122,7 @@
       <span class="spacer"></span>
       <label class="note" for="newTool" id="newToolLbl" style="white-space:nowrap">새 생성 단위 모델</label>
       <select id="newTool" class="sel" title="생성 단위 줄에서 우클릭으로 추가할 때 쓸 생성형 AI 모델 — 모델의 최소~최대 길이 안으로만 만들어집니다"></select>
-      <button class="btn sm" id="bResetAll" type="button" title="길이를 바꾼 모든 컷을 3D 릴 길이로">전체 원래 길이로</button>
+      <button class="btn sm" id="bResetAll" type="button" title="길이를 바꾼 모든 컷을 3D 프리비즈 길이로">전체 원래 길이로</button>
       <button class="btn sm" id="bResetCancel" type="button" hidden>취소</button>
       <div class="tgroup zoom" role="group" aria-label="확대/축소">
         <button class="ibtn" id="zOut" type="button" title="축소 (Alt+휠)">−</button>
@@ -169,7 +164,7 @@
     <h3>프리미어 프로로 내보내기</h3>
     <p class="note">타임라인 배치를 프리미어에서 열 수 있는 XML 파일로 저장합니다. 프리미어에서 <b>파일 → 가져오기</b>로 이 XML을 고르면 같은 배치의 시퀀스가 만들어집니다. 웹 버전은 XML과 영상 파일을 ZIP 하나로 받습니다. ZIP을 풀고 XML을 가져온 뒤 ‘미디어 오프라인’이 뜨면 첫 파일만 ‘미디어 연결’로 찾아 주면 나머지는 같은 폴더 구조로 자동 연결됩니다.</p>
     <div class="row"><label class="ck"><input type="radio" name="premScope" value="all" checked> 전체</label><label class="ck"><input type="radio" name="premScope" value="scene"> 현재 씬만 <span class="note" id="premSceneName"></span></label></div>
-    <label class="ck"><input type="checkbox" id="premV1" checked> V1 — 3D 릴 (컷마다 잘라서, 바꾼 길이·속도 반영)</label>
+    <label class="ck"><input type="checkbox" id="premV1" checked> V1 — 3D 프리비즈 (컷마다 잘라서, 바꾼 길이·속도 반영)</label>
     <label class="ck"><input type="checkbox" id="premV2" checked> V2 — 생성 영상 (생성 단위마다 고른 테이크, 소리가 있으면 A1에)</label>
     <label class="ck"><input type="checkbox" id="premMk" checked> 컷 마커 (컷 ID와 장면 설명)</label>
     <div class="row"><span class="note" id="premStatus"></span><span class="spacer"></span><button class="btn" id="premCancel" type="button">닫기</button><button class="btn primary" id="premGo" type="button">XML 만들기</button></div>

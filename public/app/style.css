@@ -586,7 +586,7 @@ footer.status .saved{min-width:96px;text-align:right}
 .blk.a1{cursor:pointer}
 /* 영상 레퍼런스 줄 · 모니터 */
 .trk.vref{min-height:44px}
-.trk.vref .lbl .lbt{white-space:normal;line-height:1.2;word-break:keep-all}
+.trk.vref .lbl .lbt,.trk.thumbs .lbl .lbt{white-space:normal;line-height:1.2;word-break:keep-all}
 .blk.au.vr{background-image:none;background-color:color-mix(in srgb,var(--lc) 45%,var(--panel2));border-color:color-mix(in srgb,var(--lc) 70%,transparent)}
 .blk.au.vr .cth{z-index:0}
 .blk.au.vr .ah{z-index:3}
