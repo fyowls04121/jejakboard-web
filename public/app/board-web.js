@@ -78,13 +78,13 @@ const fresh = u => u + '?v=' + Date.now();
 function checkSize(files) {
   const big = files.filter(f => f.size > LIMIT.file);
   if (big.length) {
-    alert(`웹 버전에서는 파일 하나에 ${MB_(LIMIT.file)}까지 넣을 수 있습니다.\n\n너무 큰 파일 (${big.length}개):\n${big.map(f => `· ${f.name} — ${MB_(f.size)}`).join('\n')}\n\n영상을 낮은 해상도로 줄이거나 구간을 나눠서 넣어 주세요.\n(설치형 앱으로 발전하면 용량 제한 없이 쓸 수 있게 만들 예정입니다)`);
+    uiAlert(`웹 버전에서는 파일 하나에 ${MB_(LIMIT.file)}까지 넣을 수 있습니다.\n\n너무 큰 파일 (${big.length}개):\n${big.map(f => `· ${f.name} — ${MB_(f.size)}`).join('\n')}\n\n영상을 낮은 해상도로 줄이거나 구간을 나눠서 넣어 주세요.\n(설치형 앱으로 발전하면 용량 제한 없이 쓸 수 있게 만들 예정입니다)`);
   }
   return files.filter(f => f.size <= LIMIT.file);
 }
 async function checkProjectRoom(add) {
   const used = await VFS.size();
-  if (used + add > LIMIT.project) { alert(`웹 버전에서는 프로젝트 하나에 ${MB_(LIMIT.project)}까지 권장합니다.\n지금 ${MB_(used)} + 새 파일 ${MB_(add)}\n\n쓰지 않는 생성 영상이나 테이크를 지우거나, 프로젝트를 나눠 주세요.`); return false; }
+  if (used + add > LIMIT.project) { await uiAlert(`웹 버전에서는 프로젝트 하나에 ${MB_(LIMIT.project)}까지 권장합니다.\n지금 ${MB_(used)} + 새 파일 ${MB_(add)}\n\n쓰지 않는 생성 영상이나 테이크를 지우거나, 프로젝트를 나눠 주세요.`); return false; }
   return true;
 }
 
@@ -329,6 +329,32 @@ const WCSS = `
 .wl-busy{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;text-align:center;padding:20px}`;
 function busy(msg) { let el = document.getElementById('wlBusy'); if (msg == null) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'wlBusy'; el.className = 'wl-busy'; document.body.appendChild(el); } el.textContent = msg; }
 const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* ================= 유리 창 확인 · 알림 · 이름 입력 (브라우저 기본 창 대신) =================
+   uiAlert(글) · uiConfirm(글, {ok, cancel, danger}) → true/false · uiPrompt(글, 기본값) → 글자 또는 null */
+function uiDialog(msg, o = {}) {
+  return new Promise(res => {
+    const prev = document.activeElement, wrap = document.createElement('div');
+    wrap.className = 'jb-dlg'; wrap.innerHTML = `<div class="jb-dlg-card" role="${o.kind === 'alert' ? 'alertdialog' : 'dialog'}" aria-modal="true" aria-labelledby="jbDlgMsg">
+      ${o.title ? `<h3>${escH(o.title)}</h3>` : ''}<p id="jbDlgMsg"></p>${o.kind === 'prompt' ? '<input type="text" class="jb-dlg-in" aria-labelledby="jbDlgMsg">' : ''}
+      <div class="jb-dlg-act">${o.kind === 'alert' ? '' : `<button class="btn" type="button" data-v="0">${escH(o.cancel || '취소')}</button>`}<button class="btn primary${o.danger ? ' danger' : ''}" type="button" data-v="1">${escH(o.ok || '확인')}</button></div></div>`;
+    wrap.querySelector('p').textContent = String(msg ?? '');
+    const inp = wrap.querySelector('input'); if (inp) inp.value = o.value ?? '';
+    const close = v => { document.removeEventListener('keydown', key, true); wrap.remove(); try { prev && prev.focus && prev.focus(); } catch {} res(o.kind === 'prompt' ? (v ? inp.value : null) : o.kind === 'alert' ? undefined : !!v); };
+    const key = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(0); }
+      else if (e.key === 'Enter' && !e.isComposing && (e.target === inp || !e.target.closest('.jb-dlg-act'))) { e.preventDefault(); e.stopPropagation(); close(1); }
+      else if (e.key === 'Tab') { const f = [...wrap.querySelectorAll('input,button')], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+      else if (!wrap.contains(e.target)) e.stopPropagation(); // 창이 떠 있는 동안 단축키(Space 재생 등)가 뒤에서 돌지 않게
+    };
+    wrap.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) close(+b.dataset.v); else if (e.target === wrap && o.kind !== 'alert') close(0); });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(wrap);
+    if (inp) { inp.focus(); inp.select(); } else wrap.querySelector('[data-v="1"]').focus();
+  });
+}
+window.uiAlert = (msg, o) => uiDialog(msg, { ...o, kind: 'alert' });
+window.uiConfirm = (msg, o) => uiDialog(msg, { ...o, kind: 'confirm' });
+window.uiPrompt = (msg, value, o) => uiDialog(msg, { ...o, kind: 'prompt', value });
 function limitHtml() {
   return `<div class="wl-limit"><b>웹 버전 안내 — 용량 제한</b> 이 웹사이트는 대회 양식에 맞춘 체험판입니다. 파일은 서버로 올라가지 않고 <b>이 브라우저 안에만</b> 저장됩니다.
   <ul><li>파일 하나 <b>${MB_(LIMIT.file)}</b>까지, 프로젝트 하나 <b>${MB_(LIMIT.project)}</b>까지 권장 (브라우저 저장 공간 기준)</li>
@@ -357,14 +383,14 @@ async function welcome(msg, mode) {
     document.body.appendChild(el);
     const $w = id => el.querySelector('#' + id), say = t => { $w('wlMsg').textContent = t; };
     const done = async info => { el.remove(); resolve(info); };
-    el.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => { busy('여는 중…'); try { const p = list.find(x => x.id === b.dataset.open); done(await (p && p.title === SAMPLE_TITLE ? openSample() : openProject(b.dataset.open))); } catch (e) { alert(e.message); } busy(null); });
+    el.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => { busy('여는 중…'); try { const p = list.find(x => x.id === b.dataset.open); done(await (p && p.title === SAMPLE_TITLE ? openSample() : openProject(b.dataset.open))); } catch (e) { uiAlert(e.message); } busy(null); });
     el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-      const p = list.find(x => x.id === b.dataset.del); if (!confirm(`‘${p.title}’ 프로젝트와 그 안의 파일을 이 브라우저에서 지웁니다.\n되돌릴 수 없습니다. 필요하면 먼저 ‘프로젝트 ZIP으로 받기’를 해 두세요.\n\n지울까요?`)) return;
+      const p = list.find(x => x.id === b.dataset.del); if (!(await uiConfirm(`‘${p.title}’ 프로젝트와 그 안의 파일을 이 브라우저에서 지웁니다.\n되돌릴 수 없습니다. 필요하면 먼저 ‘프로젝트 ZIP으로 받기’를 해 두세요.`, { title: '프로젝트 지우기', ok: '지우기', danger: true }))) return;
       busy('지우는 중…'); await projDrop(p.id); busy(null); el.remove(); resolve(await welcome());
     });
-    $w('wlSample').onclick = async () => { try { done(await openSample()); } catch (e) { busy(null); alert('샘플을 열지 못했습니다: ' + e.message); } };
-    $w('wlZip').onclick = async () => { const [f] = await pickFiles('.zip,application/zip', false); if (!f) return; if (f.size > LIMIT.project) { alert(`웹 버전에서는 프로젝트 하나에 ${MB_(LIMIT.project)}까지 권장합니다.\n이 ZIP은 ${MB_(f.size)}라 열 수 없습니다.\n\n쓰지 않는 영상을 빼고 다시 받거나, 프로젝트를 나눠 주세요.`); return; } try { done(await importProjectZip(f)); } catch (e) { busy(null); alert('열지 못했습니다: ' + e.message); } };
-    $w('wlGo').onclick = async () => { try { busy('새 프로젝트를 여는 중…'); done(await createBlank()); } catch (er) { alert('만들지 못했습니다: ' + er.message); } busy(null); };
+    $w('wlSample').onclick = async () => { try { done(await openSample()); } catch (e) { busy(null); uiAlert('샘플을 열지 못했습니다: ' + e.message); } };
+    $w('wlZip').onclick = async () => { const [f] = await pickFiles('.zip,application/zip', false); if (!f) return; if (f.size > LIMIT.project) { uiAlert(`웹 버전에서는 프로젝트 하나에 ${MB_(LIMIT.project)}까지 권장합니다.\n이 ZIP은 ${MB_(f.size)}라 열 수 없습니다.\n\n쓰지 않는 영상을 빼고 다시 받거나, 프로젝트를 나눠 주세요.`); return; } try { done(await importProjectZip(f)); } catch (e) { busy(null); uiAlert('열지 못했습니다: ' + e.message); } };
+    $w('wlGo').onclick = async () => { try { busy('새 프로젝트를 여는 중…'); done(await createBlank()); } catch (er) { uiAlert('만들지 못했습니다: ' + er.message); } busy(null); };
   });
 }
 // 빈 프로젝트 바로 만들기 — 나머지는 작업 화면 안 ‘처음 시작하기’ 안내에서
@@ -469,7 +495,7 @@ async function pcHandle(p) { // /pc/<id>/a/b
 const pcUrls = []; const pcUrl = f => { const u = URL.createObjectURL(f); pcUrls.push(u); if (pcUrls.length > 400) URL.revokeObjectURL(pcUrls.shift()); return u; };
 let pcLast = 0;
 async function pcConnect() {
-  if (!window.showDirectoryPicker) { alert('이 브라우저는 PC 폴더 연결을 지원하지 않습니다.\n크롬이나 엣지를 쓰거나, ＋ 버튼으로 파일을 골라 가져오세요.'); return null; }
+  if (!window.showDirectoryPicker) { uiAlert('이 브라우저는 PC 폴더 연결을 지원하지 않습니다.\n크롬이나 엣지를 쓰거나, ＋ 버튼으로 파일을 골라 가져오세요.'); return null; }
   if (Date.now() - pcLast < 4000) return null; pcLast = Date.now(); // 창이 연달아 뜨지 않게
   let h; try { h = await window.showDirectoryPicker({ mode: 'read' }); } catch { return null; }
   for (const [oid, oh] of PCH) { try { if (await oh.isSameEntry(h)) return { id: oid, name: oh.name }; } catch {} } // 이미 연결한 폴더면 그대로
@@ -501,7 +527,7 @@ B.renameProject = async name => { name = String(name || '').trim(); if (!name) t
 B.open = async rel => { // 폴더 열기 → ZIP으로 받기 · 파일 → 새 탭
   rel = rel || '';
   if (rel && await VFS.exists(rel)) { window.open(vfsUrl(rel), '_blank'); return ''; }
-  if (rel) { try { const r = await outSave(rel, true); if (r && r.ok) { const t = window.__boardWeb && window.__boardWeb.toast; const m = `PC 폴더 ‘${r.name}’ 안 ${rel}에 저장했습니다${r.n ? ` (파일 ${r.n}개)` : ''}`; if (t) t(m, 5000); else alert(m); return ''; } } catch (e) { alert(e.message); return ''; } }
+  if (rel) { try { const r = await outSave(rel, true); if (r && r.ok) { const t = window.__boardWeb && window.__boardWeb.toast; const m = `PC 폴더 ‘${r.name}’ 안 ${rel}에 저장했습니다${r.n ? ` (파일 ${r.n}개)` : ''}`; if (t) t(m, 5000); else uiAlert(m); return ''; } } catch (e) { uiAlert(e.message); return ''; } }
   const name = (rel ? sanitize(rel.split('/').pop()) : sanitize(DATA.title || '프로젝트')) + '.zip';
   busy('ZIP 파일로 묶는 중…');
   try {
@@ -509,7 +535,7 @@ B.open = async rel => { // 폴더 열기 → ZIP으로 받기 · 파일 → 새 
     // 프리미어 XML: 영상도 같은 폴더 구조로 함께 넣음 (XML은 편집_프리미어/, 영상은 원래 경로)
     if (rel === '편집_프리미어' && lastPremiere) { for (const r of lastPremiere) { const b = await VFS.blob(r); if (b && !entries.some(e => e.name === r)) entries.push({ name: r, blob: b }); } }
     else if (rel) entries = entries.map(e => ({ ...e, name: e.name.slice(rel.length + 1) }));
-    if (!entries.length) { busy(null); alert('아직 이 폴더에 파일이 없습니다.'); return ''; }
+    if (!entries.length) { busy(null); uiAlert('아직 이 폴더에 파일이 없습니다.'); return ''; }
     download(await makeZip(entries), name);
   } finally { busy(null); }
   return '';
@@ -573,10 +599,10 @@ async function outSave(rel, ask) {
 B.outSupported = () => !!window.showDirectoryPicker;
 B.outInfo = async () => { const o = await outGet(); if (!o || !o.h) return null; return { name: o.name, granted: await outPerm(o.h, false) }; };
 B.outConnect = async () => {
-  if (!window.showDirectoryPicker) { alert('이 브라우저는 PC 폴더에 바로 저장하는 기능을 지원하지 않습니다.\n크롬이나 엣지에서 열거나, ZIP으로 받아 주세요.'); return null; }
+  if (!window.showDirectoryPicker) { uiAlert('이 브라우저는 PC 폴더에 바로 저장하는 기능을 지원하지 않습니다.\n크롬이나 엣지에서 열거나, ZIP으로 받아 주세요.'); return null; }
   let h; try { h = await window.showDirectoryPicker({ id: 'jb-out', mode: 'readwrite', startIn: 'documents' }); } catch { return null; }
   if (!(await outPerm(h, true))) return null;
-  try { for (const d of OUT_TREE) await outDir(h, d); } catch (e) { alert('이 폴더에는 쓸 수 없습니다: ' + e.message); return null; }
+  try { for (const d of OUT_TREE) await outDir(h, d); } catch (e) { uiAlert('이 폴더에는 쓸 수 없습니다: ' + e.message); return null; }
   await kvSet(outKey(), { name: h.name, h });
   return { name: h.name };
 };

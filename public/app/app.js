@@ -1551,7 +1551,7 @@ document.addEventListener('drop', async e => {
   } else if (d.kind === 'reel') {
     if (lockGuard('previs')) return;
     const f = files[0];
-    if (!confirm(`3D 릴을 이 영상으로 바꿀까요?\n${f.p.split(/[\\/]/).pop()}\n\n컷마다 지정한 구간(시작·끝 시간)은 그대로 쓰입니다.`)) return;
+    if (!(await uiConfirm(`${f.p.split(/[\\/]/).pop()}\n\n컷마다 지정한 구간(시작·끝 시간)은 그대로 쓰입니다.`, { title: '3D 릴을 이 영상으로 바꿀까요?', ok: '바꾸기' }))) return;
     toast('3D 릴을 복사하는 중…', 20000);
     let r; try { r = await api.setPrevisPath(f.p); } catch (err) { return toast('바꾸지 못했습니다: ' + err.message, 5000); }
     setPrevisUndoable(r);
@@ -2953,14 +2953,14 @@ function mbMoveTo(paths, dir) {
 }
 async function mbRename(p, isDir) {
   const r = api.fsRel(p); if (!r) return; const old = r.split('/').pop(), ext = isDir ? '' : (old.match(/\.[^.]+$/) || [''])[0];
-  let n = prompt('새 이름', old); if (n == null) return; n = n.replace(/[\\/:*?"<>|]/g, '_').trim(); if (!n || n === old) return;
+  let n = await uiPrompt('새 이름', old, { ok: '바꾸기' }); if (n == null) return; n = n.replace(/[\\/:*?"<>|]/g, '_').trim(); if (!n || n === old) return;
   if (ext && !/\.[^.]+$/.test(n)) n += ext;
   mbMovePairs([{ from: r, to: r.split('/').slice(0, -1).concat(n).join('/') }], `이름 바꾸기 → ${n}`);
 }
 async function mbRemove(ps, isDir) {
   const rels = ps.map(p => api.fsRel(p)).filter(Boolean); if (!rels.length || prevGuard(rels)) return;
   const used = rels.reduce((s, r) => s + usesOf(r), 0);
-  if (!confirm(`${rels.length > 1 ? rels.length + '개 항목' : '‘' + rels[0].split('/').pop() + '’' + (isDir ? ' 폴더와 그 안 파일' : ' 파일')}을 프로젝트에서 지울까요?${used ? `\n\n타임라인·생성 단위에서 ${used}곳이 이 파일을 쓰고 있습니다. 지우면 그 자리는 ‘파일 없음’으로 보입니다.` : ''}\n\nCtrl+Z로 되돌릴 수 있습니다 (이 창을 닫기 전까지).`)) return;
+  if (!(await uiConfirm(`${rels.length > 1 ? rels.length + '개 항목' : '‘' + rels[0].split('/').pop() + '’' + (isDir ? ' 폴더와 그 안 파일' : ' 파일')}을 프로젝트에서 지울까요?${used ? `\n\n타임라인·생성 단위에서 ${used}곳이 이 파일을 쓰고 있습니다. 지우면 그 자리는 ‘파일 없음’으로 보입니다.` : ''}\n\nCtrl+Z로 되돌릴 수 있습니다 (이 창을 닫기 전까지).`, { title: '지우기', ok: '지우기', danger: true }))) return;
   histFlush(); let tok = null;
   try { tok = await api.fsRemove(ps); } catch (err) { return toast(err.message, 4000); }
   histBefore(`${rels.length > 1 ? rels.length + '개' : '‘' + rels[0].split('/').pop() + '’'} 지우기`, null, { undo: () => fsRun(() => api.fsRestore(tok)), redo: () => fsRun(async () => { tok = await api.fsRemove(ps); }) });

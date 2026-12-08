@@ -97,9 +97,9 @@ st.textContent += `
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const $q = s => document.querySelector(s);
   const cutsTo = async (how, step) => {
-    if (((w.P.units || []).length || (w.P.cuts || []).length > 1) && !confirm('컷을 새로 나누면 지금 컷과 생성 단위가 새로 만들어집니다. (실행 취소로 되돌릴 수 있어요) 계속할까요?')) return;
+    if (((w.P.units || []).length || (w.P.cuts || []).length > 1) && !(await uiConfirm('컷을 새로 나누면 지금 컷과 생성 단위가 새로 만들어집니다. 실행 취소로 되돌릴 수 있어요.', { title: '컷을 새로 나눌까요?', ok: '새로 나누기' }))) return;
     try { await w.saveNow(); try { sessionStorage.setItem('jb-undo-carry', JSON.stringify({ pid: localStorage.getItem('jb-web-pid'), s: w.snap(), label: '컷 나누기' })); } catch {} const k = await window.board.webCuts(how, step); if (k) location.reload(); else sessionStorage.removeItem('jb-undo-carry'); }
-    catch (e) { alert(e.message); }
+    catch (e) { uiAlert(e.message); }
   };
   window.__cutsTo = cutsTo;
   // 도트 화살표 (아래를 가리키는 9×9 점, 첫 화면 숫자 판과 같은 둥근 점)
@@ -245,7 +245,7 @@ st.textContent += `
 document.getElementById('bProjects').onclick = async () => {
   let draft = false; try { draft = await window.board.isDraft(); } catch {}
   if (draft) { // 저장 버튼을 누르지 않은 새 프로젝트는 목록에 없음
-    if (confirm('이 새 프로젝트는 아직 저장하지 않았습니다.\n저장해서 프로젝트 목록에 남길까요?\n\n확인: 저장하고 목록으로\n취소: 저장하지 않고 버리기')) { try { await W().saveNow('manual'); } catch {} }
+    if (await uiConfirm('저장하지 않으면 이 프로젝트는 목록에 남지 않고 사라집니다.', { title: '이 새 프로젝트를 저장할까요?', ok: '저장하고 목록으로', cancel: '저장하지 않고 버리기' })) { try { await W().saveNow('manual'); } catch {} }
     location.href = '/app/?start'; return;
   }
   try { await W().saveNow(); } catch {}
