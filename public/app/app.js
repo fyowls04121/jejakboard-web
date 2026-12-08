@@ -446,9 +446,9 @@ const START_CARD = `<button class="sc-x" type="button" data-st="x" title="닫기
   <p>컷 · 생성 단위 · 프롬프트가 다 채워진 예시 프로젝트입니다. 새 탭에서 열려서 여기 작업은 그대로 남아요.</p>
   <div class="sc-act"><a class="btn sm primary" href="/app/?sample" target="_blank" rel="noopener">샘플 둘러보기</a><button class="btn sm" type="button" data-st="tour">화면 안내 보기</button></div>
   <div class="sc-h">내 프로젝트는 이렇게 시작해요</div>
-  <ol><li><b>프리비즈 영상 넣기</b><button class="btn sm" type="button" data-st="reel">영상 고르기</button></li>
-  <li><b>컷 나누기</b><span>장면이 바뀌는 곳을 자동으로 찾아 줍니다 (설정 탭)</span></li>
-  <li><b>생성 단위 만들기</b><span>타임라인 ‘생성 단위’ 줄에서 구간을 끌어요</span></li></ol>`;
+  <ol><li><b>컷 나누기 (글콘티)</b><span>장면구성표 CSV를 가져오거나, 프리비즈 영상을 넣으면 장면이 바뀌는 곳에서 자동으로 나눕니다</span><button class="btn sm" type="button" data-st="reel">프리비즈 고르기</button></li>
+  <li><b>생성 단위로 묶기</b><span>AI로 한 번에 만들 컷들을 타임라인 ‘생성 단위’ 줄에서 끌어 묶어요</span></li></ol>
+  <p class="sc-note">레퍼런스 이미지 · 생성 영상은 순서와 상관없이 아무 때나 타임라인에 끌어다 놓으면 들어갑니다.</p>`;
 // 빈 프로젝트(릴 없음 · 컷 1개 · 단위 없음)일 때만 모니터 자리에 띄움 — 닫으면 이 프로젝트에선 다시 안 뜸
 let startOn = null; const startKey = () => 'jb-start-x-' + localStorage.getItem('jb-web-pid');
 function startSync(noReel) {
@@ -1469,6 +1469,29 @@ $('tlInner').addEventListener('click', e => {
 /* 끌어다 놓기: 영상 파일을 생성 영상·생성 단위 줄(또는 생성 영상 모니터)에 놓으면 그 단위의 테이크로, 프리비즈 줄(또는 프리비즈 모니터)에 놓으면 3D 릴로 */
 const VIDEO_RE = /\.(mp4|mov|m4v|webm)$/i;
 const dropFiles = e => { let inner = null; try { inner = JSON.parse(e.dataTransfer?.getData('application/x-jb-paths') || 'null'); } catch {} if (Array.isArray(inner) && inner.length) return inner.map(p => ({ p })).filter(x => VIDEO_RE.test(x.p)); return [...(e.dataTransfer?.files || [])].map(f => ({ f, p: api.pathOf ? api.pathOf(f) : f.path })).filter(x => x.p && VIDEO_RE.test(x.p)); };
+const IMG_RE = /\.(png|jpe?g|webp)$/i;
+const dropImgs = e => { let inner = null; try { inner = JSON.parse(e.dataTransfer?.getData('application/x-jb-paths') || 'null'); } catch {} if (Array.isArray(inner) && inner.length) return inner.filter(p => IMG_RE.test(p)); return [...(e.dataTransfer?.files || [])].map(f => api.pathOf ? api.pathOf(f) : f.path).filter(p => p && IMG_RE.test(p)); };
+const dragImgOnly = e => { const it = [...(e.dataTransfer?.items || [])].filter(x => x.kind === 'file'); return it.length > 0 && it.every(x => /^image\//.test(x.type)); };
+// 이미지를 놓을 자리: 타임라인(그 시간의 컷) · 컷 정보 탭(지금 컷) · 레퍼런스 탭(컷 없이)
+function imgTarget(e) {
+  if (e.target.closest('#pane-lib')) return { cut: -1 };
+  if (e.target.closest('#pane-cut')) return { cut: cur };
+  const blk = e.target.closest('.blk[data-i]'); if (blk) return { cut: +blk.dataset.i };
+  if (e.target.closest('#tl .trk')) return { cut: cutAtE(Math.min(Math.max(0, laneX(e) / pps), EDUR - 1e-3)) };
+  return null;
+}
+async function dropImages(e, paths, tg) {
+  const go = async g => {
+    let got = []; try { got = await api.addRefPaths(g, paths); } catch (err) { return toast('넣지 못했습니다: ' + err.message, 5000); }
+    if (!got.length) return;
+    histBefore('레퍼런스 넣기'); const ks = [];
+    for (const r of got) { const k = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); P.refs[k] = { group: g, name: r.name, file: r.file }; ks.push(k); }
+    const c = tg.cut >= 0 ? C()[tg.cut] : null; if (c) c.refs = [...new Set([...(c.refs || []), ...ks])];
+    touch(true); renderPane(); renderTimeline();
+    toast(c ? `${c.id}에 레퍼런스 ${got.length}개를 넣었습니다 (${g} · Ctrl+Z로 되돌리기)` : `레퍼런스 ${got.length}개를 ${g}에 넣었습니다`, 3500);
+  };
+  openMenu(e.clientX, e.clientY, `이미지 ${paths.length}개 — 어떤 레퍼런스인가요?`, GROUPS.map(g => ({ label: g, fn: () => go(g) })));
+}
 const hasFiles = e => { const t = [...(e.dataTransfer?.types || [])]; return t.includes('Files') || t.includes('application/x-jb-paths'); };
 const fromMB = e => [...(e.dataTransfer?.types || [])].includes('application/x-jb-paths');
 function dropTarget(e) {
@@ -1483,7 +1506,7 @@ function dropTarget(e) {
   if (tr.classList.contains('gen') || tr.classList.contains('units')) {
     const el = e.target.closest('[data-u]'); let u = el ? P.units.find(x => x.id === el.dataset.u) : null;
     if (!u) { const t = laneX(e) / pps; u = P.units.find(x => { const [a, b] = unitRange(x); return t >= a && t < b; }); }
-    return u ? { kind: 'take', u, el } : { kind: 'none', msg: '생성 단위 위에 놓으세요' };
+    return u ? { kind: 'take', u, el } : { kind: 'take-new', t: Math.max(0, laneX(e) / pps) };
   }
   return null;
 }
@@ -1492,19 +1515,28 @@ const clearDropHi = () => { if (dropHi) dropHi.classList.remove('drop-hi'); drop
 document.addEventListener('dragover', e => {
   if (!hasFiles(e)) return; e.preventDefault();
   if (e.target.closest('#mb')) { if (fromMB(e)) { const t = mbMoveTarget(e); e.dataTransfer.dropEffect = t ? 'move' : 'none'; const el = t && t.el; if (el !== dropHi) { clearDropHi(); if (el) { el.classList.add('drop-hi'); dropHi = el; } } return; } e.dataTransfer.dropEffect = 'copy'; const g = $('mbGrid'); if (g !== dropHi) { clearDropHi(); g.classList.add('drop-hi'); dropHi = g; } return; }
+  if (dragImgOnly(e)) { const tg = imgTarget(e); e.dataTransfer.dropEffect = tg ? 'copy' : 'none'; const hi = tg ? (e.target.closest('#pane-lib,#pane-cut') || (tg.cut >= 0 && tlEl.querySelector(`.blk.th[data-i="${tg.cut}"]`))) : null; if (hi !== dropHi) { clearDropHi(); if (hi) { hi.classList.add('drop-hi'); dropHi = hi; } } return; }
   const d = dropTarget(e); e.dataTransfer.dropEffect = d && d.kind !== 'none' ? 'copy' : 'none';
-  const hi = d && d.kind === 'audio' && d.tr === 0 ? tlEl.querySelector('.trk.vref .lane') : d && d.kind === 'take' ? (tlEl.querySelector(`.trk.gen [data-u="${d.u.id}"]`) || e.target.closest('.screen')) : d && d.kind === 'reel' ? (e.target.closest('.screen') || tlEl.querySelector('.trk.thumbs .lane')) : null;
+  const hi = d && d.kind === 'audio' && d.tr === 0 ? tlEl.querySelector('.trk.vref .lane') : d && d.kind === 'take-new' ? tlEl.querySelector('.trk.gen .lane') : d && d.kind === 'take' ? (tlEl.querySelector(`.trk.gen [data-u="${d.u.id}"]`) || e.target.closest('.screen')) : d && d.kind === 'reel' ? (e.target.closest('.screen') || tlEl.querySelector('.trk.thumbs .lane')) : null;
   if (hi !== dropHi) { clearDropHi(); if (hi) { hi.classList.add('drop-hi'); dropHi = hi; } }
 });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) clearDropHi(); });
 document.addEventListener('drop', async e => {
   if (!hasFiles(e)) return; e.preventDefault(); clearDropHi();
   if (e.target.closest('#mb')) { if (!fromMB(e)) mbDrop(e); else { const t = mbMoveTarget(e); if (t) { let ps = []; try { ps = JSON.parse(e.dataTransfer.getData('application/x-jb-paths') || '[]'); } catch {} mbMoveTo(ps, t.dir); } } return; }
-  const d = dropTarget(e), files = dropFiles(e);
+  const imgs = dropImgs(e), files = dropFiles(e);
+  if (imgs.length && !files.length) { const tg = imgTarget(e); if (!tg) return toast('이미지는 타임라인의 컷 · 컷 정보 탭 · 레퍼런스 탭에 놓으세요', 3500); return dropImages(e, imgs, tg); }
+  const d = dropTarget(e);
   if (!d) return;
   if (d.kind === 'none') return toast(d.msg, 3000);
   if (d.kind === 'audio') return dropAudio(e, d);
   if (!files.length) return toast('영상 파일(mp4·mov·m4v·webm)만 놓을 수 있습니다', 3500);
+  if (d.kind === 'take-new') { // 아직 생성 단위가 없는 자리: 그 컷으로 단위를 하나 만들고 거기에 넣음
+    if (lockGuard('gen') || lockGuard('units')) return;
+    const i = cutAtE(Math.min(d.t, EDUR - 1e-3)), n0 = P.units.length; createUnit(ES[i], ES[i] + len(i));
+    if (P.units.length === n0) return;
+    d.kind = 'take'; d.u = P.units.find(x => x.id === selUnit); d.made = true;
+  }
   if (d.kind === 'take') {
     if (lockGuard('gen')) return;
     const u = d.u; toast(`${u.id}에 영상 ${files.length}개를 복사하는 중…`, 20000);
@@ -1515,7 +1547,7 @@ document.addEventListener('drop', async e => {
     histBefore(`${u.id} 생성 영상 가져오기`, null, { undo: () => put(before), redo: () => put(after) });
     put(after); selUnit = u.id; touch(true);
     gvUnit = undefined; renderTimeline(); if (tab === 'unit') renderUnitPane(); applyVideo(true);
-    toast(`${u.id}에 생성 영상 ${got.length}개를 넣고 ‘${got[got.length - 1].name}’을 골랐습니다 (Ctrl+Z로 되돌리기 · 파일은 생성영상 폴더에 남음)`, 3500);
+    toast(d.made ? `생성 단위가 없던 자리라 ${u.id}를 만들어 넣었습니다 — 단위 양 끝을 끌어 묶을 컷을 늘리세요` : `${u.id}에 생성 영상 ${got.length}개를 넣고 ‘${got[got.length - 1].name}’을 골랐습니다 (Ctrl+Z로 되돌리기 · 파일은 생성영상 폴더에 남음)`, d.made ? 5000 : 3500);
   } else if (d.kind === 'reel') {
     if (lockGuard('previs')) return;
     const f = files[0];

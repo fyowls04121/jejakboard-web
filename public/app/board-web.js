@@ -592,6 +592,14 @@ B.addRef = async group => {
   const out = []; for (const f of fs) { const rel = await uniqueRel(`레퍼런스/${group}/${sanitize(f.name)}`); await VFS.put(rel, f); out.push({ file: rel, name: stemOf(f.name) }); }
   return out;
 };
+// 끌어다 놓은 이미지 → 레퍼런스 폴더로 복사
+B.addRefPaths = async (group, paths) => {
+  const fs = []; for (const p of paths || []) { const x = await fileAt(p); if (x) fs.push(new File([x.blob], x.name)); }
+  const ok = checkSize(fs); if (!ok.length) return [];
+  if (!(await checkProjectRoom(ok.reduce((a, f) => a + f.size, 0)))) return [];
+  const out = []; for (const f of ok) { const rel = await uniqueRel(`레퍼런스/${group}/${sanitize(f.name)}`); await VFS.put(rel, f); out.push({ file: rel, name: stemOf(f.name) }); }
+  return out;
+};
 async function importTakeFiles(unitFolder, files) {
   files = checkSize(files.filter(f => VIDEO_RE.test(f.name))); if (!files.length) return [];
   if (!(await checkProjectRoom(files.reduce((a, f) => a + f.size, 0)))) return [];
