@@ -81,12 +81,12 @@ st.textContent += `
 .tour-card .toff{background:none;border:0;padding:4px 2px;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .tour-card .toff:hover{color:var(--fg)}
 .tour-card .tnav{margin-left:auto;display:flex;align-items:center;gap:10px}
-.tour-card .tnav button{width:28px;height:28px;border-radius:999px;border:1px solid var(--gline);background:var(--glass-2);color:var(--fg);display:grid;place-items:center;cursor:pointer;padding:0}
+.tour-card .tnav button:not(.tgo){width:28px;height:28px;border-radius:999px;border:1px solid var(--gline);background:var(--glass-2);color:var(--fg);display:grid;place-items:center;cursor:pointer;padding:0}
 .tour-card .tnav button:focus-visible{outline:2px solid var(--accent-hi);outline-offset:1px}
 .tour-card .tnav button:disabled{opacity:.3;cursor:default}
-.tour-card .tnav button:not(:disabled):hover{border-color:var(--accent)}
+.tour-card .tnav button:not(.tgo):not(:disabled):hover{border-color:var(--accent)}
 .tour-card .tcount{min-width:58px;padding:0 4px;white-space:nowrap;text-align:center;font-family:var(--f-mono,monospace);font-size:12.5px;color:var(--muted)}
-.tour-card .tgo{margin-left:6px}
+.tour-card .tnav .tgo{margin-left:6px;width:auto;height:30px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:999px;font-size:13px;line-height:1}
 .tour-dots{display:flex;gap:4px;margin-top:10px}.tour-dots i{flex:1;height:3px;border-radius:2px;background:var(--gline)}.tour-dots i.on{background:var(--accent)}
 .guide-open{position:absolute;right:16px;z-index:40}
 @media (prefers-reduced-motion:reduce){.tour-arrow{animation:none}.tour-dim,.tour-ring,.tour-card,.tour-arrow,.tour-arrow:not(.swap),.tour-card>*{transition:none}}`;
