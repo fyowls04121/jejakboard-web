@@ -50,6 +50,8 @@ header.top,.panel,.tl-bar,.tl,footer.status,.mb,.modal-card,.toast,.ctxmenu,.tab
   background:linear-gradient(180deg,var(--glass-2),var(--glass));
   border:1px solid var(--gline);box-shadow:var(--ghi),var(--gshadow);
   -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+/* 붙박이 면(머리 · 패널 · 타임라인 · 파일 패널 · 탭)은 뒤가 단색 바탕이라 흐림이 보이지 않고, 재생 중에는 매 프레임 다시 계산돼 느려짐 — 흐림은 떠 있는 것(메뉴 · 알림 · 대화 상자)에만 */
+header.top,.panel,.tl-bar,.tl,footer.status,.mb,.tabs{-webkit-backdrop-filter:none;backdrop-filter:none}
 header.top{border-radius:16px;margin-bottom:8px}
 .panel{border-radius:14px}
 .main > .mb{border-radius:14px;overflow:hidden}

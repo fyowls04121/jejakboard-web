@@ -4,7 +4,7 @@
    glassSeg(묶음 요소, '항목 선택자') — 고른 항목은 .on 또는 aria-pressed/aria-selected="true" */
 (function () {
   const isOn = b => b.classList.contains('on') || b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-selected') === 'true';
-  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite');
 
   /* ---------- 굴절 필터 (크기별로 한 번 만들고 같이 씀) ---------- */
   let defs = null; const maps = new Map();
@@ -63,6 +63,7 @@
   box-shadow:inset 0 2px 1px #fff,inset 0 -3px 4px rgba(255,255,255,.95),inset 0 0 0 1.5px rgba(255,255,255,.9),inset 0 0 0 2.5px rgba(70,78,88,.22),
     inset 12px 0 14px -10px #fff,inset -12px 0 14px -10px rgba(255,255,255,.9),inset 0 -8px 12px -8px rgba(90,98,108,.22),
     0 0 0 1px rgba(40,46,54,.3),0 0 16px rgba(255,255,255,.9),0 20px 34px -12px rgba(20,24,30,.5),0 4px 10px rgba(20,24,30,.18)}
+html.lite .gseg .glens{display:none}
 @media (prefers-reduced-motion:reduce){.gseg .glens{display:none}.gseg.sliding > .gthumb,.gseg.moving > .gthumb{opacity:1!important}}`;
   document.head.appendChild(st);
 
@@ -80,7 +81,9 @@
       if (instant) ln.style.transition = 'none';
       ln.style.width = W + 'px'; ln.style.height = H + 'px';
       ln.style.transform = `translate(${x - (W - w) / 2}px,${y - (H - h) / 2}px)`;
-      if (!reduce()) { const f = 'url(#' + refractFilter(W, H) + ') saturate(1.5) brightness(1.05)'; if (ln.__f !== f) { ln.__f = f; ln.style.backdropFilter = f; } }
+      // 굴절(SVG 필터)은 무거워서 렌즈가 떠 있는 동안에만 붙임 — 가만히 있을 때 · 자동으로 넘어가는 탭(data-nolens) · 가벼운 모드에서는 안 붙임
+      const f = up && !reduce() && !('nolens' in root.dataset) ? 'url(#' + refractFilter(W, H) + ') saturate(1.5) brightness(1.05)' : '';
+      if (ln.__f !== f) { ln.__f = f; ln.style.backdropFilter = f; ln.style.webkitBackdropFilter = f; }
       if (instant) { void ln.offsetWidth; ln.style.transition = ''; }
     };
     const unmove = () => { root.classList.remove('moving'); const el = items().find(isOn); if (el) lens(el.offsetWidth, el.offsetHeight, el.offsetLeft, el.offsetTop); };

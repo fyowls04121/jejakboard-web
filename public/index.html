@@ -6,6 +6,7 @@
 <title>생성형 AI 영상 제작보드</title>
 <meta name="description" content="생성형 AI 모델에 넣을 레퍼런스·프리비즈·프롬프트를 컷 단위로 정리해 주는 제작 보드. 브라우저에서 바로 씁니다.">
 <script>try{localStorage.removeItem('jb-theme3');var t=sessionStorage.getItem('jb-theme3');if(t==='light'||t==='gray'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="/lite.js"></script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -81,7 +82,11 @@ html[data-theme="dark"]{--cg1:rgba(255,255,255,.055);--cg2:rgba(255,255,255,.012
 html[data-theme="light"]{--cg1:rgba(255,255,255,.5);--cg2:rgba(255,255,255,.14);--cg-rim:#fff;--cg-rim2:rgba(255,255,255,.75);--cg-line:rgba(255,255,255,.55);
   --cg-in:inset 0 1px 0 #fff,inset 0 14px 22px -18px rgba(255,255,255,.9),inset 0 -14px 22px -16px rgba(40,50,64,.16),inset 0 0 0 1px rgba(255,255,255,.2)}
 .glass{position:relative;isolation:isolate;background:linear-gradient(160deg,var(--cg1),var(--cg2) 55%,color-mix(in srgb,var(--cg1) 60%,transparent));border:1px solid var(--cg-line);box-shadow:var(--cg-in),var(--shadow);
-  -webkit-backdrop-filter:blur(18px) saturate(165%) brightness(1.04);backdrop-filter:blur(18px) saturate(165%) brightness(1.04)}
+  -webkit-backdrop-filter:blur(12px) saturate(165%) brightness(1.04);backdrop-filter:blur(12px) saturate(165%) brightness(1.04)}
+.app-frame.glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* 가벼운 모드: 흐림 끄고 유리 바탕만 조금 더 진하게 */
+html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
 .glass::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.25px;pointer-events:none;z-index:1;
   background:linear-gradient(135deg,var(--cg-rim),var(--cg-rim2) 18%,transparent 42%,transparent 62%,var(--cg-rim2) 86%,var(--cg-rim));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
@@ -90,7 +95,7 @@ html[data-theme="light"]{--cg1:rgba(255,255,255,.5);--cg2:rgba(255,255,255,.14);
 /* 버튼: 유리 알약 · 누르면 눌림 */
 .btn{--y:0;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:var(--r-pill);font:inherit;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer;
   color:var(--ink);background:linear-gradient(180deg,var(--glass-2),var(--glass));border:1px solid var(--glass-line);box-shadow:var(--hi),0 10px 24px -14px rgba(0,0,0,.35);
-  -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);transform:translateY(var(--y)) scale(var(--s,1));will-change:transform;transition:transform 90ms cubic-bezier(.23,1,.32,1),box-shadow 90ms ease-out,filter 90ms ease-out}
+  -webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);transform:translateY(var(--y)) scale(var(--s,1));will-change:transform;transition:transform 90ms cubic-bezier(.23,1,.32,1),box-shadow 90ms ease-out,filter 90ms ease-out}
 @media (hover:hover) and (pointer:fine){.btn:hover{--y:-2px;box-shadow:var(--hi),0 16px 30px -14px rgba(0,0,0,.4)}.btn:hover .arr{transform:translateX(3px)}.play:hover{transform:scale(1.06)}}
 .btn:active{--y:0px;--s:.97;transition-duration:60ms;filter:brightness(.97);box-shadow:var(--hi),0 4px 10px -6px rgba(0,0,0,.35)}
 .navbar .l:active,.seg button:active{transform:scale(.95)}
@@ -414,7 +419,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
       <div class="af-top">
         <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="af-title">샘플</span>
-        <span class="tabs" id="afTabs"><span class="off">컷 목록</span><span class="on" data-v="cut">컷 정보</span><span data-v="ref">레퍼런스</span><span data-v="unit">생성 단위</span><span class="off">설정</span></span>
+        <span class="tabs" id="afTabs" data-nolens><span class="off">컷 목록</span><span class="on" data-v="cut">컷 정보</span><span data-v="ref">레퍼런스</span><span data-v="unit">생성 단위</span><span class="off">설정</span></span>
       </div>
       <div class="af-body">
         <div class="scol">

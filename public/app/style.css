@@ -729,3 +729,6 @@ footer.status .saved{min-width:96px;text-align:right}
 
 #projTitle{cursor:pointer}
 #projTitle:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* 가벼운 모드: 흐림 끄고 유리 바탕만 조금 더 진하게 */
+html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
