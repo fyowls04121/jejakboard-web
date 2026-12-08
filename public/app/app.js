@@ -47,7 +47,7 @@ function MKS() {
 }
 
 let INFO = null, P = null;
-let cur = 0, selUnit = null, tab = 'cut';
+let cur = 0, selUnit = null, tab = 'list'; // 처음 열면 컷 목록
 let et = 0, playing = false, lastNow = 0, loop = false, sync = true;
 let ES = [], EDUR = 0, pps = 14;
 let trim = null, thumbs = {}, detected = [];

@@ -408,11 +408,11 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     </div>
 
     <!-- 샘플 프로젝트 화면: 생성 영상(U01) · 레퍼런스 · 타임라인 -->
-    <div class="app-frame glass" data-v="cut" role="img" aria-label="제작보드 작업 화면: 컷 · 생성 단위 · 레퍼런스 탭이 차례로 넘어가며 3D 프리비즈와 컷 정보, 생성 영상과 모델·참조 이미지, 레퍼런스 모음을 보여 줌">
+    <div class="app-frame glass" data-v="unit" role="img" aria-label="제작보드 작업 화면: 컷 · 생성 단위 · 레퍼런스 탭이 차례로 넘어가며 3D 프리비즈와 컷 정보, 생성 영상과 모델·참조 이미지, 레퍼런스 모음을 보여 줌">
       <div class="af-top">
         <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="af-title">샘플</span>
-        <span class="tabs" id="afTabs"><span class="on" data-v="cut">컷 정보</span><span data-v="unit">컷 목록</span><span data-v="ref">레퍼런스</span><span class="off">설정</span></span>
+        <span class="tabs" id="afTabs"><span class="on" data-v="unit">컷 목록</span><span data-v="cut">컷 정보</span><span data-v="ref">레퍼런스</span><span class="off">설정</span></span>
       </div>
       <div class="af-body">
         <div class="scol">
@@ -692,14 +692,14 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   })();
   // 뒤로 가기로 돌아왔을 때(페이지가 그대로 복원됨): 재생을 다시 잇고 단위 영상도 다시 맞춤
   addEventListener('pageshow', e => { if (!e.persisted) return; curCut = curUnit = -1; tagTxt = ''; if (!still) pv.play().catch(() => {}); loopOn = false; wake(); });
-  const ORDER = ['cut', 'unit', 'ref'];
+  const ORDER = ['unit', 'cut', 'ref']; // 앱과 같은 순서: 컷 목록 → 컷 정보 → 레퍼런스
   function setView(nv) {
     view = nv; frame.dataset.v = nv;
     tabs.querySelectorAll('[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === nv));
     tagFor();
   }
   if (window.glassSeg) glassSeg(tabs, '[data-v]');
-  setView('cut'); wake();
+  setView('unit'); wake();
   if (!still) {
     let k = 0, timer = 0, seen = true;
     const step = () => { k = (k + 1) % ORDER.length; setView(ORDER[k]); };
