@@ -22,6 +22,9 @@ const TYPES = {
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.mp4': 'video/mp4',
+  '.m4a': 'audio/mp4',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
   '.wasm': 'application/wasm',
   '.woff2': 'font/woff2',
 };
@@ -42,7 +45,9 @@ http.createServer((req, res) => {
     const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
     const head = {
       'Content-Type': TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-cache',
+      // 샘플 파일·ffmpeg 라이브러리는 바뀔 일이 드물어 하루 동안 다시 묻지 않음 (나머지는 배포 즉시 반영되게 매번 확인)
+      'Cache-Control': /^\/(sample\/files|app\/vendor)\//.test(p) ? 'public, max-age=86400' : 'no-cache',
+      'Accept-Ranges': 'bytes',
       ETag: etag,
       'X-Content-Type-Options': 'nosniff',
     };
@@ -58,6 +63,15 @@ http.createServer((req, res) => {
         if (e2) { res.writeHead(500); return res.end(); }
         zlib.gzip(data, { level: 6 }, (e3, buf) => { if (e3) { res.writeHead(500); return res.end(); } gzCache.set(file, { etag, buf }); send(buf); });
       });
+    }
+    // 영상·소리: 필요한 구간만 보냄 → 건너뛰기(탐색)가 전체 내려받기를 기다리지 않음
+    const range = !wantGz && req.headers.range && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+    if (range) {
+      let a = range[1] === '' ? Math.max(0, st.size - +range[2]) : +range[1], b = range[1] !== '' && range[2] !== '' ? Math.min(+range[2], st.size - 1) : st.size - 1;
+      if (a >= st.size || a > b) { res.writeHead(416, { ...head, 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+      res.writeHead(206, { ...head, 'Content-Range': `bytes ${a}-${b}/${st.size}`, 'Content-Length': b - a + 1 });
+      if (req.method === 'HEAD') return res.end();
+      return fs.createReadStream(file, { start: a, end: b }).pipe(res);
     }
     res.writeHead(200, { ...head, 'Content-Length': st.size });
     if (req.method === 'HEAD') return res.end();

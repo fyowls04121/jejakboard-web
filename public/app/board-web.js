@@ -445,7 +445,8 @@ async function loadSample() {
   busy('샘플 프로젝트를 받는 중…');
   const man = await (await fetch('/sample/manifest.json', { cache: 'no-cache' })).json();
   PID = await newProjectId(); let k = 0;
-  for (const rel of man.files) { k++; busy(`샘플 파일 받는 중… ${k}/${man.files.length}`); const r = await fetch('/sample/files/' + rel.split('/').map(encodeURIComponent).join('/'), { cache: 'no-cache' }); if (!r.ok) throw new Error(rel + ' 파일을 받지 못했습니다'); await VFS.put(rel, await r.blob()); }
+  const q = [...man.files], one = async () => { for (let rel; (rel = q.shift());) { const r = await fetch('/sample/files/' + rel.split('/').map(encodeURIComponent).join('/')); if (!r.ok) throw new Error(rel + ' 파일을 받지 못했습니다'); await VFS.put(rel, await r.blob()); k++; busy(`샘플 파일 받는 중… ${k}/${man.files.length}`); } };
+  await Promise.all(Array.from({ length: Math.min(6, q.length) }, one));
   const data = await (await fetch('/sample/project.json', { cache: 'no-cache' })).json();
   for (const d of ['미디어', '생성단위', '생성영상']) await dirsAdd(d);
   await kvSet('proj:' + PID, data); await projTouch(PID, data.title); busy(null);

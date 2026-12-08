@@ -489,15 +489,19 @@ function rvShow(x) {
   else { if (!rv.paused) rv.pause(); if (f || Math.abs(rv.currentTime - t) > FR * .6) rv.currentTime = t; }
 }
 rv.addEventListener('loadedmetadata', () => applyVideo(true));
+// 재생 중엔 매 프레임 불림 → 글자·위치가 바뀐 때만 화면에 씀 (안 바뀐 걸 다시 쓰면 브라우저가 매번 다시 계산함)
+const _w = {};
+function setTxt(id, v, html) { if (_w[id] === v) return; const el = $(id); if (!el) return; _w[id] = v; if (html) el.innerHTML = v; else el.textContent = v; }
+function setSty(id, k, v) { const key = id + '.' + k; if (_w[key] === v) return; const el = $(id); if (!el) return; _w[key] = v; el.style[k] = v; }
 function paint() {
   const i = cur, u = et - ES[i], r = rate(i), fz = frozen(i, u);
-  $('pvIdx').textContent = `${i + 1}/${C().length}`;
-  $('pvName').textContent = C()[i].id + ' · ' + (C()[i].shot || '').split(' · ')[0];
-  $('pvTc').textContent = fmt(u) + ' / ' + fmt(len(i)) + (Math.abs(r - 1) > .005 ? '  ×' + r.toFixed(2) : '') + (fz ? '  정지' : '');
+  setTxt('pvIdx', `${i + 1}/${C().length}`);
+  setTxt('pvName', C()[i].id + ' · ' + (C()[i].shot || '').split(' · ')[0]);
+  setTxt('pvTc', fmt(u) + ' / ' + fmt(len(i)) + (Math.abs(r - 1) > .005 ? '  ×' + r.toFixed(2) : '') + (fz ? '  정지' : ''));
   const s = srcAt(i, u);
-  $('pvGlobal').innerHTML = `<b>${fmt(et)}</b> / ${fmt(EDUR)}<span class="sub">${s != null ? '릴 ' + fmt(s) : '릴 없음'}</span>`; $('tlTc').textContent = fmt(et);
-  const pc = (et / EDUR * 100) + '%'; $('pvProg').style.width = pc; $('knob').style.left = pc;
-  const ph = $('ph'); if (ph) ph.style.left = phX() + 'px';
+  setTxt('pvGlobal', `<b>${fmt(et)}</b> / ${fmt(EDUR)}<span class="sub">${s != null ? '릴 ' + fmt(s) : '릴 없음'}</span>`, true); setTxt('tlTc', fmt(et));
+  const pc = (et / EDUR * 100).toFixed(2) + '%'; setSty('pvProg', 'width', pc); setSty('knob', 'left', pc);
+  const ph = $('ph'); if (ph) { const x = phX().toFixed(1) + 'px'; if (ph.style.left !== x) ph.style.left = x; }
   mapTick();
 }
 function seekE(t, quiet) {
@@ -1549,7 +1553,8 @@ function vuHook(el) {
     }
     const th = document.documentElement.dataset.theme;
     if (still && !VU.live && !VU.dirty && VU.th === th) return; VU.live = !still; VU.dirty = 0; VU.th = th;
-    const g = cv.getContext('2d'), cs = getComputedStyle(document.documentElement), col = (n, d) => cs.getPropertyValue(n).trim() || d;
+    if (VU.colTh !== th) { VU.colTh = th; VU.col = {}; const cs = getComputedStyle(document.documentElement); for (const n of ['--dim', '--f-mono', '--accent-hi', '--line', '--fg']) VU.col[n] = cs.getPropertyValue(n).trim(); }
+    const g = cv.getContext('2d'), col = (n, d) => VU.col[n] || d;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const MIN = -48, top = 5, bot = H - 14, y = db => top + (bot - top) * (1 - (Math.max(MIN, Math.min(0, db)) - MIN) / -MIN);
     const bw = Math.max(6, Math.min(48, (W - 30) / 2)), x0 = W - 2 * bw - 5, dim = col('--dim', '#888');
