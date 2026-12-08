@@ -2611,15 +2611,15 @@ $('newTool').onchange = e => {
   syncToolSel();
 };
 /* ---------- 패널 크기 조절 (왼쪽 영상 | 오른쪽 설정, 위 | 아래 타임라인) ---------- */
-const LW0 = 40;
+const LW0 = 48;
 // 타임라인 기본 높이: 화면 세로의 약 46% (최소 300px, 위 모니터 자리 최소 380px 남김)
-const tlh0 = () => Math.round(Math.max(300, Math.min(innerHeight * 0.46, innerHeight - 380)));
+const tlh0 = () => Math.round(Math.max(300, Math.min(innerHeight * 0.40, innerHeight - 380)));
 function applyLayout() {
   const app = document.querySelector('.app'), th = P.tlh || tlh0();
   app.style.setProperty('--lw', Math.min(60, P.lw || LW0) + '%');
   app.style.setProperty('--tlh', th + 'px');
   app.style.setProperty('--vuw', (P.vuw || 58) + 'px');
-  app.style.setProperty('--bw', (P.bw || Math.round(Math.max(220, Math.min(320, innerWidth * 0.17)))) + 'px');
+  app.style.setProperty('--bw', (P.bw || Math.round(Math.max(220, Math.min(460, innerWidth * 0.205)))) + 'px');
 }
 addEventListener('resize', () => { if (P && !P.tlh) applyLayout(); });
 function splitter(el, axis) {

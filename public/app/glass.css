@@ -13,14 +13,14 @@
   color-scheme:dark;
 }
 :root[data-theme="gray"]{
-  --bg:#2b3946; --panel:#334453; --card:#3b4d5e; --panel2:#3b4d5e; --line:#4a5e71; --fg:#f0f5f7; --muted:#c3d3de; --dim:#94abbd;
-  --hover:#46596b; --line2:#566b7f;
-  --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#a9cbe2; --accent-hi:#e3eef4; --accent-ink:#101820;
-  --info:#a6c7de; --ok:#9fd8ae; --warn:#f0cf6e; --bad:#ff9a87; --rev:#cdc4f5;
+  --bg:#2d3033; --panel:#35383c; --card:#3d4145; --panel2:#3d4145; --line:#4c5055; --fg:#f2f3f4; --muted:#c9ccd0; --dim:#9a9fa5;
+  --hover:#474b50; --line2:#585c62;
+  --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#b4c6d4; --accent-hi:#e6ecf0; --accent-ink:#1b1e21;
+  --info:#aac4d6; --ok:#9fd8ae; --warn:#f0cf6e; --bad:#ff9a87; --rev:#cdc4f5;
   --glass:rgba(240,245,247,.06); --glass-2:rgba(240,245,247,.13); --gline:rgba(240,245,247,.2);
   --ghi:inset 0 1px 0 rgba(255,255,255,.22);
   --gshadow:0 20px 44px -22px rgba(0,0,0,.5);
-  --blob1:#2b3946; --blob2:#7394ac; --blob3:#4a6278;
+  --blob1:#2d3033; --blob2:#6f7780; --blob3:#4a4f56;
   color-scheme:dark;
 }
 :root[data-theme="light"]{
@@ -100,8 +100,8 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
    색만으로 알리지 않도록 라벨 앞 막대 + 글자를 함께 씀. */
 :root,:root[data-theme="dark"]{--tk-gen:#8fb8d6;--tk-pv:#7f8b96;--tk-au:#b8d0de;--tk-dl:#a9a2e6;--tk-st:#7f8b96;
   --st-wait:#6d7f8f;--st-gen:#e8c872;--st-rev:#b9b0ee;--st-done:#8fd0a2;--lane-alt:rgba(240,245,247,.018)}
-:root[data-theme="gray"]{--tk-gen:#b8d0de;--tk-pv:#a3b0bb;--tk-au:#cfe0ea;--tk-dl:#c3bcf3;--tk-st:#c3d3de;
-  --st-wait:#94abbd;--st-gen:#f0cf6e;--st-rev:#cdc4f5;--st-done:#9fd8ae;--lane-alt:rgba(240,245,247,.03)}
+:root[data-theme="gray"]{--tk-gen:#b4c6d4;--tk-pv:#a7acb2;--tk-au:#c9d6df;--tk-dl:#c3bcf3;--tk-st:#c9ccd0;
+  --st-wait:#9a9fa5;--st-gen:#f0cf6e;--st-rev:#cdc4f5;--st-done:#9fd8ae;--lane-alt:rgba(240,245,247,.03)}
 :root[data-theme="light"]{--tk-gen:#354b60;--tk-pv:#8593a0;--tk-au:#7394ac;--tk-dl:#5b4bb0;--tk-st:#7394ac;
   --st-wait:#7394ac;--st-gen:#b27a12;--st-rev:#5b4bb0;--st-done:#25774a;--lane-alt:rgba(16,24,32,.02)}
 
