@@ -489,7 +489,7 @@ footer.status .saved{min-width:96px;text-align:right}
 .monctl #bMonZoom{min-width:44px;font-family:var(--f-mono);font-size:11px}
 
 /* 0.20 미디어 브라우저 · 프로젝트 패널 (타임라인 왼쪽) */
-.bottom{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:6px;min-height:0;min-width:0;border-top:1px solid var(--line)}
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) 6px var(--vuw,58px);min-height:0;min-width:0;border-top:1px solid var(--line)}
 .vu{display:flex;flex-direction:column;align-items:stretch;min-height:0;border-radius:14px;padding:6px 4px;background:linear-gradient(180deg,var(--glass-2),var(--glass));border:1px solid var(--gline);box-shadow:var(--ghi),var(--gshadow)}
 .vu-h{font-size:11px;font-weight:700;color:var(--muted);text-align:center;margin-bottom:4px}
 .vu canvas{flex:1;min-height:0;width:100%;display:block}

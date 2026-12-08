@@ -80,7 +80,7 @@ let saveT = null;
    그 밖의 모든 변경(입력·체크·메뉴 등)은 touch() 뒤 잠깐 멈추면 한 단계로 자동 기록 */
 let lenUndo = [], lenRedo = [];
 const ukey = () => 'k' + Math.random().toString(36).slice(2, 10);
-const HX = new Set(['gen', 'modelsV2', 'modelsV3', 'modelsV4', 'view','lw', 'tlh', 'bw', 'lastTool', 'reelV2', 'reelV3', 'placeV1', 'placeS01v2', 'placeS01v3']); // 기록하지 않는 화면 설정·이전 표시
+const HX = new Set(['gen', 'modelsV2', 'modelsV3', 'modelsV4', 'view','lw', 'tlh', 'bw', 'vuw', 'lastTool', 'reelV2', 'reelV3', 'placeV1', 'placeS01v2', 'placeS01v3']); // 기록하지 않는 화면 설정·이전 표시
 function snapState() { const o = {}; for (const k of Object.keys(P)) if (!HX.has(k)) o[k] = P[k]; return JSON.stringify(o); }
 const sameState = (a, b) => a === b;
 let histBase = null, histResync = false, autoT = null, ptrDown = false;
@@ -1493,16 +1493,19 @@ function vuHook(el) {
     for (let i = 0; i < 2; i++) {
       let db = -90;
       if (VU.an[i] && playing) { VU.an[i].getFloatTimeDomainData(VU.buf); let m = 0; for (const v of VU.buf) { const a = Math.abs(v); if (a > m) m = a; } db = m > 0 ? 20 * Math.log10(m) : -90; }
-      VU.lv[i] = db > VU.lv[i] ? db : Math.max(db, VU.lv[i] - 1.2); // 올라갈 땐 바로, 내려갈 땐 천천히
-      if (VU.lv[i] >= VU.pk[i]) { VU.pk[i] = VU.lv[i]; VU.pkT[i] = now; } else if (now - VU.pkT[i] > 900) VU.pk[i] = Math.max(-90, VU.pk[i] - .6);
+      if (!playing) { VU.lv[i] = -90; VU.pk[i] = -90; } // 멈추면 바로 비움
+      else {
+        VU.lv[i] = db > VU.lv[i] ? db : Math.max(db, VU.lv[i] - 4); // 올라갈 땐 바로, 내려갈 때도 빠르게 (약 0.2초)
+        if (VU.lv[i] >= VU.pk[i]) { VU.pk[i] = VU.lv[i]; VU.pkT[i] = now; } else if (now - VU.pkT[i] > 500) VU.pk[i] = Math.max(VU.lv[i], VU.pk[i] - 3);
+      }
       if (VU.lv[i] > -90 || VU.pk[i] > -90) still = false;
     }
     const th = document.documentElement.dataset.theme;
-    if (still && !VU.dirty && VU.th === th) return; VU.dirty = 0; VU.th = th;
+    if (still && !VU.live && !VU.dirty && VU.th === th) return; VU.live = !still; VU.dirty = 0; VU.th = th;
     const g = cv.getContext('2d'), cs = getComputedStyle(document.documentElement), col = (n, d) => cs.getPropertyValue(n).trim() || d;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const MIN = -48, top = 5, bot = H - 14, y = db => top + (bot - top) * (1 - (Math.max(MIN, Math.min(0, db)) - MIN) / -MIN);
-    const bw = Math.max(6, Math.min(10, (W - 26) / 2)), x0 = W - 2 * bw - 5, dim = col('--dim', '#888');
+    const bw = Math.max(6, Math.min(48, (W - 30) / 2)), x0 = W - 2 * bw - 5, dim = col('--dim', '#888');
     g.font = '9px ' + col('--f-mono', 'monospace'); g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = dim;
     for (const d of [0, -6, -12, -24, -48]) { g.fillText(String(-d || 0), x0 - 4, y(d)); g.fillRect(x0 - 3, Math.round(y(d)), 2, 1); }
     const hi = col('--accent-hi', '#7394ac'), grd = g.createLinearGradient(0, bot, 0, top);
@@ -2615,6 +2618,7 @@ function applyLayout() {
   const app = document.querySelector('.app'), th = P.tlh || tlh0();
   app.style.setProperty('--lw', Math.min(60, P.lw || LW0) + '%');
   app.style.setProperty('--tlh', th + 'px');
+  app.style.setProperty('--vuw', (P.vuw || 58) + 'px');
   app.style.setProperty('--bw', (P.bw || Math.round(Math.max(220, Math.min(320, innerWidth * 0.17)))) + 'px');
 }
 addEventListener('resize', () => { if (P && !P.tlh) applyLayout(); });
@@ -2622,21 +2626,22 @@ function splitter(el, axis) {
   let drag = null;
   el.addEventListener('pointerdown', e => {
     if (e.button > 0) return; e.preventDefault(); el.setPointerCapture(e.pointerId);
-    drag = { box: document.querySelector(axis === 'x' || axis === 'b' ? '.main' : '.app').getBoundingClientRect() };
+    drag = { box: document.querySelector(axis === 'x' || axis === 'b' ? '.main' : axis === 'u' ? '#bottomRow' : '.app').getBoundingClientRect() };
     document.body.classList.add(axis === 'y' ? 'row-resize' : 'col-resize'); el.classList.add('on');
   });
   el.addEventListener('pointermove', e => {
     if (!drag) return; const b = drag.box;
-    if (axis === 'b') { P.bw = Math.round(Math.max(180, Math.min(b.width * .4, e.clientX - b.left))); }
+    if (axis === 'u') { P.vuw = Math.round(Math.max(44, Math.min(240, b.right - e.clientX - 3))); }
+    else if (axis === 'b') { P.bw = Math.round(Math.max(180, Math.min(b.width * .4, e.clientX - b.left))); }
     else if (axis === 'x') { const minL = 320, minR = 360, l0 = $('mb').getBoundingClientRect().right + 6; const x = Math.max(minL, Math.min(b.right - l0 - minR, e.clientX - l0)); P.lw = +(x / b.width * 100).toFixed(2); }
     else { const head = document.querySelector('header.top').getBoundingClientRect().height; const foot = (document.querySelector('footer.status') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height; const h = Math.max(150, Math.min(b.height - head - foot - 220, b.bottom - foot - e.clientY - 3)); P.tlh = Math.round(h); }
     applyLayout();
   });
   const end = () => { if (!drag) return; drag = null; document.body.classList.remove('col-resize', 'row-resize'); el.classList.remove('on'); touch(); if (tab === 'set') renderSetPane(); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-  el.addEventListener('dblclick', () => { if (axis === 'x') P.lw = LW0; else if (axis === 'b') P.bw = null; else P.tlh = null; applyLayout(); touch(); if (tab === 'set') renderSetPane(); toast('기본 크기로 되돌렸습니다'); });
+  el.addEventListener('dblclick', () => { if (axis === 'x') P.lw = LW0; else if (axis === 'b') P.bw = null; else if (axis === 'u') P.vuw = null; else P.tlh = null; applyLayout(); touch(); if (tab === 'set') renderSetPane(); toast('기본 크기로 되돌렸습니다'); });
 }
-splitter($('splitV'), 'x'); splitter($('splitH'), 'y'); splitter($('splitB'), 'b');
+splitter($('splitV'), 'x'); splitter($('splitH'), 'y'); splitter($('splitB'), 'b'); splitter($('splitU'), 'u');
 function boot2() {
   document.title = `${projName()} — 제작보드 v${INFO.version || ''}`;
   if (!P.presets) P.presets = {};
