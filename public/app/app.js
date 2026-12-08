@@ -1463,7 +1463,60 @@ function audioTick(force) {
   }
   for (const [k, el] of AUD) { if (!live.has(k) && !el.paused) el.pause(); if (!(P.audio || []).some(x => x.key === k)) { el.pause(); AUD.delete(k); } }
   const un = unitAt(et); gv.muted = !!(P.amute && P.amute.a1) || !un || !!un.noAudio;
+  for (const el of AUD.values()) vuHook(el); if (playing && !gv.muted) vuHook(gv);
 }
+/* 소리 게이지 (타임라인 오른쪽): 재생 중인 소리(A1 생성 영상 · A2·A3 오디오)를 한데 모아 L·R 세로 막대로 */
+const VU = { ac: null, an: [], hooked: new WeakSet(), lv: [-90, -90], pk: [-90, -90], pkT: [0, 0] };
+function vuHook(el) {
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // 사용자가 한 번은 눌러야 소리 길을 엶 (안 그러면 소리가 막힘)
+  if (VU.hooked.has(el)) { if (VU.ac && VU.ac.state === 'suspended') VU.ac.resume().catch(() => {}); return; }
+  try {
+    if (!VU.ac) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ac = new AC(), bus = ac.createGain(), sp = ac.createChannelSplitter(2);
+      bus.channelCount = 2; bus.channelCountMode = 'explicit'; bus.channelInterpretation = 'speakers';
+      bus.connect(ac.destination); bus.connect(sp);
+      VU.an = [0, 1].map(i => { const a = ac.createAnalyser(); a.fftSize = 1024; sp.connect(a, i); return a; });
+      VU.ac = ac; VU.bus = bus; VU.buf = new Float32Array(1024);
+    }
+    VU.ac.createMediaElementSource(el).connect(VU.bus); VU.hooked.add(el);
+    if (VU.ac.state === 'suspended') VU.ac.resume().catch(() => {});
+  } catch {}
+}
+(function vuLoop() {
+  const cv = $('vuCv'); if (!cv) return;
+  const draw = () => {
+    requestAnimationFrame(draw); if (!cv.offsetParent) return;
+    const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); VU.dirty = 1; }
+    const now = performance.now(); let still = true;
+    for (let i = 0; i < 2; i++) {
+      let db = -90;
+      if (VU.an[i] && playing) { VU.an[i].getFloatTimeDomainData(VU.buf); let m = 0; for (const v of VU.buf) { const a = Math.abs(v); if (a > m) m = a; } db = m > 0 ? 20 * Math.log10(m) : -90; }
+      VU.lv[i] = db > VU.lv[i] ? db : Math.max(db, VU.lv[i] - 1.2); // 올라갈 땐 바로, 내려갈 땐 천천히
+      if (VU.lv[i] >= VU.pk[i]) { VU.pk[i] = VU.lv[i]; VU.pkT[i] = now; } else if (now - VU.pkT[i] > 900) VU.pk[i] = Math.max(-90, VU.pk[i] - .6);
+      if (VU.lv[i] > -90 || VU.pk[i] > -90) still = false;
+    }
+    const th = document.documentElement.dataset.theme;
+    if (still && !VU.dirty && VU.th === th) return; VU.dirty = 0; VU.th = th;
+    const g = cv.getContext('2d'), cs = getComputedStyle(document.documentElement), col = (n, d) => cs.getPropertyValue(n).trim() || d;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const MIN = -48, top = 5, bot = H - 14, y = db => top + (bot - top) * (1 - (Math.max(MIN, Math.min(0, db)) - MIN) / -MIN);
+    const bw = Math.max(6, Math.min(10, (W - 26) / 2)), x0 = W - 2 * bw - 5, dim = col('--dim', '#888');
+    g.font = '9px ' + col('--f-mono', 'monospace'); g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = dim;
+    for (const d of [0, -6, -12, -24, -48]) { g.fillText(String(-d || 0), x0 - 4, y(d)); g.fillRect(x0 - 3, Math.round(y(d)), 2, 1); }
+    const hi = col('--accent-hi', '#7394ac'), grd = g.createLinearGradient(0, bot, 0, top);
+    grd.addColorStop(0, hi); grd.addColorStop(.7, hi); grd.addColorStop(.86, '#e2b84a'); grd.addColorStop(1, '#e0533d');
+    for (let i = 0; i < 2; i++) {
+      const x = x0 + i * (bw + 3);
+      g.fillStyle = col('--line', 'rgba(128,128,128,.25)'); g.fillRect(x, top, bw, bot - top);
+      if (VU.lv[i] > MIN) { const yy = y(VU.lv[i]); g.fillStyle = grd; g.fillRect(x, yy, bw, bot - yy); }
+      if (VU.pk[i] > MIN) { g.fillStyle = VU.pk[i] > -1 ? '#e0533d' : col('--fg', '#ddd'); g.fillRect(x, Math.round(y(VU.pk[i])), bw, 2); }
+      g.fillStyle = dim; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(i ? 'R' : 'L', x + bw / 2, H - 2);
+    }
+  };
+  VU.dirty = 1; requestAnimationFrame(draw);
+})();
 /* 자르기 도구 (C) / 선택 도구 (V) — 프리미어처럼. 자르기: 누른 줄의 클립을 그 시점에서 둘로 · Shift+누르기: 그 시점의 모든 줄 */
 let TOOL = 'v';
 function setTool(t) { TOOL = t; $('tlInner').classList.toggle('razor', t === 'c'); document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); if (t !== 'c') razorLine(null); toast(t === 'c' ? '자르기 도구 (C) — 클립을 누르면 그 자리에서 둘로 나뉩니다 · Shift+누르기: 모든 줄 · V: 선택 도구' : '선택 도구 (V)', 1800); }
@@ -2555,27 +2608,27 @@ $('newTool').onchange = e => {
   syncToolSel();
 };
 /* ---------- 패널 크기 조절 (왼쪽 영상 | 오른쪽 설정, 위 | 아래 타임라인) ---------- */
-const LW0 = 46;
+const LW0 = 40;
 // 타임라인 기본 높이: 화면 세로의 약 46% (최소 300px, 위 모니터 자리 최소 380px 남김)
 const tlh0 = () => Math.round(Math.max(300, Math.min(innerHeight * 0.46, innerHeight - 380)));
 function applyLayout() {
   const app = document.querySelector('.app'), th = P.tlh || tlh0();
-  app.style.setProperty('--lw', (P.lw || LW0) + '%');
+  app.style.setProperty('--lw', Math.min(60, P.lw || LW0) + '%');
   app.style.setProperty('--tlh', th + 'px');
-  app.style.setProperty('--bw', (P.bw || Math.min(420, Math.max(260, th + 40))) + 'px');
+  app.style.setProperty('--bw', (P.bw || Math.round(Math.max(220, Math.min(320, innerWidth * 0.17)))) + 'px');
 }
 addEventListener('resize', () => { if (P && !P.tlh) applyLayout(); });
 function splitter(el, axis) {
   let drag = null;
   el.addEventListener('pointerdown', e => {
     if (e.button > 0) return; e.preventDefault(); el.setPointerCapture(e.pointerId);
-    drag = { box: document.querySelector(axis === 'x' ? '.main' : axis === 'b' ? '#bottomRow' : '.app').getBoundingClientRect() };
+    drag = { box: document.querySelector(axis === 'x' || axis === 'b' ? '.main' : '.app').getBoundingClientRect() };
     document.body.classList.add(axis === 'y' ? 'row-resize' : 'col-resize'); el.classList.add('on');
   });
   el.addEventListener('pointermove', e => {
     if (!drag) return; const b = drag.box;
-    if (axis === 'b') { P.bw = Math.round(Math.max(200, Math.min(b.width - 420, e.clientX - b.left))); }
-    else if (axis === 'x') { const minL = 320, minR = 380; const x = Math.max(minL, Math.min(b.width - minR, e.clientX - b.left)); P.lw = +(x / b.width * 100).toFixed(2); }
+    if (axis === 'b') { P.bw = Math.round(Math.max(180, Math.min(b.width * .4, e.clientX - b.left))); }
+    else if (axis === 'x') { const minL = 320, minR = 360, l0 = $('mb').getBoundingClientRect().right + 6; const x = Math.max(minL, Math.min(b.right - l0 - minR, e.clientX - l0)); P.lw = +(x / b.width * 100).toFixed(2); }
     else { const head = document.querySelector('header.top').getBoundingClientRect().height; const foot = (document.querySelector('footer.status') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height; const h = Math.max(150, Math.min(b.height - head - foot - 220, b.bottom - foot - e.clientY - 3)); P.tlh = Math.round(h); }
     applyLayout();
   });

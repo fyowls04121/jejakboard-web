@@ -52,6 +52,7 @@ header.top,.panel,.tl-bar,.tl,footer.status,.mb,.modal-card,.toast,.ctxmenu,.tab
   -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
 header.top{border-radius:16px;margin-bottom:8px}
 .panel{border-radius:14px}
+.main > .mb{border-radius:14px;overflow:hidden}
 .modal-card{border-radius:18px}
 .toast{border-radius:999px;padding:9px 18px}
 .ctxmenu{border-radius:12px;padding:5px}

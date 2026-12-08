@@ -38,6 +38,23 @@
   </header>
 
   <main class="main">
+  <section class="mb" id="mb" aria-label="미디어 브라우저 · 프로젝트">
+    <div class="mb-tabs" role="tablist">
+      <button class="mbt on" type="button" role="tab" data-mbt="browser" title="연결한 PC 폴더를 둘러보고 영상을 타임라인으로 끌어다 놓습니다 (크롬·엣지)">미디어 브라우저</button>
+      <button class="mbt" type="button" role="tab" data-mbt="project" title="이 프로젝트에 저장된 파일 (브라우저 안 · 가져온 파일은 ‘미디어’ 폴더에 들어감)">프로젝트</button>
+    </div>
+    <div class="mb-bar">
+      <button class="ibtn" type="button" id="mbBack" title="뒤로">‹</button><button class="ibtn" type="button" id="mbFwd" title="앞으로">›</button><button class="ibtn" type="button" id="mbUp" title="상위 폴더">↑</button>
+      <span class="mb-path" id="mbPath" title=""></span>
+      <button class="ibtn" type="button" id="mbImport" title="">＋</button>
+      <button class="ibtn" type="button" id="mbNewDir" title="새 폴더" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4.5h4l1.5 1.5h7.5v7.5h-13z"/><path d="M8 8v4M6 10h4"/></svg></button>
+      <button class="ibtn" type="button" id="mbRefresh" title="새로 고침">⟳</button>
+      <input class="mb-q" id="mbQ" type="search" placeholder="이 폴더에서 찾기" aria-label="이 폴더에서 찾기">
+    </div>
+    <div class="mb-body" id="mbBody"><div class="mb-tree" id="mbTree" role="tree"></div><div class="mb-isplit" id="mbISplit" title="끌어서 폴더 목록 넓이 조절"></div><div class="mb-grid" id="mbGrid"></div></div>
+    <div class="mb-foot"><span id="mbInfo"></span><span class="spacer"></span><input type="range" id="mbSize" min="72" max="240" step="4" aria-label="미리보기 크기" title="미리보기 크기"></div>
+  </section>
+  <div class="split v" id="splitB" role="separator" aria-orientation="vertical" title="끌어서 미디어 브라우저 넓이 조절 (두 번 누르면 기본 크기)"></div>
     <section class="left" id="leftMon">
       <div class="mon-h pvh"><span class="mon-t">프로그램: <b>프리비즈 (3D 릴)</b></span><span class="tag" id="pvTag">편집 길이 기준 재생</span></div>
       <div class="screen mon-pv" id="pvScreen">
@@ -92,23 +109,6 @@
   </main>
   <div class="split h" id="splitH" role="separator" aria-orientation="horizontal" title="끌어서 타임라인 높이 조절 (두 번 누르면 기본 크기)"></div>
   <div class="bottom" id="bottomRow">
-  <section class="mb" id="mb" aria-label="미디어 브라우저 · 프로젝트">
-    <div class="mb-tabs" role="tablist">
-      <button class="mbt on" type="button" role="tab" data-mbt="browser" title="연결한 PC 폴더를 둘러보고 영상을 타임라인으로 끌어다 놓습니다 (크롬·엣지)">미디어 브라우저</button>
-      <button class="mbt" type="button" role="tab" data-mbt="project" title="이 프로젝트에 저장된 파일 (브라우저 안 · 가져온 파일은 ‘미디어’ 폴더에 들어감)">프로젝트</button>
-    </div>
-    <div class="mb-bar">
-      <button class="ibtn" type="button" id="mbBack" title="뒤로">‹</button><button class="ibtn" type="button" id="mbFwd" title="앞으로">›</button><button class="ibtn" type="button" id="mbUp" title="상위 폴더">↑</button>
-      <span class="mb-path" id="mbPath" title=""></span>
-      <button class="ibtn" type="button" id="mbImport" title="">＋</button>
-      <button class="ibtn" type="button" id="mbNewDir" title="새 폴더" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4.5h4l1.5 1.5h7.5v7.5h-13z"/><path d="M8 8v4M6 10h4"/></svg></button>
-      <button class="ibtn" type="button" id="mbRefresh" title="새로 고침">⟳</button>
-      <input class="mb-q" id="mbQ" type="search" placeholder="이 폴더에서 찾기" aria-label="이 폴더에서 찾기">
-    </div>
-    <div class="mb-body" id="mbBody"><div class="mb-tree" id="mbTree" role="tree"></div><div class="mb-isplit" id="mbISplit" title="끌어서 폴더 목록 넓이 조절"></div><div class="mb-grid" id="mbGrid"></div></div>
-    <div class="mb-foot"><span id="mbInfo"></span><span class="spacer"></span><input type="range" id="mbSize" min="72" max="240" step="4" aria-label="미리보기 크기" title="미리보기 크기"></div>
-  </section>
-  <div class="split v" id="splitB" role="separator" aria-orientation="vertical" title="끌어서 미디어 브라우저 넓이 조절 (두 번 누르면 기본 크기)"></div>
   <section class="tl-wrap">
     <div class="tl-bar">
       <div class="tctrl tlplay" role="group" aria-label="타임라인 재생">
@@ -138,6 +138,7 @@
     <div class="tl" id="tl"><div class="tl-inner" id="tlInner"></div></div>
     <div class="hbar" id="hbar" title="가운데를 끌면 이동 · 양 끝을 끌면 확대/축소 · 두 번 누르면 전체 보기"><div class="hb-track" id="hbTrack"><div class="hb-thumb" id="hbThumb"><i class="hb-h l"></i><i class="hb-h r"></i></div></div></div>
   </section>
+  <section class="vu" id="vu" aria-label="소리 크기" title="재생 중인 소리 크기 — L 왼쪽 · R 오른쪽 (dB)"><div class="vu-h">소리</div><canvas id="vuCv" aria-hidden="true"></canvas></section>
   </div>
   <footer class="status">
     <span class="keys">Space 재생 · ↑/↓ 컷 이동 · ←/→ 한 프레임 (Shift 5프레임) · Ctrl+Z 되돌리기 · Ctrl+Shift+Z 다시 실행 · Delete 고른 것 지우기 · 배치도 W 이동 · E 회전 · S 키</span>
