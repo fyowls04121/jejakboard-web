@@ -432,13 +432,15 @@ async function importProjectZip(file) {
   await kvSet('proj:' + PID, data); await projTouch(PID, data.title || '가져온 프로젝트'); busy(null);
   return openProject(PID);
 }
-// 샘플은 늘 최신 1개만: 받은 것이 최신이면 그것을 열고, 바뀌었거나 여러 개면 지우고 새로 받음
+// 샘플은 늘 최신 1개만: 받은 파일이 최신이면 그것을 열고(내용은 처음 상태로), 바뀌었거나 여러 개면 지우고 새로 받음
 async function openSample() {
   const S = (await projList()).filter(x => x.title === SAMPLE_TITLE || x.title === SAMPLE_TITLE + ' (이전 버전)');
   const cur = await (await fetch('/sample/project.json', { cache: 'no-cache' })).json().catch(() => null);
   let keep = null;
   for (const s of S) { const mine = await kvGet('proj:' + s.id); if (!keep && s.title === SAMPLE_TITLE && mine && (!cur || (mine.sampleRev || 0) === (cur.sampleRev || 0))) keep = s; }
   for (const s of S) if (s !== keep) { try { await projDrop(s.id); } catch {} }
+  // 샘플은 열 때마다 처음 상태로 (둘러보다 끌어 늘린 컷 길이 등이 남아 ‘부족’처럼 보이지 않게)
+  if (keep && cur) await kvSet('proj:' + keep.id, cur);
   return keep ? openProject(keep.id) : loadSample();
 }
 async function loadSample() {

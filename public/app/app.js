@@ -1370,9 +1370,10 @@ function renderTimeline() {
     const tin = u.tin || 0, dur = sd && sd.duration ? sd.duration - tin : null, bw = Math.max(4, L * pps - 2), tw = Math.min(bw, 96), f0 = sd && sd.frames ? sd.frames[Math.min(sd.frames.length - 1, Math.floor(tin / (sd.step || 1)))] : null;
     let inner = `<span class="cth" style="width:${tw}px">${f0 ? `<img src="${f0}" alt="">` : ''}</span>`;
     if (bw > tw + 14) inner += `<span class="cnm" style="left:${tw + 5}px">${esc(take.name)}</span>`;
-    if (dur != null && dur < L - FR) inner += `<span class="short" style="left:${dur / L * 100}%" title="생성 영상이 ${fs2(L - dur)}초 짧습니다"></span>`;
-    const lab = dur == null ? '' : `${fs2(dur)}s / ${fs2(L)}s` + (dur < L - FR ? ` · ${fs2(L - dur)}s 부족` : dur > L + FR ? ` · ${fs2(dur - L)}s 남음` : '');
-    return `<button type="button" class="blk gv clip${u.id === selUnit ? ' cur' : ''}${u.id === selTake ? ' tsel' : ''}${MS.gens.has(u.key) ? ' msel' : ''}" data-u="${u.id}" style="${st};--lc:${labelGen(u)}" title="${esc(u.id + ' · ' + take.name + (lab ? ' · ' + lab : '') + '\n우클릭: 레이블 색 · 줄 잠금')}">${inner}${lab && bw > tw + 180 ? `<span class="dur${dur > L + FR ? ' over' : ''}">${lab}</span>` : ''}</button>`;
+    const TOL = Math.max(FR * 2, 0.1); // 생성 영상은 0.5초 단위, 컷은 프레임 단위라 0.1초 안쪽 차이는 맞는 것으로 봄
+    if (dur != null && dur < L - TOL) inner += `<span class="short" style="left:${dur / L * 100}%" title="생성 영상이 ${fs2(L - dur)}초 짧습니다"></span>`;
+    const lab = dur == null ? '' : `${fs2(dur)}s / ${fs2(L)}s` + (dur < L - TOL ? ` · ${fs2(L - dur)}s 부족` : dur > L + TOL ? ` · ${fs2(dur - L)}s 남음` : '');
+    return `<button type="button" class="blk gv clip${u.id === selUnit ? ' cur' : ''}${u.id === selTake ? ' tsel' : ''}${MS.gens.has(u.key) ? ' msel' : ''}" data-u="${u.id}" style="${st};--lc:${labelGen(u)}" title="${esc(u.id + ' · ' + take.name + (lab ? ' · ' + lab : '') + '\n우클릭: 레이블 색 · 줄 잠금')}">${inner}${lab && bw > tw + 180 ? `<span class="dur${dur > L + TOL ? ' over' : ''}">${lab}</span>` : ''}</button>`;
   }).join('');
   const dlgLane = () => {
     const rowEnd = [], items = dlgSorted().map(d => { const [a, b] = dlgRange(d); let r = rowEnd.findIndex(x => x <= a + 1e-3); if (r < 0) { r = rowEnd.length; rowEnd.push(0); } rowEnd[r] = b; return { d, a, b, r }; });
