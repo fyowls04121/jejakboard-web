@@ -522,7 +522,8 @@ $('bPrev').onclick = () => setCut((et - ES[cur] > .5) ? cur : cur - 1, { seek: t
 $('bNext').onclick = () => setCut(cur + 1, { seek: true });
 $('bStepB').onclick = () => { if (playing) setPlaying(false); seekE(et - FR); };
 $('bStepF').onclick = () => { if (playing) setPlaying(false); seekE(et + FR); };
-$('bLoop').onclick = e => { loop = !loop; e.currentTarget.classList.toggle('on', loop); e.currentTarget.setAttribute('aria-pressed', loop); };
+$('bLoop').onclick = e => { loop = !loop; e.currentTarget.classList.toggle('on', loop); e.currentTarget.setAttribute('aria-pressed', loop); $('loopMode').classList.toggle('dim', !loop); };
+$('loopMode').addEventListener('change', () => { if (!loop) $('bLoop').click(); }); // 범위를 고르면 반복도 켜짐
 $('bSync').onclick = e => { sync = !sync; e.currentTarget.classList.toggle('on', sync); if (!sync) gv.pause(); else applyVideo(true); };
 let lastArea = 'tl'; document.addEventListener('pointerdown', e => { if (e.target.closest('#tl')) lastArea = 'tl'; else if (e.target.closest('#mapBox,.kb')) lastArea = 'map'; }, true);
 function msOnly(kind, key) { msClear(); MS[msOf[kind]].add(key); markMS(); }

@@ -231,3 +231,7 @@ header.top .brand{align-items:center;flex:0 1 auto;min-width:118px}
 header.top .brand .homelink{flex:none}
 header.top:has(.samplebar) #projTitle{display:none}
 header.top:has(.samplebar) .brand{min-width:0;flex:none}
+/* 반복 범위: 반복이 꺼져 있으면 흐리게 */
+#loopMode.dim{opacity:.45;transition:opacity .15s ease}
+#loopMode.dim:hover,#loopMode.dim:focus-visible{opacity:.8}
+.tctrl #loopMode{max-width:none;min-width:158px}
