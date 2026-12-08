@@ -53,10 +53,12 @@
   </section>
   <div class="split v" id="splitB" role="separator" aria-orientation="vertical" title="끌어서 파일 패널 넓이 조절 (두 번 누르면 기본 크기)"></div>
     <section class="left" id="leftMon">
-      <div class="mon-h pvh"><span class="mon-t">프로그램: <b>프리비즈 (3D 릴)</b></span><span class="tag" id="pvTag">편집 길이 기준 재생</span></div>
+      <div class="mon-h pvh"><span class="mon-t">프로그램: <b id="pvSrc">프리비즈 (3D 릴)</b></span><span class="tag" id="pvTag">편집 길이 기준 재생</span></div>
       <div class="screen mon-pv" id="pvScreen">
         <div class="pip-rs" title="끌어서 크기 조절"></div>
         <video id="pv" muted playsinline preload="auto"></video>
+        <video id="rv" muted playsinline preload="auto" hidden></video>
+        <span class="rvtag" id="rvTag"></span>
         <div class="slate" id="pvSlate" hidden></div>
         <div class="ovl"><div class="cutname"><span class="idx" id="pvIdx"></span><span id="pvName"></span></div><div class="tc" id="pvTc"></div></div>
       </div>

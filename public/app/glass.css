@@ -114,6 +114,7 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 /* 줄 바탕: 생성 묶음 · 프리비즈 · 오디오를 살짝 다르게 */
 .trk.units .lane,.trk.gen .lane{background:color-mix(in srgb,var(--tk-gen) 4%,transparent)}
 .trk.thumbs .lane{background:color-mix(in srgb,var(--tk-pv) 5%,transparent)}
+.trk.vref{--tkc:var(--tk-pv)} .trk.vref .lane{background:color-mix(in srgb,var(--tk-pv) 3%,transparent)}
 .trk.aud{background:transparent}
 .trk.aud .lane{background:color-mix(in srgb,var(--tk-au) 5%,transparent)}
 .trk.aud1 .lane{background:color-mix(in srgb,var(--tk-gen) 3%,transparent)}
