@@ -233,7 +233,7 @@ const labelCut = c => c.label || LDEF.previs, labelUnit = u => u.label || LDEF.u
 const TRNAME = { previs: '3D 프리비즈', gen: '생성 영상', units: '생성 단위', dlg: '대사', a0: '영상 레퍼런스', a1: 'A1 오디오', a2: 'A2 오디오', a3: 'A3 오디오' };
 const TRK_OF = { thumbs: 'previs', gen: 'gen', units: 'units', dlgs: 'dlg', vref: 'a0', aud1: 'a1', aud2: 'a2', aud3: 'a3' };
 const isLocked = t => !!(P && P.locks && P.locks[t]);
-function lockGuard(t) { if (!isLocked(t)) return false; toast(`${TRNAME[t]} 줄이 잠겨 있습니다 — 줄 이름을 우클릭하거나 자물쇠 아이콘을 눌러 풀 수 있습니다`, 3000); return true; }
+function lockGuard(t) { if (!isLocked(t)) return false; toast(t === 'units' ? '생성 단위가 묶음 잠금 상태입니다 — 단위를 끌면 아래 클립이 함께 움직이고, 단위 추가 · 길이 · 삭제는 막힙니다. ‘묶음’ 버튼을 눌러 풀 수 있습니다' : `${TRNAME[t]} 줄이 잠겨 있습니다 — 줄 이름을 우클릭하거나 자물쇠 아이콘을 눌러 풀 수 있습니다`, 3000, 'err'); return true; }
 /* 줄 보이기/숨기기 (눈 표시) — 숨긴 줄은 흐리게, 프리비즈·생성 영상은 모니터 화면도 꺼짐 */
 const LOCK_ON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
 const LOCK_OFF = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"/></svg>';
@@ -245,7 +245,7 @@ function applyHide() {
   for (const [id, t] of [['pvScreen', 'previs'], ['gvScreen', 'gen']]) { const el = $(id); if (!el) continue; el.classList.toggle('off', isHidden(t)); el.dataset.off = `${TRNAME[t]} 줄을 숨겼습니다 — 타임라인의 눈 표시를 누르면 다시 보입니다`; }
 }
 function toggleHide(t) { P.hide = { ...(P.hide || {}), [t]: !isHidden(t) }; touch(); const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; if (t === 'a0') applyVideo(true); toast(`${TRNAME[t]} 줄 ${isHidden(t) ? '숨김' : '보임'}`); }
-function toggleLock(t) { P.locks = { ...(P.locks || {}), [t]: !isLocked(t) }; touch(); const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; toast(`${TRNAME[t]} 줄 ${isLocked(t) ? '잠금' : '잠금 풀림'}`); }
+function toggleLock(t) { P.locks = { ...(P.locks || {}), [t]: !isLocked(t) }; touch(); const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; toast(t === 'units' ? (isLocked(t) ? '생성 단위 묶음 잠금 — 이제 단위나 그 안의 클립을 끌면 프리비즈 · 영상 레퍼런스 · 생성 영상 · 대사 · 오디오가 함께 움직입니다' : '생성 단위 묶음 풀림 — 클립을 하나씩 자유롭게 옮길 수 있습니다') : `${TRNAME[t]} 줄 ${isLocked(t) ? '잠금' : '잠금 풀림'}`, t === 'units' ? 3500 : 2400, 'ok'); }
 /* 여러 개 선택 (드래그 박스 · Ctrl/Shift+클릭) — 키: 컷 id · 단위 key · 대사 key */
 const MS = { cuts: new Set(), units: new Set(), gens: new Set(), dlgs: new Set(), auds: new Set(), a1: new Set() };
 const msSize = () => Object.values(MS).reduce((n, x) => n + x.size, 0);
@@ -1389,7 +1389,7 @@ function waveOf(file) { const w = WAVES[file]; if (w === undefined) { WAVES[file
 function renderTimeline() {
   layout(); syncToolSel();
   const W = Math.ceil(PEND * pps) + 80;
-  const lane = (cls, label, inner, o = {}) => { const t = TRK_OF[cls], lk = t ? `<button type="button" class="lk${isLocked(t) ? ' on' : ''}" data-lock="${t}" title="${TRNAME[t]} 줄 ${isLocked(t) ? '잠금 풀기' : '잠그기'}">${isLocked(t) ? LOCK_ON : LOCK_OFF}</button>` : ''; const ey = t && t !== 'a1' && t !== 'a2' && t !== 'a3' ? eyeBtn(t) : ''; return `<div class="trk ${cls}${t && isLocked(t) ? ' locked' : ''}${t && isHidden(t) ? ' hid' : ''}${o.gap ? ' gapT' : ''}"${o.h ? ` style="min-height:${o.h}px"` : ''}><div class="lbl"><span class="lbt">${label}</span>${ey}${lk}</div><div class="lane${o.rh ? ' rows' : ''}" style="width:${W}px${o.rh ? `;--rh:${o.rh}px` : ''}">${inner}</div></div>`; };
+  const lane = (cls, label, inner, o = {}) => { const t = TRK_OF[cls], lk = t === 'units' ? `<button type="button" class="lk ulk${isLocked(t) ? ' on' : ''}" data-lock="units" aria-pressed="${isLocked(t)}" title="${isLocked(t) ? '묶음 잠금 중: 단위나 그 안의 클립을 끌면 아래 프리비즈 · 영상 레퍼런스 · 생성 영상 · 대사 · 오디오가 함께 움직입니다. 누르면 풀림' : '누르면 묶음 잠금: 생성 단위 아래 클립들이 단위와 함께 움직이게 됩니다. 지금은 클립을 하나씩 자유롭게 옮깁니다'}">${isLocked(t) ? LOCK_ON : LOCK_OFF}<span>${isLocked(t) ? '묶음' : '풀림'}</span></button>` : t ? `<button type="button" class="lk${isLocked(t) ? ' on' : ''}" data-lock="${t}" title="${TRNAME[t]} 줄 ${isLocked(t) ? '잠금 풀기' : '잠그기'}">${isLocked(t) ? LOCK_ON : LOCK_OFF}</button>` : ''; const ey = t && t !== 'a1' && t !== 'a2' && t !== 'a3' ? eyeBtn(t) : ''; return `<div class="trk ${cls}${t && isLocked(t) ? ' locked' : ''}${t && isHidden(t) ? ' hid' : ''}${o.gap ? ' gapT' : ''}"${o.h ? ` style="min-height:${o.h}px"` : ''}><div class="lbl"><span class="lbt">${label}</span>${ey}${lk}</div><div class="lane${o.rh ? ' rows' : ''}" style="width:${W}px${o.rh ? `;--rh:${o.rh}px` : ''}">${inner}</div></div>`; };
   // 눈금: 프레임 단위(24fps). 많이 확대하면 프레임 칸과 타임코드(시:분:초:프레임)가 보임
   const fpx = pps / 24, stepF = [1, 2, 3, 4, 6, 12, 24, 48, 120, 240, 360, 720, 1440].find(f => f * fpx >= 72) || 1440, frameMode = stepF < 24;
   const minorF = fpx >= 5 ? 1 : [2, 3, 4, 6, 12, 24, 48, 120, 240].find(f => f * fpx >= 6 && stepF % f === 0) || stepF;
@@ -1410,7 +1410,7 @@ function renderTimeline() {
   // 생성 단위가 겹치면 대사처럼 줄을 나눔 (생성 영상·A1도 같은 줄)
   const uRow = {}; { const ends = []; [...P.units].sort((x, y) => unitRange(x)[0] - unitRange(y)[0]).forEach(u => { const [a, b] = unitRange(u); let r = ends.findIndex(e => e <= a + 1e-3); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = b; uRow[u.key] = r; }); uRow.n = Math.max(1, ends.length); }
   const UH = 40, GH = 54, AH = 28, rowSt = (u, h) => uRow.n > 1 ? `;top:${3 + uRow[u.key] * h}px;height:${h - 5}px;bottom:auto` : '';
-  const units = P.units.map(u => { const [a, b] = unitRange(u); const bad = unitIssues(u).some(x => x[0] === 'bad'); const pr = preset(u); return `<div class="blk un${bad ? ' bad' : ''}${u.id === selUnit ? ' cur' : ''}${MS.units.has(u.key) ? ' msel' : ''}" data-u="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--lc:${labelUnit(u)}${rowSt(u, UH)}" title="${u.id} · ${fs2(b - a)}초${pr ? ' · ' + esc(pr.name) : ''} — 끌기: 아래 컷 묶음째 옮기기 · 우클릭: 삭제 · 상태 · 레이블 색 · 줄 잠금 · Alt+끌기: 복사"><span class="ln"><b>${u.id}</b> ${esc(pr ? pr.name : '')}</span>${(u.takes || []).length ? `<span class="ln note">테이크 ${u.takes.length}</span>` : ''}<span class="uh l" data-uh="a"></span><span class="uh r" data-uh="b"></span></div>`; }).join('');
+  const units = P.units.map(u => { const [a, b] = unitRange(u); const bad = unitIssues(u).some(x => x[0] === 'bad'); const pr = preset(u); return `<div class="blk un${bad ? ' bad' : ''}${u.id === selUnit ? ' cur' : ''}${MS.units.has(u.key) ? ' msel' : ''}" data-u="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--lc:${labelUnit(u)}${rowSt(u, UH)}" title="${u.id} · ${fs2(b - a)}초${pr ? ' · ' + esc(pr.name) : ''} — 끌기: ${isLocked('units') ? '아래 컷 묶음째 옮기기 (묶음 잠금)' : '생성 단위만 옮기기 (줄 이름의 ‘풀림’을 눌러 묶으면 아래 클립도 함께)'} · 우클릭: 삭제 · 상태 · 레이블 색 · 줄 잠금 · Alt+끌기: 복사"><span class="ln">${isLocked('units') ? `<i class="ulki">${LOCK_ON}</i>` : ''}<b>${u.id}</b> ${esc(pr ? pr.name : '')}</span>${(u.takes || []).length ? `<span class="ln note">테이크 ${u.takes.length}</span>` : ''}<span class="uh l" data-uh="a"></span><span class="uh r" data-uh="b"></span></div>`; }).join('');
   const uEnd = P.units.reduce((m, u) => Math.max(m, unitRange(u)[1]), 0);
   let uAdd = '';
   if (!isLocked('units') && uEnd < EDUR - .2) { const w = Math.max(56, Math.min(EDUR - uEnd, 8) * pps - 4); uAdd = `<button type="button" class="uadd" data-uadd="${uEnd}" style="left:${uEnd * pps + 2}px;width:${w}px" title="${fs2(uEnd)}초부터 생성 단위 추가"><span class="pl">＋</span>${w > 150 ? '<span class="tx">생성 단위 추가</span>' : ''}</button>`;
@@ -2002,6 +2002,13 @@ function grpStart(obj) {
 // 끄는 것(a0~b0)과 함께 움직이는 것들이 타임라인 밖으로 나가지 않게 이동량을 제한
 function grpClamp(items, a0, b0, isUnit, d) { let lo = -a0, hi = isUnit ? EDUR - b0 : Infinity; for (const it of items) { lo = Math.max(lo, -it.a); if (it.k === 'unit') hi = Math.min(hi, EDUR - it.b); } return Math.max(lo, Math.min(hi, d)); }
 function grpApply(items, d) { for (const it of items) { if (it.k === 'unit') { it.o.a = posToAnchor(it.a + d); it.o.b = posToAnchor(it.b + d); } else { it.o.t0 = r4(it.a + d); it.o.t1 = r4(it.b + d); if (it.k === 'dlg') { delete it.o.a; delete it.o.b; } } } }
+// 생성 단위 묶음 잠금: 단위 안의 클립을 잡아도 그 단위 묶음째 끌기 시작 (안 움직이고 놓으면 그냥 클릭)
+function startBundle(e, u) {
+  if (!u || !isLocked('units') || isLocked('previs') || e.altKey || e.ctrlKey || e.shiftKey || e.metaKey) return false;
+  const cs = unitCuts(u); if (!cs.length) return false; const [a, b] = unitRange(u);
+  udraw = { u, copy: false, lazy: true, pid: e.pointerId, grp: null, t0: laneX(e) / pps, a, b, pre: snapState(), ev: {}, locked: false, blk: true, i0: cs[0], i1: cs[cs.length - 1] }; tlMode = 'umove'; return true;
+}
+const unitOfCut = i => P.units.find(v => unitCuts(v).includes(i)) || null;
 function laneX(e) { const r = $('tlInner').querySelector('.ruler .lane').getBoundingClientRect(); return e.clientX - r.left; }
 function snapEdge(t, free, selfU) { const r = snapAt(t, free, null, selfU || null); showSnap(r.hit); return r.t; }
 tlEl.addEventListener('pointerdown', e => {
@@ -2013,26 +2020,28 @@ tlEl.addEventListener('pointerdown', e => {
     if (lastHandleDown && lastHandleDown.i === i && now - lastHandleDown.t < 400) { lastHandleDown = null; if (C()[i].len != null) { lenBefore(); setLen(i, null); touch(); relayout(); if (tab === 'cut') renderCutPane(); toast(`${C()[i].id} 원래 길이로 (Ctrl+Z로 취소)`); } e.preventDefault(); return; }
     lastHandleDown = { i, t: now }; tlWas = playing; if (playing) setPlaying(false); trim = { i, len: len(i), x0: laneX(e), l0: len(i) }; tlMode = 'trim'; tlEl.setPointerCapture(e.pointerId); document.body.classList.add('dragging'); e.preventDefault(); return; }
   const dk = e.target.closest('[data-dk]');
+  if (dk && !e.target.closest('.dh')) { const d0 = (P.dlg || []).find(x => x.key === dk.dataset.dk); if (d0 && startBundle(e, unitAt(dlgRange(d0)[0] + 1e-3))) return; }
   if (dk) { let d = (P.dlg || []).find(x => x.key === dk.dataset.dk); if (d) { const dh = e.target.closest('.dh'); const [a, b] = dlgRange(d); const pre = snapState(), copy = e.altKey && !dh && !isLocked('dlg'), orig = d; if (copy) { const nd = clone(d); nd.key = 'd' + ukey(); nd.t0 = r4(a); nd.t1 = r4(b); delete nd.a; delete nd.b; P.dlg.push(nd); d = nd; } ddrag = { d, copy, orig, edge: dh ? dh.dataset.dh : null, grp: !dh && !copy ? grpStart(d) : null, t0: laneX(e) / pps, a, b, pre, ev: { ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey }, locked: isLocked('dlg') }; tlMode = 'dlg'; tlEl.setPointerCapture(e.pointerId); e.preventDefault(); return; } }
   const ak = e.target.closest('.blk.au[data-ak]');
-  if (ak) { let x = (P.audio || []).find(y => y.key === ak.dataset.ak); if (x) { const eh = e.target.closest('[data-ah]'); const pre0 = snapState(), copy = e.altKey && !eh && !isLocked('a' + x.tr); if (copy) { const nx = clone(x); nx.key = 'a' + ukey(); P.audio.push(nx); x = nx; } adrag = { x, copy, pre0, edge: eh ? eh.dataset.ah : null, grp: !eh && !copy ? grpStart(x) : null, t0: laneX(e) / pps, a: x.t0, b: x.t1, in0: x.in || 0, tr0: x.tr, pre: pre0, ev: { ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey }, locked: isLocked('a' + x.tr) }; tlMode = 'aud'; tlEl.setPointerCapture(e.pointerId); e.preventDefault(); return; } }
+  if (ak) { let x = (P.audio || []).find(y => y.key === ak.dataset.ak); if (x && !e.target.closest('[data-ah]') && startBundle(e, unitAt(x.t0 + 1e-3))) return; if (x) { const eh = e.target.closest('[data-ah]'); const pre0 = snapState(), copy = e.altKey && !eh && !isLocked('a' + x.tr); if (copy) { const nx = clone(x); nx.key = 'a' + ukey(); P.audio.push(nx); x = nx; } adrag = { x, copy, pre0, edge: eh ? eh.dataset.ah : null, grp: !eh && !copy ? grpStart(x) : null, t0: laneX(e) / pps, a: x.t0, b: x.t1, in0: x.in || 0, tr0: x.tr, pre: pre0, ev: { ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey }, locked: isLocked('a' + x.tr) }; tlMode = 'aud'; tlEl.setPointerCapture(e.pointerId); e.preventDefault(); return; } }
   const uh = e.target.closest('.uh');
   if (uh && isLocked('units')) { lockGuard('units'); e.preventDefault(); return; }
   if (uh) { const u = P.units.find(x => x.id === uh.closest('[data-u]').dataset.u); udraw = { u, edge: uh.dataset.uh, pre: snapState() }; tlMode = 'uedge'; tlEl.setPointerCapture(e.pointerId); document.body.classList.add('dragging'); e.preventDefault(); return; }
   if (e.altKey && !isLocked('previs')) { const thb = e.target.closest('.trk.thumbs .blk[data-i]'); if (thb) { cdup = { i: +thb.dataset.i, pre: snapState(), k: null }; tlMode = 'cdup'; tlEl.setPointerCapture(e.pointerId); e.preventDefault(); return; } }
   const plain = !e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey;
   // 3D 프리비즈 클립 끌기: 그 컷 하나를 다른 컷 경계로 옮김 (대사는 함께, 생성 단위·오디오는 제자리)
-  { const thb = plain && e.target.closest('.trk.thumbs .blk[data-i]'); if (thb) { cmove = { i0: +thb.dataset.i, i1: +thb.dataset.i, t0: laneX(e) / pps, pid: e.pointerId, pre: snapState(), locked: isLocked('previs') }; tlMode = 'cmove'; return; } }
+  { const thb = plain && e.target.closest('.trk.thumbs .blk[data-i]'); if (thb && startBundle(e, unitOfCut(+thb.dataset.i))) return; if (thb) { cmove = { i0: +thb.dataset.i, i1: +thb.dataset.i, t0: laneX(e) / pps, pid: e.pointerId, pre: snapState(), locked: isLocked('previs') }; tlMode = 'cmove'; return; } }
   // 생성 영상 · A1의 생성 영상 소리 끌기: 생성 단위는 두고 생성 영상만 옮김
   { const gb = plain && e.target.closest('.trk.gen .blk.gv[data-u], .trk.aud1 .blk.a1[data-u]'), gu = gb && P.units.find(x => x.id === gb.dataset.u);
+    if (gu && startBundle(e, gu)) return;
     if (gu && !(msSize() > 1 && msUnitSel(gu))) { const [a, b] = takeRange(gu); gdrag = { u: gu, a, b, o0: gu.goff || 0, t0: laneX(e) / pps, pid: e.pointerId, pre: snapState(), locked: isLocked('gen') }; tlMode = 'gmove'; return; } }
   let ub = e.target.closest('.trk.units [data-u]') || (e.altKey ? e.target.closest('.trk.gen [data-u], .trk.aud1 [data-u]') : null);
   // 생성 영상·A1 줄: 여러 개 선택된 것 중 하나를 잡으면 함께 이동
   let lazy = false;
   if (!ub && !e.altKey && msSize() > 1) { const gb = e.target.closest('.trk.gen .blk.gv[data-u], .blk.a1[data-u]'); const gu = gb && P.units.find(x => x.id === gb.dataset.u); if (gu && msUnitSel(gu)) { ub = gb; lazy = true; } }
   if (ub) { let u = P.units.find(x => x.id === ub.dataset.u); if (u) { const [a, b] = unitRange(u); const pre = snapState(), copy = e.altKey && !isLocked('units'); if (copy) { const nu = clone(u); nu.key = ukey(); nu.id = u.id + '+'; P.units.push(nu); u = nu; } udraw = { u, copy, lazy, pid: e.pointerId, grp: copy ? null : grpStart(u), t0: laneX(e) / pps, a, b, pre, ev: { ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey }, locked: isLocked('units') }; tlMode = 'umove';
-    // 생성 단위 끌기: 그 단위가 덮는 컷 묶음째(프리비즈 · 영상 레퍼런스 · 생성 영상 · 대사 · 오디오) 다른 컷 경계로 옮김
-    if (!copy && !lazy && !udraw.grp && !udraw.locked && !isLocked('previs') && ub.closest('.trk.units')) { const cs = unitCuts(u); if (cs.length) { udraw.blk = true; udraw.i0 = cs[0]; udraw.i1 = cs[cs.length - 1]; } } if (!lazy) tlEl.setPointerCapture(e.pointerId); return; } }
+    // 생성 단위 줄을 잠그면(묶음): 단위를 끌 때 그 단위가 덮는 컷 묶음째(프리비즈 · 영상 레퍼런스 · 생성 영상 · 대사 · 오디오) 다른 컷 경계로 옮김. 풀려 있으면 단위만 옮김
+    if (udraw.locked && !copy && !lazy && !isLocked('previs') && ub.closest('.trk.units')) { const cs = unitCuts(u); if (cs.length) { udraw.blk = true; udraw.i0 = cs[0]; udraw.i1 = cs[cs.length - 1]; udraw.locked = false; udraw.grp = null; } } if (!lazy) tlEl.setPointerCapture(e.pointerId); return; } }
   if (e.target.closest('.ruler .lane') || e.target.closest('#ph')) { tlMode = 'scrub'; scrubX = e.clientX; scrubAuto(); tlWas = playing; if (playing) setPlaying(false); tlEl.setPointerCapture(e.pointerId); seekE(laneX(e) / pps); e.preventDefault(); }
 });
 // 드래그 박스로 여러 개 고르기: 빈 곳·프리비즈·생성 영상·상태·씬 줄에서 끌기 시작
