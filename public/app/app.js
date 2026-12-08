@@ -18,7 +18,7 @@ const PAL = Object.fromEntries(PALETTE);
 const CAM_COLOR = '#1A1A1A'; // 카메라는 검정 고정
 const nk = w => String(w ?? '').replace(/\s+/g, '');
 // 이 프로젝트의 기본 캐릭터 색 (다른 프로젝트는 이름에 따라 팔레트에서 자동 배정)
-const DEF_CHAR = { 춘향: PAL['분홍'], 몽룡: PAL['하늘'], 방자: PAL['올리브'], 학도: PAL['빨강'], 신하1: PAL['주황'], 신하2: PAL['겨자'], 내레이션: PAL['회색'], 행인: PAL['회색'], 신하: PAL['회색'], 부하: PAL['회색'], 병사: PAL['회색'] };
+const DEF_CHAR = { 내레이션: PAL['회색'], N: PAL['회색'] };
 const AUTO = PALETTE.filter(([n]) => n !== '회색').map(x => x[1]);
 const hashIdx = w => { let h = 0; for (const ch of w) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h % AUTO.length; };
 function whoColor(w) {
@@ -314,7 +314,7 @@ function buildDlg() {
   return out;
 }
 // 대사 번역: 구글 시트(장면 구성표)의 영어 대사 + 영어를 다시 한국어로 옮긴 해석. 한글 원문(문장부호·띄어쓰기 무시)으로 찾음
-const DLG_TR = new Map([["평화롭고 아름다운 공작령, '실버우드'.", "Once upon a time, in the peaceful and oh-so-lovely duchy of Silverwood…", "옛날 옛적, 평화롭고 정말 아름다운 공작령 실버우드에…"], ["이 곳에서 운명적인 만남이 시작되었답니다.", "And it was right here, my dears, that a fateful meeting began.", "바로 여기서, 여러분, 운명적인 만남이 시작되었답니다"], ["그렇게 둘은 사랑에 빠졌지요.", "And just like that, the two of them fell head over heels in love.", "그렇게 둘은 홀딱 사랑에 빠졌지요"], ["예. 뭐.. 네. 두 사람이요.", "Yes. Well… ahem. Yes. The two of them.", "네, 뭐… 흠흠. 네. '두' 사람이요"], ["그렇게 두 사람의 사랑은 깊어져 갔고,", "And so, their love grew deeper by the day…", "그렇게 둘의 사랑은 날마다 깊어졌고…"], ["마침내... 두 사람만의 작은 약혼식을 치르며 영원한 행복을 약속했답니다.", "Until at last… at a little engagement just for the two of them, they promised each other happily ever after.", "마침내… 둘만의 작은 약혼식에서 영원한 행복을 약속했답니다"], ["공작님!!!", "Your Grace!!!", "공작님!!!"], ["북부 변경에 마물이 출현했다고 합니다!!! 당장 토벌 가셔야 합니다!!!", "Monsters have been spotted on the northern border!!! We have to ride out right now!!!", "북쪽 국경에 마물이 나타났답니다!!! 지금 당장 출정하셔야 합니다!!!"], ["..가야 돼. 춘향, 딴 남자 보지 말고 기다려.", "…I have to go. Chunhyang, wait for me, okay? And no looking at other guys.", "…가야 돼. 춘향, 기다려 줘, 응? 딴 남자 보면 안 돼"], ["당연하죠.", "Of course I will.", "당연하죠"], ["제가 어떻게 당신 말고 다른 남자를 만날 수 있겠어요.", "As if I could ever look at anyone but you.", "제가 어떻게 당신 말고 다른 사람을 보겠어요"], ["아~.. 지루해....", "Ugh… I'm so bored…", "아~ 지루해…"], ["...... 재미있는 일 어디 없나...", "…Isn't there anything fun to do around here…?", "어디 재밌는 일 없나…?"], ["성춘향이라는 여자가 그렇게 미인이더라던데. 확인해봐.", "I hear there's a woman called Chunhyang who's quite the beauty. Go check.", "춘향이라는 여자가 그렇게 미인이라던데. 확인해 봐"], ["왜이러세요..!", "Let go of me…!", "이거 놔요…!"], ["대공님께서 갑자기 왜 절 데려가신다는 겁니까......!!!", "Why would the Grand Duke want me…?!", "대공님이 왜 갑자기 저를요…?!"], ["왜이리 소란스럽지?", "What's all this noise?", "웬 소란이지?"], ["...네 이름이 성춘향인가?", "…So you're Chunhyang?", "…네가 춘향인가?"], ["네. 성춘향 로즈미어라고 합니다.", "Yes, Your Highness. I'm Chunhyang Rosemere.", "네, 전하. 춘향 로즈미어라고 합니다"], ["네 외모가 그렇게 뛰어나다 소문이 자자하던데.", "Word is, you're quite the looker.", "외모가 꽤 반반하다는 말이 있던데"], ["(나에겐 착한 이몽룡이 있어...)", "(I've got my sweet Mongryong…)", "(나한텐 착한 몽룡이가 있어…)"], ["고개 들어.", "Look up.", "고개 들어"], ["(난 절대 당신(학도)의 계략에 넘어가지 않아...!)", "(I am not falling for this…!)", "(절대 안 넘어가…!)"], ["(절대로...!)", "(No way…!)", "(절대로…!)"], ["(꺄아아아아아아아아악!!!(좋아서 지르는 비명))", "(Kyaaaaah!!!)", "(꺄아아악!!! — 좋아서 지르는 비명)"], ["(미!!! 친...!!!!! 존나 고능하게 생겼어...!!!!)", "(Oh my GOD…!!! He's bloody gorgeous…!!!)", "(세상에…!!! 존나 잘생겼어…!!!)"], ["오우.., 오ㅇ...! 암 쏘리...ㅎ", "Oh— oh! Sorry… sorry. Hehe…", "어머, 어! 죄송, 죄송해요… 헤헤"], ["크흠...!!! 아무튼...", "Ahem…!!! Anyway…", "크흠…!!! 아무튼…"], ["오늘 밤 내 곁에 있어. 성춘향. 그렇지 않으면...", "Stay with me tonight, Chunhyang. Or else…", "오늘 밤 내 곁에 있어, 춘향. 안 그러면…"], ["네.", "Yes.", "네"], ["뭐?", "…What?", "…뭐?"], ["네? 그게...", "Huh? I mean…", "네? 그러니까…"], ["있겠다고?", "You'll… stay?", "있겠다고?"], ["물론이죠!!!", "Absolutely!!!", "물론이죠!!!"], ["..이게 되네.....", "…Huh. That actually worked.", "…허. 이게 진짜 되네"], ["성춘향!!!! 나 돌아왔어!!! 보고 싶었다ㄱ....", "Chunhyang!!! I'm back!!! I missed you so mu—", "춘향!!! 나 왔어!!! 너무 보고 싶었—"], [".............이게 대체...", "…What the hell is this…", "…이게 대체 뭐야…"], ["잘해봐.", "Good luck, mate.", "잘해 봐, 친구"], ["날 사랑한다면서!!!!!! 어떻게 당신이 이럴 수 있지?????!", "You said you loved me!!! How could you do this to me?!!", "나 사랑한다며!!! 어떻게 나한테 이래?!!"], ["풉", "Pfft.", "풉"], ["....이 상황에 웃음이 나와?", "…You're laughing? Right now?", "…웃어? 지금 이 상황에?"], ["날 사랑하긴 했었니?", "Did you ever even love me?", "날 사랑하긴 했니?"], ["무슨 소리야!!!!! 우리 평생을 함께 하기로 약속 했잖아!!!!!", "What are you on about?! We promised we'd be together forever!!!", "무슨 소리야?! 평생 함께하기로 약속했잖아!!!"], ["넌 날 사랑해서 약혼식에 아무도 안 불렀니!?!??!", "If you loved me, why didn't you invite anyone to our engagement?!", "날 사랑했으면 왜 약혼식에 아무도 안 불렀어?!"], ["넌 내가 남작인 게 쪽팔렸던 거잖아!!!!!!!", "You were ashamed of me! Because I'm just a baroness!!!", "나 쪽팔렸던 거잖아! 고작 남작이라서!!!"], ["허억....!!!", "(gasps)…!!!", "(헉 하고 숨 들이켜는 소리)…!!!"], ["ㅊ...치사하게 그렇다고 다른 남자를 만나냐..?!?!", "Th-that's low! So you just run off with another man?!", "치, 치사해! 그렇다고 딴 남자한테 가?!"], ["사랑에 빠진 게!!! 죄는 아니잖아...?!!!", "Falling in love isn't a crime!!!", "사랑에 빠진 게 죄는 아니잖아!!!"], ["뭐?!", "What?!", "뭐?!"], ["그거랑 이거랑 같아?!?!?!", "That is NOT the same thing!!!", "그거랑 이게 같냐고!!!"], ["네 친구들한테 날 후작이라고 소개 했다며!!!!!!", "You told your friends I was a marchioness!!!", "친구들한테 날 후작이라고 소개했다며!!!"], ["ㄴ... 니가 그걸 어떻게 알아...?", "H-how do you know about that…?", "너, 너 그걸 어떻게 알아…?"], ["들숨~ 하!^^*", "Ahh~ Lovely day.", "하아~ 날씨 좋네"], ["어머..! 괜찮아요?!?!?!", "Oh my goodness…! Are you alright?!?!", "어머나…! 괜찮으세요?!?!"], ["여기 웬 남자가 쓰러졌어요!!!!", "There's a man collapsed over here!!!!", "여기 어떤 남자가 쓰러져 있어요!!!!"], ["ㅍ...피 피.....!!!!!!", "B-blood… there's blood…!!!!!!", "피, 피… 피가…!!!!!!"], ["의사!!!!!!!!!!!!!!!!!!!!!!!! 누가 의사 좀 불러줘요!!!!!!!", "A doctor!!!!!!!! Someone get a doctor!!!!!!!", "의사!!!!!!!! 누가 의사 좀 불러요!!!!!!!"], ["뭐야!! 근데 이 남자 웃고 있어!!!!!!!!!!!!!!", "Hang on!! Why is he smiling?!!!!!!!!!", "잠깐!! 이 남자 왜 웃고 있어?!!!!!!!!"]].map(([k, en, back]) => [dnorm(k), { en, back }]));
+const DLG_TR = new Map();
 const dlgTr = t => DLG_TR.get(dnorm(t)) || null;
 const dlgTrD = d => (d && (d.en != null || d.back != null)) ? { en: d.en || '', back: d.back || '' } : dlgTr(d ? d.text : '');
 const scenLocked = () => !P || P.lockScen !== false, planLocked = () => !P || P.lockPlan !== false;
@@ -595,7 +595,7 @@ ${scenLocked() ? `  <section class="panel">
     <dl class="kv">
       <dt>등장</dt><dd>${c.cast.length ? castOf(c).map(n => `<span class="chip" data-who="${esc(n)}" title="우클릭: ${esc(n)} 색 바꾸기" style="color:${whoColor(n)};border-color:${whoColor(n)}"><i class="dot" style="background:${whoColor(n)}"></i>${esc(n)}</span>`).join(' ') : '—'}</dd>
       ${subsOf(c.desc).length ? `<dt>편집 자막</dt><dd>${subsOf(c.desc).map(t => `<span class="chip sub" title="영상 편집 때 넣을 이름 자막 — AI 생성에서는 무시">${esc(t)}</span>`).join(' ')}</dd>` : ''}
-      ${c.costume ? `<dt>의상 (시트)</dt><dd>${c.costume.split('\n').map(l => { const n = (l.match(/신하\s*\d+/) || [])[0] || ['춘향', '몽룡', '방자', '학도', '신하', '행인'].find(x => l.includes(x)); return `<span class="chip"${n ? ` data-who="${esc(n)}"` : ''} style="color:${whoColor(n)};border-color:${whoColor(n)}">${esc(l)}</span>`; }).join(' ')}</dd>` : sc.costume ? `<dt>씬 의상 메모</dt><dd style="white-space:pre-line">${esc(sc.costume)}</dd>` : ''}
+      ${c.costume ? `<dt>의상 (시트)</dt><dd>${c.costume.split('\n').map(l => { const n = charNames0().find(x => l.includes(x)); return `<span class="chip"${n ? ` data-who="${esc(n)}"` : ''} style="color:${whoColor(n)};border-color:${whoColor(n)}">${esc(l)}</span>`; }).join(' ')}</dd>` : sc.costume ? `<dt>씬 의상 메모</dt><dd style="white-space:pre-line">${esc(sc.costume)}</dd>` : ''}
       ${c.snd ? `<dt>노래·효과음</dt><dd>${esc(c.snd)}</dd>` : ''}
       <dt>생성 단위</dt><dd>${units.length ? units.map(u => `<button class="btn sm" type="button" data-gounit="${u.id}">${u.id}</button>`).join(' ') : '<span class="note">아직 없음 — 타임라인 ‘생성 단위’ 줄에서 우클릭해 추가</span>'}</dd>
     </dl>
@@ -1012,6 +1012,7 @@ const refFmt = () => ({ ...REF_FMT0, ...((P && P.refFmt) || {}) });
 const refTag = (kind, n) => (refFmt()[kind] || REF_FMT0[kind]).split('{n}').join(String(n));
 const refTxt = t => String(t ?? '').replace(/@image(\d+)/gi, (_, n) => refTag('img', n)).replace(/@video(\d+)/gi, (_, n) => refTag('vid', n));
 const refFile = (n, name) => `${String(n).padStart(2, '0')}_${String(name).replace(/\s*·\s*/g, '_').replace(/\s+/g, '')}`;
+const isDlgLine = l => { const m = l.match(/^\s*([^:\s][^:]{0,11}):/); if (!m) return false; const w = m[1].trim(); return /^(N|내레이션|NA)$/i.test(w) || charNames0().some(n => w.startsWith(n)); };
 function draftPrompt(u) {
   const refs = unitRefs(u), [A] = unitRange(u), cs = unitCuts(u), pr = preset(u);
   const tagOf = name => { const k = refs.findIndex(r => P.refs[r].name.startsWith(name)); return k >= 0 ? refTag('img', k + 1) : ''; };
@@ -1025,7 +1026,7 @@ function draftPrompt(u) {
   lines.push('');
   for (const i of cs) {
     const c = C()[i], s = Math.max(ES[i], A) - A, e = Math.min(ES[i] + len(i), unitRange(u)[1]) - A;
-    const body = stripSubs(c.prompt || stripSubs(c.desc).split('\n').filter(l => l.trim() && !/^\s*(N|방자|몽룡|춘향|학도|신하|부하|행인)[^:]{0,4}:/.test(l)).join(' ')).replace(/\s+/g, ' ').trim();
+    const body = stripSubs(c.prompt || stripSubs(c.desc).split('\n').filter(l => l.trim() && !isDlgLine(l)).join(' ')).replace(/\s+/g, ' ').trim();
     const who = c.cast.filter(n => tagOf(n)).map(n => `${n}(${tagOf(n)})`).join(', ');
     lines.push(`[${fs2(s)}–${fs2(e)}초] ${c.shot ? c.shot + '. ' : ''}${body}${who ? ' 등장: ' + who + '.' : ''}`);
     for (const d of dlgStartIn(i, A, unitRange(u)[1], i === cs[0])) lines.push('   ' + dlgLine(d, A, unitRange(u)[1], '입은 움직이지 않음'));
@@ -1141,7 +1142,7 @@ function renderLibPane() {
 // 색을 정할 수 있는 이름: 등장인물 + 대사에만 나오는 이름(내레이션, 행인 …)
 /* 등장·시트(의상) 태그 — 설정 탭에서 목록 관리, 시나리오 편집에서 고르기 */
 const costumeLines = c => String(c.costume || '').split('\n').map(x => x.trim()).filter(Boolean);
-const costumeWho = l => (l.match(/신하\s*\d+/) || [])[0] || charNames0().find(x => l.includes(x)) || ['춘향', '몽룡', '방자', '학도', '신하', '행인'].find(x => l.includes(x));
+const costumeWho = l => charNames0().find(x => l.includes(x));
 const charNames0 = () => { const o = []; for (const c of C()) for (const n of c.cast || []) if (n && n !== '-' && n !== '—' && !o.includes(n)) o.push(n); return o; };
 function tagCat(kind) { const T = (P.tags && P.tags[kind]) || [], out = [...T]; for (const c of C()) for (const v of kind === 'cast' ? (c.cast || []) : costumeLines(c)) { const x = String(v).trim(); if (x && x !== '-' && x !== '—' && !out.includes(x)) out.push(x); } return out; }
 function tagUse(kind, v) { return C().filter(c => kind === 'cast' ? (c.cast || []).includes(v) : costumeLines(c).includes(v)).length; }
@@ -1162,7 +1163,7 @@ function tagMenu(c, kind, btn) {
   openMenu(r.left, r.bottom + 4, kind === 'cast' ? '등장 — 눌러서 넣기/빼기' : '시트(의상) — 눌러서 넣기/빼기', [
     ...cat.map(v => ({ label: v, on: have.includes(v), dot: whoColor(kind === 'cast' ? v : costumeWho(v) || v), fn: () => tagToggle(c, kind, v, !have.includes(v)) })),
     ...(cat.length ? [{ sep: 1 }] : []),
-    { label: '＋ 새 태그 추가…', fn: () => { const box = btn.closest('.tagedit'); if (box.querySelector('.tagnew')) return; btn.insertAdjacentHTML('beforebegin', `<input class="tagnew" placeholder="${kind === 'cast' ? '이름' : '예: 춘향 노랑 드레스'} 입력 후 Enter">`); const inp = box.querySelector('.tagnew'); inp.focus();
+    { label: '＋ 새 태그 추가…', fn: () => { const box = btn.closest('.tagedit'); if (box.querySelector('.tagnew')) return; btn.insertAdjacentHTML('beforebegin', `<input class="tagnew" placeholder="${kind === 'cast' ? '이름' : '예: 홍길동 교복'} 입력 후 Enter">`); const inp = box.querySelector('.tagnew'); inp.focus();
       inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') inp.remove(); if (e.key === 'Enter') { const v = inp.value.trim(); if (!v) return; if (!tagCat(kind).includes(v)) tagAddCat(kind, v); tagToggle(c, kind, v, true); } }; inp.onblur = () => setTimeout(() => inp.isConnected && inp.remove(), 150); } },
   ]);
 }
@@ -1187,7 +1188,7 @@ function renderSetPane() {
   <section class="panel tagpanel"><h3>등장 · 시트 태그</h3>
     ${['cast', 'costume'].map(k => `<div class="tgsec"><div class="tgh">${k === 'cast' ? '등장 (인물)' : '시트 (의상)'} <span class="note">${tagCat(k).length}개</span></div>
       <div class="tglist">${tagCat(k).map(v => { const n = tagUse(k, v); return `<span class="tgi">${tagChip(k, v)}<span class="note">${n}컷</span><button class="ibtn tgdel" type="button" data-tgdel="${k}" data-v="${esc(v)}" title="태그 삭제${n ? ` — 쓰고 있는 ${n}개 컷에서도 빠집니다` : ''}">×</button></span>`; }).join('') || '<span class="note">없음</span>'}</div>
-      <div class="row"><input class="tgin" data-tgin="${k}" placeholder="${k === 'cast' ? '새 인물 이름' : '예: 춘향 노랑 드레스'}"><button class="btn sm" type="button" data-tgnew="${k}">＋ 추가</button></div></div>`).join('')}
+      <div class="row"><input class="tgin" data-tgin="${k}" placeholder="${k === 'cast' ? '새 인물 이름' : '예: 홍길동 교복'}"><button class="btn sm" type="button" data-tgnew="${k}">＋ 추가</button></div></div>`).join('')}
     <p class="note">여기서 만든 태그는 컷 탭에서 시나리오 잠금을 풀면 ‘＋’ 목록에 나옵니다. 삭제하면 그 태그를 쓰던 컷에서도 빠집니다 (Ctrl+Z로 되돌리기).</p>
   </section></div>
   <section class="panel" id="sModels"><h3>생성형 AI 모델</h3>
@@ -2304,7 +2305,7 @@ async function renderPlanRange(A, B, tag, rel, prog, fps) {
 }
 /* ---------- 팀원 공유: 내보내기 / 가져오기 ---------- */
 // 처음 나눠 준 프로젝트에 이미 있는 레퍼런스 — 이 밖의 이미지만 공유 파일에 넣음
-const BASE_REFS = new Set(["ch_blue", "ch_yellow", "ch_wedding", "ch_night", "ch_black", "ch_face", "mr_navy", "mr_skyblue", "mr_white", "mr_shirt", "mr_armor", "mr_face", "bj_armor", "bj_face", "hd_main", "hd_face", "bg_plan", "bg_door", "bg_living", "bg_living2", "bg_tea", "bg_wine", "bg_bed", "bg_study", "hall_plan", "hall_front", "hall_side", "ca_plan", "ca_altar", "prop_sword", "prop_book", "prop_teapot", "hd_main2", "mr_armor2", "grand_plan", "grand_office2", "grand_office3", "grand_office4", "sh1", "sh2", "garden_plan", "garden_arch", "garden_fountain", "garden_terrace"]);
+const BASE_REFS = new Set();
 // 항목별로 옮기는 필드 (컷 / 생성 단위)
 const SH_ITEMS = [
   { k: 'len', name: '타임라인 길이', sub: '컷 길이 · 길이를 바꿨을 때 맞춤 방식 · 3D 릴 구간', cut: ['len', 'fit', 'srcIn', 'srcOut'], unit: [] },
@@ -2554,24 +2555,6 @@ $('newTool').onchange = e => {
   } else touch();
   syncToolSel();
 };
-// 3D 릴 V2 (Full_color_V2.mp4) — 프레임 대조 결과로 컷 구간 옮기기 (한 번만)
-function migrateReelV2() {
-  if (P.reelV2 || !(INFO.reelV2 || INFO.reelV3) || P.previs !== '프리비즈/Full_color.mp4') return;
-  const r = x => Math.round(x * 24) / 24;
-  // 시작점은 경계에서 뒤 구간, 끝점은 경계에서 앞 구간 기준으로 옮김
-  const map = (t, end) => { const k = end ? 1e-3 : -1e-3; return t < 68 + 1e-3 ? t : t < 112.417 + k ? t - 8 / 24 : t < 364.625 + k ? t + 142 / 24 : t < 373.75 + k ? t + 217 / 24 : t + 307 / 24; };
-  for (const c of C()) {
-    if (c.srcIn == null || c.srcOut == null) continue;
-    const a = c.srcIn, b = c.srcOut;
-    c.srcIn = +r(map(a)).toFixed(4);
-    c.srcOut = +r(c.id === 'S03_C0020' ? 68 : (b > 68 + 1e-3 && b <= 68.334 ? 68 : map(b, true))).toFixed(4);
-  }
-  const NEW = { S04_C0031: [2690, 2840], S07_C0241: [8893, 8968], S07_C0271: [9187, 9277] };
-  for (const [id, [f0, f1]] of Object.entries(NEW)) { const c = C().find(x => x.id === id); if (c) { c.srcIn = +(f0 / 24).toFixed(4); c.srcOut = +(f1 / 24).toFixed(4); } }
-  P.previs = '프리비즈/Full_color_V2.mp4'; P.reelV2 = 1;
-  INFO.previsUrl = urlOf(P.previs); touch(true);
-  setTimeout(() => toast('3D 릴을 새 버전(Full_color_V2)으로 바꾸고 컷 구간을 맞췄습니다', 4500), 800);
-}
 /* ---------- 패널 크기 조절 (왼쪽 영상 | 오른쪽 설정, 위 | 아래 타임라인) ---------- */
 const LW0 = 46;
 // 타임라인 기본 높이: 화면 세로의 약 46% (최소 300px, 위 모니터 자리 최소 380px 남김)
@@ -2602,62 +2585,6 @@ function splitter(el, axis) {
   el.addEventListener('dblclick', () => { if (axis === 'x') P.lw = LW0; else if (axis === 'b') P.bw = null; else P.tlh = null; applyLayout(); touch(); if (tab === 'set') renderSetPane(); toast('기본 크기로 되돌렸습니다'); });
 }
 splitter($('splitV'), 'x'); splitter($('splitH'), 'y'); splitter($('splitB'), 'b');
-// 배치도 초안 적용 (한 번만). 적용 전 상태를 되돌리기 기록에 남김
-// 3D 릴 V3 (Full_color_V3.mp4) — V2와 길이·컷 경계가 같음 (S01_C0020, S01_C0050, S05·S06 신하 색만 바뀜). 파일만 바꿈
-function migrateReelV3() {
-  if (P.reelV3 || !INFO.reelV3 || !/Full_color(_V2)?\.mp4$/.test(P.previs || '')) return;
-  P.previs = '프리비즈/Full_color_V3.mp4'; P.reelV3 = 1; INFO.previsUrl = urlOf(P.previs); touch(true);
-  setTimeout(() => toast('3D 릴을 새 버전(Full_color_V3)으로 바꿨습니다 — 컷 경계는 그대로입니다', 4500), 1200);
-}
-// S01 정원 배치 (새 정원 평면도 기준, 키프레임) — 한 번만. 적용 전 상태는 되돌리기 기록에 남김
-const PLACE_S01_V2 = {"S01_C0020": {"cam": {"x": 0.325, "y": 0.245, "a": 90}, "몽룡": {"x": 0.245, "y": 0.318, "a": 0, "keys": [{"t": 0, "x": 0.245, "y": 0.318, "a": 0}, {"t": 1, "x": 0.34, "y": 0.318, "a": 0}]}, "방자": {"x": 0.215, "y": 0.34, "a": 0, "keys": [{"t": 0, "x": 0.215, "y": 0.34, "a": 0}, {"t": 1, "x": 0.305, "y": 0.345, "a": 0}]}}, "S01_C0030": {"cam": {"x": 0.4, "y": 0.32, "a": 180}, "몽룡": {"x": 0.34, "y": 0.318, "a": 0, "keys": [{"t": 0, "x": 0.34, "y": 0.318, "a": 0}, {"t": 0.55, "x": 0.34, "y": 0.318, "a": 0}, {"t": 1, "x": 0.34, "y": 0.318, "a": 90}]}, "방자": {"x": 0.305, "y": 0.345, "a": 0}}, "S01_C0040": {"cam": {"x": 0.345, "y": 0.7, "a": -154.2, "keys": [{"t": 0, "x": 0.345, "y": 0.7, "a": -154.2}, {"t": 1, "x": 0.345, "y": 0.61, "a": 166.4}]}, "춘향": {"x": 0.275, "y": 0.64, "a": -90}}, "S01_C0041": {"cam": {"x": 0.325, "y": 0.4, "a": -72.0}, "몽룡": {"x": 0.34, "y": 0.318, "a": 109.7}}, "S01_C0050": {"cam": {"x": 0.262, "y": 0.7, "a": -68.9}, "춘향": {"x": 0.275, "y": 0.64, "a": -90, "keys": [{"t": 0, "x": 0.275, "y": 0.64, "a": -90}, {"t": 0.35, "x": 0.275, "y": 0.64, "a": -90}, {"t": 1, "x": 0.275, "y": 0.64, "a": -70.3}]}}, "S01_C0060": {"cam": {"x": 0.292, "y": 0.49, "a": 101.4}, "몽룡": {"x": 0.29, "y": 0.52, "a": 102.5, "keys": [{"t": 0, "x": 0.29, "y": 0.52, "a": 102.5}, {"t": 1, "x": 0.28, "y": 0.598, "a": 101.9}]}, "춘향": {"x": 0.275, "y": 0.64, "a": -78.1}}, "S01_C0070": {"cam": {"x": 0.22, "y": 0.62, "a": 0}, "몽룡": {"x": 0.28, "y": 0.598, "a": 101.9}, "춘향": {"x": 0.275, "y": 0.64, "a": -78.1}, "방자": {"x": 0.38, "y": 0.62, "a": 180}}, "S01_C0071": {"cam": {"x": 0.235, "y": 0.62, "a": 0}, "몽룡": {"x": 0.28, "y": 0.598, "a": 101.9}, "춘향": {"x": 0.275, "y": 0.64, "a": -78.1}, "방자": {"x": 0.38, "y": 0.62, "a": 180}}, "S01_C0080": {"cam": {"x": 0.42, "y": 0.66, "a": -104.2}, "몽룡": {"x": 0.33, "y": 0.55, "a": -20, "keys": [{"t": 0, "x": 0.33, "y": 0.55, "a": -20}, {"t": 1, "x": 0.48, "y": 0.47, "a": -20}]}, "춘향": {"x": 0.33, "y": 0.575, "a": -20, "keys": [{"t": 0, "x": 0.33, "y": 0.575, "a": -20}, {"t": 1, "x": 0.48, "y": 0.495, "a": -20}]}}, "S01_C0090": {"cam": {"x": 0.815, "y": 0.71, "a": -90}, "몽룡": {"x": 0.8, "y": 0.612, "a": 90}, "춘향": {"x": 0.83, "y": 0.612, "a": 150}}, "S01_C0091": {"cam": {"x": 0.8, "y": 0.68, "a": -90}, "몽룡": {"x": 0.8, "y": 0.612, "a": 60, "keys": [{"t": 0, "x": 0.8, "y": 0.612, "a": 60}, {"t": 1, "x": 0.8, "y": 0.612, "a": 10}]}, "춘향": {"x": 0.83, "y": 0.612, "a": 150}}, "S01_C0100": {"cam": {"x": 0.815, "y": 0.66, "a": -90}, "몽룡": {"x": 0.8, "y": 0.612, "a": 0}, "춘향": {"x": 0.83, "y": 0.612, "a": 180}}, "S01_C0110": {"cam": {"x": 0.805, "y": 0.622, "a": 0}, "몽룡": {"x": 0.8, "y": 0.612, "a": 0}, "춘향": {"x": 0.83, "y": 0.612, "a": 100, "keys": [{"t": 0, "x": 0.83, "y": 0.612, "a": 100}, {"t": 1, "x": 0.83, "y": 0.612, "a": 180}]}}, "S01_C0120": {"cam": {"x": 0.815, "y": 0.65, "a": -90}, "몽룡": {"x": 0.8, "y": 0.612, "a": 0}, "춘향": {"x": 0.83, "y": 0.612, "a": 180}}};
-function migrateS01() {
-  if (P.placeS01v2) return null;
-  const pre = snapState();
-  for (const c of C()) { const v = PLACE_S01_V2[c.id]; if (v) { c.plan = 'garden_plan'; c.marks = JSON.parse(JSON.stringify(v)); } }
-  P.placeS01v2 = 1; touch(true);
-  setTimeout(() => toast('S01 정원 배치를 새 평면도 기준으로 바꿨습니다 (Ctrl+Z로 되돌리기)', 4500), 2400);
-  return pre;
-}
-// S01 정원 배치 v3 — 사용자가 그린 정원 평면도 동선 기준 (몽룡·방자는 S01_C0020부터 왼쪽→오른쪽으로 걸어옴, 춘향은 정자 안)
-const PLACE_S01_V3 = (() => {
-  const MR0 = { x: .238, y: .322 }, MR1 = { x: .335, y: .322 }, BJ0 = { x: .196, y: .352 }, BJ1 = { x: .298, y: .346 }, CH = { x: .273, y: .64 };
-  return {
-    S01_C0010: { plan: 'garden_plan', set: { cam: { x: .5, y: .96, a: -90 } } },
-    S01_C0020: { set: { 몽룡: { ...MR0, a: 0, keys: [{ t: 0, ...MR0, a: 0 }, { t: 1, ...MR1, a: 0 }] }, 방자: { ...BJ0, a: 0, keys: [{ t: 0, ...BJ0, a: 0 }, { t: 1, ...BJ1, a: -3 }] } } },
-    S01_C0030: { set: { 몽룡: { ...MR1, a: 0, keys: [{ t: 0, ...MR1, a: 0 }, { t: .55, ...MR1, a: 0 }, { t: 1, ...MR1, a: 90 }] }, 방자: { ...BJ1, a: 0 } } },
-    S01_C0041: { pos: { 몽룡: MR1 } },
-    S01_C0040: { pos: { 춘향: CH } }, S01_C0050: { pos: { 춘향: CH } }, S01_C0060: { pos: { 춘향: CH } }, S01_C0070: { pos: { 춘향: CH } }, S01_C0071: { pos: { 춘향: CH } },
-  };
-})();
-function migrateS01v3() {
-  if (P.placeS01v3) return null;
-  // 팀원이 S01 배치를 이미 고쳤으면 건드리지 않음 (v2 그대로인 컷만 바꿈)
-  const same = c => { const v2 = PLACE_S01_V2[c.id]; return !v2 ? !Object.keys(c.marks || {}).length : JSON.stringify(c.marks || {}) === JSON.stringify(v2); };
-  if (!C().filter(c => PLACE_S01_V3[c.id]).every(same)) { P.placeS01v3 = 1; touch(); return null; }
-  const pre = snapState();
-  for (const c of C()) { const v = PLACE_S01_V3[c.id]; if (!v) continue; if (v.plan && !c.plan) c.plan = v.plan; c.marks = c.marks || {};
-    for (const [k, m] of Object.entries(v.set || {})) c.marks[k] = JSON.parse(JSON.stringify(m));
-    for (const [k, q] of Object.entries(v.pos || {})) { const m = c.marks[k]; if (!m) { c.marks[k] = { ...q, a: -90 }; continue; } m.x = q.x; m.y = q.y; for (const kk of m.keys || []) { kk.x = q.x; kk.y = q.y; } } }
-  P.placeS01v3 = 1; touch(true);
-  setTimeout(() => toast('S01 정원 배치를 그려 주신 동선대로 맞췄습니다 (Ctrl+Z로 되돌리기)', 4500), 2600);
-  return pre;
-}
-function migratePlacements() {
-  const D = window.PLACE_V1; if (!D || P.placeV1) return null;
-  const pre = snapState();
-  for (const [k, r] of Object.entries(D.refs)) if (!P.refs[k]) P.refs[k] = { ...r };
-  for (const c of C()) {
-    const v = D.cuts[c.id];
-    if (v) { c.plan = v.plan; c.marks = JSON.parse(JSON.stringify(v.marks)); }
-    if (D.clearPlan.includes(c.id)) { c.plan = ''; c.marks = {}; }
-    if (D.refsDel[c.id]) c.refs = (c.refs || []).filter(k => !D.refsDel[c.id].includes(k));
-    if (D.refsAdd[c.id]) for (const k of D.refsAdd[c.id]) if (!(c.refs || (c.refs = [])).includes(k)) c.refs.push(k);
-  }
-  P.placeV1 = 1; touch(true);
-  setTimeout(() => toast('배치도 초안을 모든 컷에 넣었습니다 (Ctrl+Z로 되돌리기)', 5000), 1600);
-  return pre;
-}
 function boot2() {
   document.title = `${projName()} — 제작보드 v${INFO.version || ''}`;
   if (!P.presets) P.presets = {};
@@ -2687,10 +2614,6 @@ function boot2() {
   for (const [k, p] of Object.entries(P.presets)) if (isImg(p) && !P.units.some(u => u.tool === k)) { delete P.presets[k]; if (P.lastTool === k) P.lastTool = 'seedance25'; }
   // 직접 추가해 둔 모델(이 브라우저)을 이 프로젝트에도
   if (api.myModels) api.myModels().then(m => { let ch = 0; for (const [k, p] of Object.entries(m || {})) if (!P.presets[k] && !isImg(p)) { P.presets[k] = { ...clone(p), custom: true }; ch = 1; } if (ch) { touch(); syncToolSel(); if (tab === 'set') renderSetPane(); } }).catch(() => {});
-  migrateReelV2();
-  const preMig = migratePlacements();
-  migrateReelV3();
-  const preS01 = migrateS01(); const preS01v3 = migrateS01v3();
   applyLayout();
   $('projTitle').textContent = projName(); $('projTitle').title = '이름은 설정 탭 › 프로젝트에서 바꿀 수 있습니다';
   pv.src = INFO.previsUrl || '';
@@ -2706,7 +2629,7 @@ function boot2() {
   if (V.tab && ['cut', 'unit', 'lib', 'set'].includes(V.tab)) { tab = V.tab; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); for (const k of ['cut', 'unit', 'lib', 'set']) $('pane-' + k).hidden = k !== tab; }
   renderTimeline(); setCut(c0, { force: true, scroll: false }); renderPane(); seekE(t0, true);
   requestAnimationFrame(() => { if (V.sl != null) $('tl').scrollLeft = V.sl; if (V.st != null) $('tl').scrollTop = V.st; });
-  lenUndo = []; lenRedo = []; histSync(); if (preMig) lenUndo.push({ s: preMig, label: '배치도 초안 적용' }); if (preS01) lenUndo.push({ s: preS01, label: 'S01 정원 배치 (새 평면도)' }); if (preS01v3) lenUndo.push({ s: preS01v3, label: 'S01 정원 배치 (그린 동선대로)' });
+  lenUndo = []; lenRedo = []; histSync();
   // 페이지를 다시 여는 작업(컷 나누기 등) 전 상태를 이어 받아 되돌리기에 넣음
   try { const cy = JSON.parse(sessionStorage.getItem('jb-undo-carry') || 'null'); sessionStorage.removeItem('jb-undo-carry'); if (cy && cy.pid === localStorage.getItem('jb-web-pid') && cy.s && cy.s !== snapState()) lenUndo.push({ s: cy.s, label: cy.label || '편집' }); } catch {}
   updHistBtns();
