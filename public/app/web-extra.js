@@ -214,20 +214,22 @@ st.textContent += `
   }
   const onMove = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
   function finish() {
-    open = false; confirmX = false; localStorage.removeItem(newKey); try { if (isSample()) localStorage.setItem('jb-tour-sample', '1'); } catch {}
+    open = false; confirmX = false; localStorage.removeItem(newKey); try { if (isSample()) sessionStorage.setItem('jb-tour-sample', '1'); } catch {}
     if (els) els.dims.concat([els.ring, els.arrow, els.card]).forEach(x => x.hidden = true);
     removeEventListener('keydown', key, true); removeEventListener('resize', onMove); removeEventListener('scroll', onMove, true);
     if (reopen) reopen.hidden = false;
   }
   // 다시 보기 버튼: 타임라인 오른쪽 아래, 가로 스크롤 막대 바로 위
   let reopen = document.createElement('button'); reopen.className = 'btn sm guide-open'; reopen.type = 'button'; reopen.textContent = '안내 보기'; reopen.title = '화면 둘러보기 안내를 처음부터 봅니다';
-  reopen.onclick = () => start(0);
+  reopen.onclick = () => { try { localStorage.removeItem('jb-tour-off'); } catch {} start(0); };
   const hb = document.getElementById('hbar'), wrap = hb && hb.parentElement;
   if (wrap) { if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative'; reopen.style.bottom = (hb.offsetHeight + 12) + 'px'; wrap.appendChild(reopen); }
   else { reopen.style.position = 'fixed'; reopen.style.bottom = '60px'; document.body.appendChild(reopen); }
   window.__tour = { start, finish, get step() { return i; }, get open() { return open; } };
   const off = localStorage.getItem('jb-tour-off');
-  const auto = localStorage.getItem(newKey) || (isSample() && !localStorage.getItem('jb-tour-sample'));
+  // 샘플: 사이트에 새로 들어와 샘플을 열 때마다 한 번 (같은 탭에서 새로고침하면 다시 안 뜸)
+  try { localStorage.removeItem('jb-tour-sample'); } catch {}
+  const auto = localStorage.getItem(newKey) || (isSample() && !sessionStorage.getItem('jb-tour-sample'));
   if (auto && !off) setTimeout(() => start(0), 600); else localStorage.removeItem(newKey);
 })();
 
