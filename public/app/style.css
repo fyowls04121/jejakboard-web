@@ -724,3 +724,5 @@ footer.status .saved{min-width:96px;text-align:right}
 .trk.hid .lbl .lbt{opacity:.55;text-decoration:line-through}
 .screen.off video{visibility:hidden}
 .screen.off::after{content:attr(data-off);position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:12px;color:#A3A3A3;background:#050607}
+
+.startc .sc-btns{display:inline-flex;flex-wrap:wrap;gap:6px}

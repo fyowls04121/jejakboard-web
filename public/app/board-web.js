@@ -272,27 +272,140 @@ function parseCsv(text) {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows.filter(r => r.some(c => c.trim()));
 }
-function cutsFromCsv(text) {
-  const rows = parseCsv(text); if (rows.length < 2) throw new Error('CSV에 컷이 없습니다');
+function cutsFromCsv(text) { return cutsFromRows(parseCsv(text)); }
+// 표(행 배열) → 컷: 첫 몇 줄에 제목·빈 줄이 있어도 머리줄(컷·씬·설명·대사 …)을 찾아서 씀
+const HEAD_RX = /^(컷ID|컷번호|컷|씬|장면설명|설명|대사|카메라|샷|장소|등장|길이|프롬프트|cut|scene)/i;
+function cutsFromRows(rows0) {
+  rows0 = rows0.map(r => r.map(c => String(c ?? ''))).filter(r => r.some(c => c.trim()));
+  const hi = rows0.findIndex(r => r.filter(c => HEAD_RX.test(c.replace(/\s/g, ''))).length >= 2);
+  if (hi < 0) throw new Error('표에서 머리줄(컷 · 씬 · 장면 설명 · 대사 같은 칸 이름)을 찾지 못했습니다');
+  const rows = rows0.slice(hi); if (rows.length < 2) throw new Error('표에 컷이 없습니다');
   const H = rows[0].map(h => h.trim()), col = (...names) => { for (const n of names) { const i = H.findIndex(h => h.replace(/\s/g, '').startsWith(n.replace(/\s/g, ''))); if (i >= 0) return i; } return -1; };
-  const iId = col('컷 ID', '컷', 'ID', 'cut'), iSc = col('씬', 'scene'), iA = col('3D 릴 시작', '시작'), iB = col('3D 릴 끝', '끝'), iLen = col('길이'), iShot = col('카메라', '샷'), iLoc = col('장소'), iCast = col('등장'), iDesc = col('장면 설명', '설명'), iDlg = col('대사'), iPr = col('컷 프롬프트', '프롬프트'), iNote = col('메모'), iSt = col('상태');
-  const cuts = []; let t = 0;
+  const iId = col('컷 ID', '컷', 'ID', 'cut'), iSc = col('씬', 'scene'), iA = col('3D 릴 시작', '시작'), iB = col('3D 릴 끝', '끝'), iLen = col('길이'), iShot = col('카메라', '샷'), iLoc = col('장소'), iCast = col('등장'), iDesc = col('장면 설명', '설명'), iDlg = col('대사'), iPr = col('컷 프롬프트', '프롬프트'), iNote = col('메모'), iSt = col('상태'), iTitle = col('씬 제목', '씬제목', '장면 제목');
+  const cuts = [], titles = {}; let t = 0;
   rows.slice(1).forEach((r, k) => {
     const g = i => (i >= 0 ? (r[i] || '').trim() : '');
     let a = parseFloat(g(iA)), b = parseFloat(g(iB)); const L = parseFloat(g(iLen));
     if (!(b > a)) { a = t; b = t + (L > 0 ? L : 3); }
     t = b;
-    const sc = g(iSc) || 'S01';
-    const id = g(iId) || `${sc}_C${String((k + 1) * 10).padStart(4, '0')}`;
+    const sc = normScene(g(iSc)) || (cuts.length ? cuts[cuts.length - 1].scene : 'S01');
+    if (g(iTitle) && !titles[sc]) titles[sc] = g(iTitle);
+    let id = g(iId); if (id && /^\d+$/.test(id)) id = 'C' + id.padStart(4, '0'); if (id && !/^S\d+_/i.test(id)) id = `${sc}_${id}`;
+    if (!id || cuts.some(x => x.id === id)) id = `${sc}_C${String((k + 1) * 10).padStart(4, '0')}`;
     const c = blankCut(id, sc, a, b);
     c.shot = g(iShot); c.loc = g(iLoc); c.desc = g(iDesc); c.prompt = g(iPr); c.notes = g(iNote);
     c.cast = g(iCast).split(/[\s,]+/).filter(Boolean);
-    c.dialog = g(iDlg).split(/\s*\/\s*/).filter(Boolean).map(x => { const m = /^([^:：]{1,20})[:：]\s*(.*)$/.exec(x); return m ? [m[1].trim(), m[2].trim()] : ['', x]; });
+    c.dialog = g(iDlg).split(/\s*(?:\/|\r?\n)\s*/).filter(Boolean).map(x => { const m = /^([^:：]{1,20})[:：]\s*(.*)$/.exec(x); return m ? [m[1].trim(), m[2].trim()] : ['', x]; });
     if (['대기', '프롬프트 작성', '생성 중', '검토', '완료'].includes(g(iSt))) c.status = g(iSt);
     cuts.push(c);
   });
-  if (!cuts.length) throw new Error('CSV에서 컷을 찾지 못했습니다');
-  return cuts;
+  if (!cuts.length) throw new Error('표에서 컷을 찾지 못했습니다');
+  cuts.sceneTitles = titles; return cuts;
+}
+// 씬 표기 맞추기: '1' · '씬 1' · 'S1' · '#1' → S01
+function normScene(v) { v = String(v || '').trim(); if (!v) return ''; const m = /(\d+)/.exec(v); return m && /^(씬|scene|#|s)?\s*\d+\s*$/i.test(v) ? 'S' + m[1].padStart(2, '0') : v; }
+
+/* 엑셀(.xlsx): 압축을 풀어 첫 번째 시트를 표로 읽음 (외부 라이브러리 없이) */
+async function rowsFromXlsx(file) {
+  let z; try { z = await readZip(file); } catch { throw new Error('엑셀 파일을 열 수 없습니다 (.xlsx만 됩니다 — .xls는 엑셀에서 .xlsx로 저장해 주세요)'); }
+  const txt = async n => { const b = await zipEntry(z, n); return b ? await b.text() : null; }, X = s => new DOMParser().parseFromString(s, 'application/xml');
+  const tags = (el, name) => [...el.getElementsByTagName('*')].filter(x => x.localName === name);
+  // 첫 번째 시트 경로: workbook.xml의 첫 sheet → 관계 파일에서 실제 파일
+  let path = 'xl/worksheets/sheet1.xml';
+  try {
+    const wb = X(await txt('xl/workbook.xml')), sh = tags(wb, 'sheet')[0], ra = sh && [...sh.attributes].find(a => a.localName === 'id'), rid = ra && ra.value;
+    const rel = rid && tags(X(await txt('xl/_rels/workbook.xml.rels')), 'Relationship').find(r => r.getAttribute('Id') === rid);
+    if (rel) { const tg = rel.getAttribute('Target'); path = tg.startsWith('/') ? tg.slice(1) : 'xl/' + tg; }
+  } catch {}
+  const sx = await txt(path); if (!sx) throw new Error('엑셀에서 시트를 찾지 못했습니다');
+  const ss = await txt('xl/sharedStrings.xml'), shared = ss ? tags(X(ss), 'si').map(si => tags(si, 't').map(t => t.textContent).join('')) : [];
+  const colN = ref => { let n = 0; for (const ch of ref.replace(/\d+$/, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const rows = [];
+  for (const r of tags(X(sx), 'row')) {
+    const row = []; let next = 0;
+    for (const c of tags(r, 'c')) {
+      const t = c.getAttribute('t'), vv = tags(c, 'v')[0], v = vv ? vv.textContent : '';
+      const val = t === 's' ? (shared[+v] ?? '') : t === 'inlineStr' ? tags(c, 't').map(x => x.textContent).join('') : t === 'b' ? (v === '1' ? 'TRUE' : 'FALSE') : v;
+      const ref = c.getAttribute('r'), k = ref ? colN(ref) : next; row[k] = val; next = k + 1;
+    }
+    rows.push(Array.from(row, x => x ?? ''));
+  }
+  return rows;
+}
+
+/* md · txt: ① 표(| 칸 | 칸 |)나 탭으로 나뉜 표가 있으면 표로 ② 아니면 글 시나리오로 읽음
+   글 시나리오 쓰는 법 (아는 것만 골라 씀):
+     # S01 교실                              ← 씬 (‘#’ 제목, ‘S01’, ‘씬 1’로 시작하는 줄)
+     ## C0010 와이드 샷 / 교실 창가 / 3초     ← 컷 (‘##’ 제목, ‘C0010’, ‘컷 1’로 시작하는 줄) · 카메라 / 장소 / 길이
+     방과 후 교실. 창가에 선 홍길동이 …       ← 장면 설명
+     홍길동: 안녕?                            ← 대사 (이름: 대사)
+     카메라: 클로즈업 · 장소: … · 등장: … · 길이: 4초 · 프롬프트: …   ← 칸 지정 (한 줄에 하나)
+   컷 머리줄이 하나도 없으면 빈 줄로 나뉜 문단 하나를 컷 하나로 봅니다. */
+function rowsFromTextTable(text) {
+  const L = text.replace(/^﻿/, '').split(/\r?\n/);
+  const pipe = L.filter(l => /^\s*\|.*\|\s*$/.test(l));
+  if (pipe.length >= 2) return pipe.filter(l => !/^\s*\|?[\s:|-]+\|?\s*$/.test(l)).map(l => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|').replace(/<br\s*\/?>/gi, '\n')));
+  const tab = L.filter(l => l.includes('\t'));
+  if (tab.length >= 2 && tab[0].split('\t').filter(c => HEAD_RX.test(c.replace(/\s/g, ''))).length >= 2) return tab.map(l => l.split('\t'));
+  return null;
+}
+function cutsFromScript(text) {
+  const L = text.replace(/^﻿/, '').split(/\r?\n/), raw = [], titles = {};
+  const CUT_HEAD = /^(?:#{2,}\s*(?:(C\d+|컷\s*\d+)\b\.?)?|(C\d+|컷\s*\d+)\b\.?)\s*(.*)$/i;
+  const SC_HEAD = /^(?:#\s+)?(S\d+|씬\s*\d+)?\b\.?\s*(.*)$/i;
+  const hasCutHead = L.some(l => /^\s*(#{2,}\s|C\d+\b|컷\s*\d+)/i.test(l));
+  const sec = v => { const m = /(\d+(?:\.\d+)?)\s*(초|sec\b|s\b)/i.exec(v); return m ? +m[1] : 0; };
+  const KEY = { '카메라': 'shot', '샷': 'shot', '장소': 'loc', '등장': 'cast', '인물': 'cast', '길이': 'len', '프롬프트': 'prompt', '메모': 'notes', '설명': 'desc', '장면 설명': 'desc', '장면설명': 'desc' };
+  let sc = 'S01', nSc = 0, c = null;
+  const start = (id, head) => {
+    c = { id, scene: sc, shot: '', loc: '', cast: [], desc: [], dialog: [], prompt: '', notes: '', len: 0 };
+    for (const p of String(head || '').split(/\s*[\/·|]\s*/).filter(Boolean)) { if (/^\d+(\.\d+)?\s*(초|s|sec)$/i.test(p)) c.len = sec(p); else if (!c.shot) c.shot = p; else if (!c.loc) c.loc = p; }
+    raw.push(c);
+  };
+  for (const line of L) {
+    const l = line.trim();
+    if (!l) { if (!hasCutHead) c = null; continue; }
+    if (/^#\s/.test(l) || /^(S\d+|씬\s*\d+)\b/i.test(l)) { // 씬
+      const m = SC_HEAD.exec(l); nSc++; sc = normScene(m[1]) || 'S' + String(nSc).padStart(2, '0');
+      const t = (m[2] || '').replace(/^[\s.:\-–—]+/, '').trim(); if (t && !titles[sc]) titles[sc] = t; c = null; continue;
+    }
+    if (hasCutHead && (/^#{2,}\s/.test(l) || /^(C\d+|컷\s*\d+)\b/i.test(l))) { const m = CUT_HEAD.exec(l); start((m[1] || m[2] || '').replace(/\s/g, ''), m[3]); continue; }
+    if (!c) start('', '');
+    const km = /^([가-힣A-Za-z ]{1,6})\s*[:：]\s*(.*)$/.exec(l), key = km && KEY[km[1].trim()];
+    if (key === 'cast') c.cast = km[2].split(/[\s,]+/).filter(Boolean);
+    else if (key === 'len') c.len = sec(km[2]) || parseFloat(km[2]) || c.len;
+    else if (key === 'desc') c.desc.push(km[2]);
+    else if (key) c[key] = km[2];
+    else { const dm = /^([^\s:：][^:：]{0,11})\s*[:：]\s*(.+)$/.exec(l);
+      if (dm && !/^https?$/i.test(dm[1])) c.dialog.push([dm[1].trim(), dm[2].trim()]);
+      else if (/^[“"「『].*[”"」』]$/.test(l)) c.dialog.push(['', l.slice(1, -1)]);
+      else c.desc.push(l.replace(/^[-*]\s+/, '')); }
+  }
+  const out = []; let t = 0;
+  for (const x of raw) {
+    if (!x.desc.length && !x.dialog.length && !x.shot && !x.prompt) continue;
+    const s = x.scene, L2 = x.len > 0 ? x.len : 3, num = /(\d+)/.exec(x.id || '');
+    let id = num ? `${s}_C${num[1].padStart(4, '0')}` : '';
+    if (!id || out.some(o => o.id === id)) id = `${s}_C${String((out.length + 1) * 10).padStart(4, '0')}`;
+    const cc = blankCut(id, s, t, t + L2); t += L2;
+    cc.shot = x.shot; cc.loc = x.loc; cc.cast = x.cast.length ? x.cast : [...new Set(x.dialog.map(d => d[0]).filter(Boolean))];
+    cc.desc = x.desc.join('\n'); cc.dialog = x.dialog; cc.prompt = x.prompt; cc.notes = x.notes;
+    out.push(cc);
+  }
+  if (!out.length) throw new Error('글에서 컷을 찾지 못했습니다 — 빈 줄로 컷을 나누거나 ‘## C0010’처럼 컷 머리줄을 달아 주세요');
+  out.sceneTitles = titles; return out;
+}
+// 파일 종류에 맞게 읽어서 컷으로 (엑셀 · CSV · TSV · md · txt)
+async function cutsFromDoc(f) {
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (ext === 'xlsx' || ext === 'xlsm') return cutsFromRows(await rowsFromXlsx(f));
+  if (ext === 'xls') throw new Error('예전 엑셀 형식(.xls)은 읽을 수 없습니다 — 엑셀에서 ‘다른 이름으로 저장 → .xlsx’ 후 다시 불러 주세요');
+  const buf = await f.arrayBuffer(); let text = new TextDecoder('utf-8').decode(buf);
+  if (text.includes('�')) { try { text = new TextDecoder('euc-kr').decode(buf); } catch {} } // 한글 윈도우 메모장·엑셀 기본 CSV(ANSI)
+  if (ext === 'csv') return cutsFromCsv(text);
+  if (ext === 'tsv') return cutsFromRows(text.split(/\r?\n/).map(l => l.split('\t')));
+  const tb = rowsFromTextTable(text); if (tb) { try { return cutsFromRows(tb); } catch {} }
+  return cutsFromScript(text);
 }
 // 원래 작품 전용 자동 고침(배치도·3D 릴 교체)은 새 프로젝트·가져온 프로젝트에 돌지 않게 표시
 const DONE_MIG = { modelsV3: 1, modelsV4: 1, placeV1: 1, placeS01v2: 1, placeS01v3: 1, reelV2: 1, reelV3: 1 };
@@ -568,11 +681,11 @@ B.webCuts = async (how, step) => {
     busy('장면이 바뀌는 곳을 찾는 중… (처음에는 영상 처리 도구 30MB를 받습니다)');
     try { cuts = cutsFromBounds(await detect(pb, 0.12), total || 10, 10); } finally { busy(null); }
   } else if (how === 'csv') {
-    const [f] = await pickFiles('.csv,text/csv', false); if (!f) return false; cuts = cutsFromCsv(await f.text());
+    const [f] = await pickFiles('.xlsx,.xlsm,.xls,.csv,.tsv,.md,.markdown,.txt,text/csv,text/plain,text/markdown', false); if (!f) return false; cuts = await cutsFromDoc(f);
   } else { const st = Math.max(0.5, +step || 3), T = total || st * 10, b = []; for (let t = st; t < T - 0.25; t += st) b.push(t); cuts = cutsFromBounds(b, T, 10); }
   if (!cuts || !cuts.length) throw new Error('컷을 만들지 못했습니다');
   const old = new Map((data.scenes || []).map(x => [x.id, x]));
-  data.cuts = cuts; data.scenes = [...new Set(cuts.map(c => c.scene))].map(id => old.get(id) || { id, title: '', costume: '' }); data.units = []; data.nextUnit = 1;
+  data.cuts = cuts; const st = cuts.sceneTitles || {}; data.scenes = [...new Set(cuts.map(c => c.scene))].map(id => { const o = old.get(id) || { id, title: '', costume: '' }; return st[id] ? { ...o, title: st[id] } : o; }); data.units = []; data.nextUnit = 1;
   await kvSet('proj:' + PID, data); DATA = data; return cuts.length;
 };
 // 직접 추가한 생성형 AI 모델 — 이 브라우저의 모든 프로젝트에서 씀
@@ -1009,5 +1122,7 @@ const swReady = (async () => {
   if (!navigator.serviceWorker.controller) { location.reload(); await new Promise(() => {}); }
 })();
 
+B._doc = { cutsFromDoc, cutsFromScript, rowsFromTextTable, rowsFromXlsx, cutsFromRows }; // 점검용
 window.board = B;
 })();
+

@@ -446,7 +446,7 @@ const START_CARD = `<button class="sc-x" type="button" data-st="x" title="닫기
   <p>컷 · 생성 단위 · 프롬프트가 다 채워진 예시 프로젝트입니다. 새 탭에서 열려서 여기 작업은 그대로 남아요.</p>
   <div class="sc-act"><a class="btn sm primary" href="/app/?sample" target="_blank" rel="noopener">샘플 둘러보기</a><button class="btn sm" type="button" data-st="tour">화면 안내 보기</button></div>
   <div class="sc-h">내 프로젝트는 이렇게 시작해요</div>
-  <ol><li><b>컷 나누기 (글콘티)</b><span>장면구성표 CSV를 가져오거나, 프리비즈 영상을 넣으면 장면이 바뀌는 곳에서 자동으로 나눕니다</span><button class="btn sm" type="button" data-st="reel">프리비즈 고르기</button></li>
+  <ol><li><b>컷 나누기 (글콘티)</b><span>시나리오 문서(엑셀 · CSV · md · txt)를 불러오거나, 프리비즈 영상을 넣으면 장면이 바뀌는 곳에서 자동으로 나눕니다</span><span class="sc-btns"><button class="btn sm" type="button" data-st="doc">시나리오 문서 불러오기</button><button class="btn sm" type="button" data-st="reel">프리비즈 고르기</button></span></li>
   <li><b>생성 단위로 묶기</b><span>AI로 한 번에 만들 컷들을 타임라인 ‘생성 단위’ 줄에서 끌어 묶어요</span></li></ol>
   <p class="sc-note">레퍼런스 이미지 · 생성 영상은 순서와 상관없이 아무 때나 타임라인에 끌어다 놓으면 들어갑니다.</p>`;
 // 빈 프로젝트(릴 없음 · 컷 1개 · 단위 없음)일 때만 모니터 자리에 띄움 — 닫으면 이 프로젝트에선 다시 안 뜸
@@ -461,6 +461,7 @@ function startSync(noReel) {
 async function startClick(e) {
   const b = e.target.closest('[data-st]'); if (!b) return;
   if (b.dataset.st === 'x') { try { localStorage.setItem(startKey(), '1'); } catch {} startSync(!INFO.previsUrl); return; }
+  if (b.dataset.st === 'doc') { setTab('set'); const r = document.querySelector('[data-recut="csv"]'); if (r) r.click(); return; }
   if (b.dataset.st === 'tour') { if (window.__tour) window.__tour.start(0); return; }
   if (b.dataset.st === 'reel') { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('프리비즈 영상을 넣었습니다. 다음은 설정 탭에서 컷 나누기 (Ctrl+Z로 되돌리기)', 5000); setTab('set'); }
 }
@@ -1276,7 +1277,7 @@ function renderSetPane() {
     ${phint('파일은 서버로 올라가지 않습니다. 브라우저의 사이트 데이터를 지우면 프로젝트도 함께 지워지니, 다른 컴퓨터로 옮기거나 보관할 때는 ‘프로젝트 ZIP으로 받기’를 쓰세요.')}</section>
   <section class="panel"><h3>3D 릴 영상</h3>${psub('프리비즈 영상 한 개를 컷마다 구간으로 나눠 씁니다.')}<p class="mono" style="margin:0 0 8px;word-break:break-all">${esc(P.previs || '')} ${INFO.previsUrl ? '' : '<span class="bad">— 파일이 없습니다</span>'}</p>
     <div class="row"><button class="btn sm" type="button" id="sPrevis">3D 릴 파일 고르기</button><button class="btn sm" type="button" id="sDetect">컷 경계 자동 찾기</button><span class="note" id="sDetMsg">${detected.length ? '찾은 경계 ' + detected.length + '개' : ''}</span></div>
-    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><span class="note" style="white-space:nowrap">컷 새로 나누기</span><button class="btn sm" type="button" data-recut="detect"${INFO.previsUrl ? '' : ' disabled title="3D 릴 파일을 먼저 고르세요"'}>장면 바뀌는 곳 자동으로</button><button class="btn sm" type="button" data-recut="csv">장면구성표 CSV로</button><a class="note" href="/sample/장면구성표_예시.csv" download>예시 CSV</a><span style="display:inline-flex;gap:4px;align-items:center"><input class="tgin" type="number" id="sRecutStep" value="3" min="0.5" step="0.5" style="width:64px"><span class="note">초마다</span><button class="btn sm" type="button" data-recut="even">일정하게 나누기</button></span></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><span class="note" style="white-space:nowrap">컷 새로 나누기</span><button class="btn sm" type="button" data-recut="detect"${INFO.previsUrl ? '' : ' disabled title="3D 릴 파일을 먼저 고르세요"'}>장면 바뀌는 곳 자동으로</button><button class="btn sm" type="button" data-recut="csv" title="엑셀(.xlsx) · CSV · 마크다운(.md) · 텍스트(.txt) 시나리오에서 컷 · 대사 · 장면 설명을 불러옵니다">시나리오 문서로 (엑셀 · CSV · md · txt)</button><span class="note">예시: <a href="/sample/장면구성표_예시.csv" download>표(CSV)</a> · <a href="/sample/시나리오_예시.md" download>글(md)</a></span><span style="display:inline-flex;gap:4px;align-items:center"><input class="tgin" type="number" id="sRecutStep" value="3" min="0.5" step="0.5" style="width:64px"><span class="note">초마다</span><button class="btn sm" type="button" data-recut="even">일정하게 나누기</button></span></div>
     ${phint('<ul><li><b>컷 새로 나누기</b>는 지금 컷과 생성 단위를 새로 만듭니다. Ctrl+Z로 되돌릴 수 있습니다.</li><li>3D 릴만 다른 파일로 바꾸면 컷 구간은 그대로 남습니다. 타임라인 ‘프리비즈’ 줄에 영상을 끌어다 놓아도 바뀝니다.</li><li>자동 찾기는 화면이 크게 바뀌는 곳만 찾아서, 비슷한 구도가 이어지는 컷은 놓칠 수 있습니다.</li></ul>')}</section>
   <div class="setrow"><section class="panel"><h3>캐릭터 색</h3>${psub('대사·컷·배치도에 쓰는 인물 색. 어디서든 이름을 우클릭해도 바꿀 수 있습니다.')}
     <div class="cclist">${charNames().map(n => { const cur0 = whoColor(n), has = !!(P.charColors && P.charColors[nk(n)]); return `<div class="ccrow"><span class="ccname" style="color:${cur0}"><i class="dot" style="background:${cur0}"></i>${esc(n)}</span><span class="ccpal">${PALETTE.map(([pn, hx]) => `<button type="button" class="sw${cur0.toUpperCase() === hx ? ' on' : ''}" data-ccn="${esc(n)}" data-cch="${hx}" title="${pn}" style="--sw:${hx}"></button>`).join('')}</span><label class="cccustom" title="직접 입력"><input type="color" data-ccc="${esc(n)}" value="${/^#[0-9a-f]{6}$/i.test(cur0) ? cur0 : '#888888'}"></label>${has ? `<button class="btn sm" type="button" data-ccr="${esc(n)}">기본색</button>` : ''}</div>`; }).join('')}
