@@ -40,72 +40,184 @@ st.textContent += `.samplebar{display:flex;align-items:center;gap:8px;padding:3p
   bar.querySelector('#sbNew').onclick = async () => { try { await W().saveNow(); } catch {} location.href = '/app/?new'; };
 })();
 
-// 새 프로젝트: 작업 화면 안 ‘처음 시작하기’ 안내 (이름 · 프리비즈 · 컷 나누기 · 모델 · 생성 단위)
-st.textContent += `.guide{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:900;width:min(560px,calc(100vw - 40px));max-height:calc(100vh - 60px);overflow:auto;background:var(--panel);border:1px solid var(--accent);border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.5),0 0 0 100vmax rgba(8,12,18,.38);padding:22px 26px;font-size:14px}
-.guide h4{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:8px}.guide h4 .sp{flex:1}
-.guide .gx{background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;line-height:1;padding:4px}
-.guide ol{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:16px}
-.guide li{display:grid;grid-template-columns:28px 1fr;gap:10px}
-.guide .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:1px solid var(--line);color:var(--muted)}
-.guide li.ok .n{background:var(--accent);border-color:var(--accent);color:#fff}
-.guide li b{display:block;margin-bottom:6px;font-size:15px}.guide .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.guide input[type=text],.guide input[type=number]{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 9px;color:var(--fg);font:inherit}
-.guide .note{color:var(--muted);font-size:13px}
-.guide-open{position:absolute;right:16px;z-index:40}`;
-(function guide(n = 0) {
-  const w = W(), P = w && w.P;
-  if (!P) { if (n < 600) setTimeout(() => guide(n + 1), 100); return; }
-  const pid = localStorage.getItem('jb-web-pid'), key = 'jb-guide-' + pid;
+// 둘러보기 안내 (튜토리얼): 화면 전체를 흐리게 덮고, 짚는 곳만 뚫어 밝힘 + 픽셀 화살표 + 유리 설명 창
+// 새 프로젝트를 처음 열 때 · 샘플을 처음 볼 때 자동으로 뜸 (‘다시 보지 않기’를 누르면 자동으로는 안 뜸)
+st.textContent += `
+.tour-dim{position:fixed;z-index:1000;background:rgba(6,9,13,.46);-webkit-backdrop-filter:blur(6px) saturate(.85);backdrop-filter:blur(6px) saturate(.85);
+  transition:left 280ms var(--ease-out,ease-out),top 280ms var(--ease-out,ease-out),width 280ms var(--ease-out,ease-out),height 280ms var(--ease-out,ease-out)}
+:root[data-theme="light"] .tour-dim{background:rgba(40,44,52,.3)}
+.tour-ring{position:fixed;z-index:1001;pointer-events:none;border-radius:12px;box-shadow:0 0 0 2px var(--accent-hi),0 0 0 6px color-mix(in srgb,var(--accent-hi) 28%,transparent),0 0 34px color-mix(in srgb,var(--accent-hi) 45%,transparent);
+  transition:left 280ms var(--ease-out,ease-out),top 280ms var(--ease-out,ease-out),width 280ms var(--ease-out,ease-out),height 280ms var(--ease-out,ease-out),opacity .2s ease}
+.tour-arrow{position:fixed;z-index:1003;width:28px;height:28px;pointer-events:none;color:var(--fg);filter:drop-shadow(0 2px 0 rgba(0,0,0,.35)) drop-shadow(0 0 10px color-mix(in srgb,var(--accent-hi) 60%,transparent));
+  transform:rotate(var(--rot,0deg));animation:tourBob 900ms steps(2,end) infinite;transition:left 280ms var(--ease-out,ease-out),top 280ms var(--ease-out,ease-out)}
+:root[data-theme="light"] .tour-arrow{color:#1b1e22;filter:drop-shadow(0 2px 0 rgba(255,255,255,.9)) drop-shadow(0 0 8px rgba(255,255,255,.9))}
+@keyframes tourBob{50%{transform:translate(var(--bx,0),var(--by,0)) rotate(var(--rot,0deg))}}
+.tour-card{position:fixed;z-index:1002;width:min(392px,calc(100vw - 24px));padding:18px 18px 14px;border-radius:20px;color:var(--fg);
+  background:radial-gradient(130% 70% at 20% -10%,rgba(255,255,255,.18),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--glass-2),var(--glass));
+  border:1px solid var(--gline);box-shadow:var(--ghi),inset 0 -1px 2px rgba(255,255,255,.08),0 30px 70px -24px rgba(0,0,0,.65),0 2px 10px rgba(0,0,0,.18);
+  -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+  transition:left 280ms var(--ease-out,ease-out),top 280ms var(--ease-out,ease-out),opacity .2s ease}
+:root[data-theme="light"] .tour-card{background:radial-gradient(130% 70% at 20% -10%,#fff,rgba(255,255,255,.6) 55%),linear-gradient(180deg,rgba(255,255,255,.88),rgba(246,247,249,.78))}
+.tour-card .tk{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.tour-card h4{margin:0 30px 8px 0;font-size:18px;letter-spacing:-.01em}
+.tour-card p{margin:0;font-size:14px;line-height:1.6;color:var(--fg)}
+.tour-card p + p{margin-top:6px}
+.tour-card .tnote{color:var(--muted);font-size:12.5px}
+.tour-card .tx{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:999px;border:1px solid transparent;background:none;color:var(--muted);font-size:19px;line-height:1;cursor:pointer}
+.tour-card .tx:hover{background:var(--glass-2);border-color:var(--gline);color:var(--fg)}
+.tour-card .tact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.tour-card .tact input{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;color:var(--fg);font:inherit;font-size:13px}
+.tour-card .tfoot{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--gline)}
+.tour-card .toff{background:none;border:0;padding:4px 2px;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tour-card .toff:hover{color:var(--fg)}
+.tour-card .tnav{margin-left:auto;display:flex;align-items:center;gap:4px}
+.tour-card .tnav button{width:28px;height:28px;border-radius:999px;border:1px solid var(--gline);background:var(--glass-2);color:var(--fg);display:grid;place-items:center;cursor:pointer;padding:0}
+.tour-card .tnav button:disabled{opacity:.3;cursor:default}
+.tour-card .tnav button:not(:disabled):hover{border-color:var(--accent)}
+.tour-card .tcount{min-width:44px;text-align:center;font-family:var(--f-mono,monospace);font-size:12.5px;color:var(--muted)}
+.tour-card .tgo{margin-left:6px}
+.tour-dots{display:flex;gap:4px;margin-top:10px}.tour-dots i{flex:1;height:3px;border-radius:2px;background:var(--gline)}.tour-dots i.on{background:var(--accent)}
+.guide-open{position:absolute;right:16px;z-index:40}
+@media (prefers-reduced-motion:reduce){.tour-arrow{animation:none}.tour-dim,.tour-ring,.tour-card,.tour-arrow{transition:none}}`;
+(function tour(n = 0) {
+  const w = W(), P0 = w && w.P;
+  if (!P0) { if (n < 600) setTimeout(() => tour(n + 1), 100); return; }
+  const pid = localStorage.getItem('jb-web-pid'), newKey = 'jb-guide-' + pid, isSample = () => /^샘플 — /.test(w.P.title || '');
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let box = null, reopen = null;
-  const close = () => { localStorage.removeItem(key); if (box) box.remove(); box = null; showReopen(); };
-  function showReopen() {
-    const P = w.P; if (reopen || /^샘플 — /.test(P.title || '') || (P.previs && (P.cuts || []).length > 1)) return;
-    reopen = document.createElement('button'); reopen.className = 'btn sm guide-open'; reopen.type = 'button'; reopen.textContent = '처음 시작하기 안내';
-    reopen.onclick = () => { localStorage.setItem(key, '1'); reopen.remove(); reopen = null; render(); };
-    // 타임라인 오른쪽 아래, 가로 스크롤 막대 바로 위 (아래 상태 줄과 겹치지 않게)
-    const hb = document.getElementById('hbar'), wrap = hb && hb.parentElement;
-    if (wrap) { if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative'; reopen.style.bottom = (hb.offsetHeight + 12) + 'px'; wrap.appendChild(reopen); }
-    else { reopen.style.position = 'fixed'; reopen.style.bottom = '60px'; document.body.appendChild(reopen); }
-  }
+  const $q = s => document.querySelector(s);
   const cutsTo = async (how, step) => {
     if ((w.P.units || []).length && !confirm('컷을 새로 나누면 지금 컷과 생성 단위가 바뀝니다. 계속할까요?')) return;
     try { await w.saveNow(); try { sessionStorage.setItem('jb-undo-carry', JSON.stringify({ pid: localStorage.getItem('jb-web-pid'), s: w.snap(), label: '컷 나누기' })); } catch {} const k = await window.board.webCuts(how, step); if (k) location.reload(); else sessionStorage.removeItem('jb-undo-carry'); }
     catch (e) { alert(e.message); }
   };
-  function render() {
-    const P = w.P;
-    if (!box) { box = document.createElement('div'); box.className = 'guide'; document.body.appendChild(box); }
-    const hasPv = !!P.previs, nCut = (P.cuts || []).length, nUnit = (P.units || []).length, named = !/^새 프로젝트( \d+)?$/.test(P.title || '');
-    const on = Object.values(P.presets || {}).filter(p => !p.off).map(p => p.name);
-    box.innerHTML = `<h4>처음 시작하기<span class="sp"></span><button class="gx" type="button" title="접기 (타임라인 오른쪽 아래 버튼으로 다시 열 수 있음)">×</button></h4>
-      <div class="note">순서대로 하면 됩니다. 다 하면 닫으세요.</div>
-      <ol>
-        <li class="${named ? 'ok' : ''}"><span class="n">1</span><div><b>프로젝트 이름</b><div class="row"><input type="text" id="gName" value="${esc(P.title)}" style="flex:1"><button class="btn sm" type="button" id="gNameOk">저장</button></div></div></li>
-        <li class="${hasPv ? 'ok' : ''}"><span class="n">2</span><div><b>3D 프리비즈 영상 넣기</b><div class="row"><button class="btn sm${hasPv ? '' : ' primary'}" type="button" id="gPv">${hasPv ? '다른 영상으로 바꾸기' : '영상 고르기'}</button><span class="note">${hasPv ? esc(P.previs.split('/').pop()) : '없어도 다음 단계로 갈 수 있습니다'}</span></div></div></li>
-        <li class="${nCut > 1 ? 'ok' : ''}"><span class="n">3</span><div><b>컷 나누기</b> <span class="note">지금 컷 ${nCut}개</span>
-          <div class="row" style="margin-top:4px"><button class="btn sm${hasPv && nCut <= 1 ? ' primary' : ''}" type="button" id="gDet"${hasPv ? '' : ' disabled title="프리비즈 영상을 먼저 넣으세요"'}>장면 바뀌는 곳 자동으로 찾기</button></div>
-          <div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="gCsv">장면구성표 CSV로</button><a class="note" href="/sample/장면구성표_예시.csv" download>예시 CSV</a></div>
-          <div class="row" style="margin-top:6px"><input type="number" id="gStep" value="3" min="0.5" step="0.5" style="width:62px"><span class="note">초마다</span><button class="btn sm" type="button" id="gEven">일정하게 나누기</button></div></div></li>
-        <li class="${on.length ? 'ok' : ''}"><span class="n">4</span><div><b>쓸 생성형 AI 모델 고르기</b><div class="note" style="margin-bottom:4px">켜짐: ${esc(on.join(', '))}</div><button class="btn sm" type="button" id="gModels">모델 켜고 끄기</button></div></li>
-        <li class="${nUnit ? 'ok' : ''}"><span class="n">5</span><div><b>생성 단위 만들기</b><div class="note">아래 타임라인 ‘생성 단위’ 줄에서 원하는 구간을 끌면 하나가 생깁니다. 단위마다 영상 모델을 고르고 ‘생성 패키지 만들기’로 받으세요.</div><button class="btn sm" type="button" id="gUnit" style="margin-top:4px">생성 단위 탭 열기</button></div></li>
-      </ol>`;
-    const $g = id => box.querySelector('#' + id);
-    box.querySelector('.gx').onclick = close;
-    box.onkeydown = e => { if (e.key === 'Escape') close(); };
-    $g('gNameOk').onclick = async () => { const v = $g('gName').value.trim(); if (!v) return; P.title = v; const t = document.getElementById('projTitle'); if (t) t.textContent = v; document.title = document.title.replace(/^.*? — /, v + ' — '); await w.saveNow('manual'); w.toast('저장했습니다 — 프로젝트 목록에 올라갑니다'); render(); };
-    $g('gName').onkeydown = e => { if (e.key === 'Enter') $g('gNameOk').click(); };
-    $g('gPv').onclick = () => { w.setTab('set'); const b = document.getElementById('sPrevis'); if (b) b.click(); };
-    $g('gDet').onclick = () => cutsTo('detect');
-    $g('gCsv').onclick = () => cutsTo('csv');
-    $g('gEven').onclick = () => cutsTo('even', +$g('gStep').value);
-    $g('gModels').onclick = () => { close(); w.setTab('set'); setTimeout(() => { const s = document.getElementById('sModels'); if (s) s.scrollIntoView({ block: 'start' }); }, 30); };
-    $g('gUnit').onclick = () => { close(); w.setTab('unit'); };
+  // 픽셀 화살표 (아래를 가리키는 7×7 칸)
+  const AR = ['..###..', '..###..', '..###..', '#######', '.#####.', '..###..', '...#...'];
+  const ARROW = `<svg viewBox="0 0 7 7" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true">${AR.flatMap((r, y) => [...r].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1" fill="currentColor"/>` : '')).join('')}</svg>`;
+  const TRI = d => `<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${d === 'l' ? 'M7 1.5 2.5 5 7 8.5z' : 'M3 1.5 7.5 5 3 8.5z'}" fill="currentColor"/></svg>`;
+
+  const STEPS = [
+    { t: ['.homelink', '#projTitle', '#bProjects'], h: '프로젝트 이름', b: () => `<p>맨 위 왼쪽이 지금 프로젝트 이름입니다.</p><p class="tnote">새 프로젝트는 이름을 정해 <b>저장</b>해야 프로젝트 목록에 남습니다.</p>`,
+      act: () => isSample() ? '' : `<input type="text" id="tName" value="${esc(w.P.title)}" style="flex:1;min-width:160px"><button class="btn sm primary" type="button" id="tNameOk">이름 저장</button>`,
+      bind: c => { const ok = c.querySelector('#tNameOk'); if (!ok) return; const inp = c.querySelector('#tName');
+        inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); };
+        ok.onclick = async () => { const v = inp.value.trim(); if (!v) return; w.P.title = v; const t = document.getElementById('projTitle'); if (t) t.textContent = v; document.title = document.title.replace(/^.*? — /, v + ' — '); await w.saveNow('manual'); w.toast('저장했습니다 — 프로젝트 목록에 남습니다'); }; } },
+    { t: '#themeSeg', h: '화면 색', b: () => `<p>라이트 · 그레이 · 다크 중에 고르세요.</p><p class="tnote">누르거나, 누른 채 옆으로 끌어서 바꿀 수 있습니다. 지금 바로 눌러 봐도 됩니다.</p>`, live: true },
+    { t: ['#bSave', '#lastSave'], h: '저장', b: () => `<p>고치면 <b>자동으로 이 브라우저에 저장</b>됩니다. 5분마다 사본도 따로 남습니다.</p><p class="tnote">바로 저장하려면 이 버튼이나 Ctrl+S. 마지막으로 저장한 시간이 옆에 보입니다.</p>` },
+    { t: '#leftMon', h: '프리비즈와 생성 영상', b: () => `<p>왼쪽은 <b>3D 프리비즈</b>(릴), 오른쪽은 AI로 만든 <b>생성 영상</b>입니다. 같은 시간으로 함께 재생해 비교합니다.</p><p class="tnote">아래 버튼으로 위아래 · 양옆 · 작은 화면 띄우기로 보는 방식을 바꿉니다.</p>`,
+      act: () => isSample() ? '' : `<button class="btn sm${w.P.previs ? '' : ' primary'}" type="button" id="tPv">${w.P.previs ? '다른 프리비즈 영상으로 바꾸기' : '프리비즈 영상 고르기'}</button>`,
+      bind: c => { const b = c.querySelector('#tPv'); if (b) b.onclick = () => { w.setTab('set'); const s = document.getElementById('sPrevis'); if (s) s.click(); }; } },
+    { t: '.trk.thumbs', h: '컷 나누기', b: () => `<p>프리비즈 줄의 블록 하나가 <b>컷</b>입니다.</p><p class="tnote">장면이 바뀌는 곳을 자동으로 찾거나, 장면구성표 CSV, 일정한 간격으로 나눌 수 있습니다. 나중에 설정 탭에서도 할 수 있어요.</p>`,
+      act: () => isSample() ? '' : `<button class="btn sm${w.P.previs && (w.P.cuts || []).length <= 1 ? ' primary' : ''}" type="button" id="tDet"${w.P.previs ? '' : ' disabled title="프리비즈 영상을 먼저 넣으세요"'}>장면 바뀌는 곳 자동으로 찾기</button><button class="btn sm" type="button" id="tCsv">장면구성표 CSV로</button><a class="tnote" href="/sample/장면구성표_예시.csv" download>예시 CSV</a><span style="display:inline-flex;gap:4px;align-items:center"><input type="number" id="tStep" value="3" min="0.5" step="0.5" style="width:60px"><span class="tnote">초마다</span><button class="btn sm" type="button" id="tEven">일정하게 나누기</button></span>`,
+      bind: c => { const g = id => c.querySelector('#' + id); if (!g('tDet')) return; g('tDet').onclick = () => cutsTo('detect'); g('tCsv').onclick = () => cutsTo('csv'); g('tEven').onclick = () => cutsTo('even', +g('tStep').value); g('tStep').onkeydown = e => e.stopPropagation(); } },
+    { t: '#mb', h: '미디어 브라우저', b: () => `<p>내 PC 폴더를 연결하거나 이 프로젝트에 넣은 파일을 둘러봅니다.</p><p class="tnote">영상 · 이미지 · 소리를 타임라인으로 끌어다 놓으면 들어갑니다. (크롬 · 엣지)</p>` },
+    { t: '.tabs', h: '오른쪽 탭', b: () => `<p><b>컷</b> 장면 설명 · 대사 · 레퍼런스 · 배치도<br><b>생성 단위</b> 모델 · 프롬프트 · 테이크<br><b>레퍼런스</b> 인물 · 배경 이미지 모음<br><b>설정</b> 모델 켜고 끄기 · 참조 표기 · 프로젝트</p>`, live: true },
+    { t: '.trk.units', h: '생성 단위 만들기', b: () => `<p><b>생성 단위</b>는 AI로 한 번에 만들 영상 구간입니다. 이 줄에서 원하는 구간을 끌면 하나가 생깁니다.</p><p class="tnote">위 ‘새 생성 단위 모델’에서 모델을 먼저 고르세요. 모델마다 만들 수 있는 길이가 달라서 거기에 맞춰집니다.</p>` },
+    { t: '#pane-unit', enter: () => w.setTab('unit'), h: '프롬프트 넣기', b: () => `<p>생성 단위를 고르면 여기에 <b>프롬프트 칸</b>이 나옵니다. 쓰는 모델에 맞게 다듬은 프롬프트를 붙여 넣거나 파일에서 불러오세요.</p><p class="tnote">만든 영상(테이크)도 여기서 넣고, 마음에 드는 테이크를 고릅니다.</p>` },
+    { t: '#tl', h: '레이블 색 바꾸기', b: () => `<p>클립을 <b>마우스 오른쪽 버튼</b>으로 누르면 레이블 색을 바꿀 수 있습니다.</p><p class="tnote">여러 개를 골라 한 번에 바꿀 수도 있어요. 줄 이름 옆 눈 · 자물쇠로 숨기거나 잠급니다.</p>` },
+    { t: '#vu', h: '소리', b: () => `<p>A1~A3 줄에 소리를 넣을 수 있고, 재생하면 여기 게이지가 <b>소리 크기</b>를 보여 줍니다.</p><p class="tnote">왼쪽 경계선을 끌면 넓어집니다.</p>` },
+    { t: '[aria-label="내보내기"]', h: '내보내기', b: () => `<p><b>프로젝트 ZIP 받기</b> 다른 컴퓨터에서 이어서 작업<br><b>프리미어 XML</b> 편집 프로그램으로 가져가기<br><b>생성 패키지 만들기</b> 단위마다 프롬프트 · 참조 이미지 · 프리비즈를 폴더로 묶기</p>` },
+    { t: '[aria-label="팀 공유"]', h: '팀 공유', b: () => `<p>내 작업을 <b>공유 파일</b>로 보내고, 팀원이 보낸 파일을 가져옵니다.</p><p class="tnote">씬 · 항목을 골라 필요한 부분만 주고받을 수 있습니다.</p>` },
+    { t: '#bProjects', h: '준비 끝', b: () => `<p>다른 프로젝트를 열거나 새로 만들 때는 여기로 갑니다.</p><p class="tnote">단축키는 맨 아래 줄에 있어요. 이 안내는 타임라인 오른쪽 아래 <b>안내 보기</b>로 언제든 다시 볼 수 있습니다.</p>` },
+  ];
+
+  let i = 0, open = false, confirmX = false, els = null, raf = 0;
+  const N = STEPS.length;
+  function build() {
+    els = { dims: [0, 1, 2, 3].map(() => { const d = document.createElement('div'); d.className = 'tour-dim'; document.body.appendChild(d); return d; }) };
+    els.ring = document.createElement('div'); els.ring.className = 'tour-ring'; document.body.appendChild(els.ring);
+    els.arrow = document.createElement('div'); els.arrow.className = 'tour-arrow'; els.arrow.innerHTML = ARROW; document.body.appendChild(els.arrow);
+    els.card = document.createElement('div'); els.card.className = 'tour-card'; els.card.setAttribute('role', 'dialog'); els.card.setAttribute('aria-modal', 'true'); document.body.appendChild(els.card);
+    // 흐린 바깥을 누르면 아무 일도 없음 (뚫린 곳은 실제 화면이라 눌러 볼 수 있음)
+    els.dims.forEach(d => d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); }));
   }
-  // 프리비즈·모델·단위가 바뀌면 안내도 갱신
-  let sig = '';
-  setInterval(() => { if (!box) return; const P = w.P; const s = [P.title, P.previs, (P.cuts || []).length, (P.units || []).length, JSON.stringify(Object.values(P.presets || {}).map(p => p.off))].join('|'); if (s !== sig) { const act = document.activeElement && box.contains(document.activeElement) && document.activeElement.id === 'gName'; if (!act) { sig = s; render(); } } }, 800);
-  if (localStorage.getItem(key)) render(); else showReopen();
+  // 짚을 곳: 선택자 하나 또는 여러 개(합친 범위) → 화면 위 사각형
+  const vis = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
+  const targets = () => { const s = STEPS[i]; return [].concat(s.t || []).map(q => $q(q)).filter(vis); };
+  const target = () => targets()[0] || null;
+  const tRect = () => { const L = targets(); if (!L.length) return null; const rs = L.map(e => e.getBoundingClientRect()); return { left: Math.min(...rs.map(r => r.left)), top: Math.min(...rs.map(r => r.top)), right: Math.max(...rs.map(r => r.right)), bottom: Math.max(...rs.map(r => r.bottom)) }; };
+  function place() {
+    if (!open) return;
+    const vw = innerWidth, vh = innerHeight, el = target(), card = els.card, cw = card.offsetWidth, ch = card.offsetHeight, G = 50, M = 12;
+    let r = null;
+    if (el && !confirmX) { const b = tRect(), p = 6; r = { l: Math.max(4, b.left - p), t: Math.max(4, b.top - p), r: Math.min(vw - 4, b.right + p), b: Math.min(vh - 4, b.bottom + p) }; }
+    const [dT, dB, dL, dR] = els.dims, set = (d, l, t, w2, h2) => { d.style.left = l + 'px'; d.style.top = t + 'px'; d.style.width = Math.max(0, w2) + 'px'; d.style.height = Math.max(0, h2) + 'px'; };
+    if (!r) { set(dT, 0, 0, vw, vh); set(dB, 0, vh, vw, 0); set(dL, 0, 0, 0, 0); set(dR, vw, 0, 0, 0); els.ring.style.opacity = 0; els.arrow.style.display = 'none'; card.style.left = (vw - cw) / 2 + 'px'; card.style.top = (vh - ch) / 2 + 'px'; return; }
+    set(dT, 0, 0, vw, r.t); set(dB, 0, r.b, vw, vh - r.b); set(dL, 0, r.t, r.l, r.b - r.t); set(dR, r.r, r.t, vw - r.r, r.b - r.t);
+    Object.assign(els.ring.style, { opacity: 1, left: r.l + 'px', top: r.t + 'px', width: (r.r - r.l) + 'px', height: (r.b - r.t) + 'px' });
+    const cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2, cl = x => Math.max(M, Math.min(vw - cw - M, x)), ct = y => Math.max(M, Math.min(vh - ch - M, y));
+    let side;
+    if (r.b + G + ch + M <= vh) side = 'below'; else if (r.t - G - ch - M >= 0) side = 'above'; else if (r.r + G + cw + M <= vw) side = 'right'; else if (r.l - G - cw - M >= 0) side = 'left'; else side = 'inside';
+    const A = els.arrow, sa = (x, y, rot, bx, by) => { A.style.display = ''; A.style.left = x + 'px'; A.style.top = y + 'px'; A.style.setProperty('--rot', rot); A.style.setProperty('--bx', bx); A.style.setProperty('--by', by); };
+    if (side === 'below') { card.style.left = cl(cx - cw / 2) + 'px'; card.style.top = (r.b + G) + 'px'; sa(Math.max(M, Math.min(vw - 40, cx - 14)), r.b + 10, '180deg', '0px', '-5px'); }
+    else if (side === 'above') { card.style.left = cl(cx - cw / 2) + 'px'; card.style.top = (r.t - G - ch) + 'px'; sa(Math.max(M, Math.min(vw - 40, cx - 14)), r.t - 38, '0deg', '0px', '5px'); }
+    else if (side === 'right') { card.style.left = (r.r + G) + 'px'; card.style.top = ct(cy - ch / 2) + 'px'; sa(r.r + 10, Math.max(M, Math.min(vh - 40, cy - 14)), '90deg', '-5px', '0px'); }
+    else if (side === 'left') { card.style.left = (r.l - G - cw) + 'px'; card.style.top = ct(cy - ch / 2) + 'px'; sa(r.l - 38, Math.max(M, Math.min(vh - 40, cy - 14)), '-90deg', '5px', '0px'); }
+    else { card.style.left = cl(cx - cw / 2) + 'px'; card.style.top = ct(r.b - ch - 24) + 'px'; sa(Math.max(M, Math.min(vw - 40, cx - 14)), ct(r.b - ch - 24) - 38, '180deg', '0px', '-5px'); A.style.display = 'none'; }
+  }
+  function render() {
+    const c = els.card, s = STEPS[i];
+    if (confirmX) {
+      c.innerHTML = `<h4>정말 안내를 보지 않고 시작하시겠어요?</h4><p class="tnote">타임라인 오른쪽 아래 <b>안내 보기</b>로 언제든 다시 볼 수 있습니다.</p>
+        <div class="tact" style="justify-content:flex-end;margin-top:16px"><button class="btn sm" type="button" id="tQuit">안내 없이 시작</button><button class="btn sm primary" type="button" id="tKeep">안내 계속 보기</button></div>`;
+      c.querySelector('#tKeep').onclick = () => { confirmX = false; show(); };
+      c.querySelector('#tQuit').onclick = () => finish();
+      setTimeout(() => c.querySelector('#tKeep').focus(), 30);
+    } else {
+      const act = s.act ? s.act() : '';
+      c.innerHTML = `<button class="tx" type="button" title="안내 닫기" aria-label="안내 닫기">×</button>
+        <div class="tk">둘러보기</div><h4>${s.h}</h4>${s.b()}${act ? `<div class="tact">${act}</div>` : ''}
+        <div class="tour-dots" aria-hidden="true">${STEPS.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="tfoot"><button class="toff" type="button" id="tOff">다시 보지 않기</button>
+          <div class="tnav"><button type="button" id="tPrev" title="이전 설명 (←)" aria-label="이전 설명"${i ? '' : ' disabled'}>${TRI('l')}</button><span class="tcount" aria-live="polite">${i + 1} / ${N}</span><button type="button" id="tNext" title="다음 설명 (→)" aria-label="다음 설명"${i < N - 1 ? '' : ' disabled'}>${TRI('r')}</button>
+          ${i === N - 1 ? '<button class="btn sm primary tgo" type="button" id="tDone">시작하기</button>' : '<button class="btn sm primary tgo" type="button" id="tGo">다음</button>'}</div></div>`;
+      c.querySelector('.tx').onclick = () => { confirmX = true; show(); };
+      c.querySelector('#tOff').onclick = () => { try { localStorage.setItem('jb-tour-off', '1'); } catch {} finish(); w.toast('다음부터 자동으로 띄우지 않습니다 — 타임라인 오른쪽 아래 ‘안내 보기’로 다시 볼 수 있어요', 4500); };
+      c.querySelector('#tPrev').onclick = () => go(i - 1);
+      c.querySelector('#tNext').onclick = () => go(i + 1);
+      const g = c.querySelector('#tGo'), d = c.querySelector('#tDone'); if (g) g.onclick = () => go(i + 1); if (d) d.onclick = () => finish();
+      if (s.bind) s.bind(c);
+      setTimeout(() => { const f = c.querySelector('#tGo,#tDone'); if (f && !c.contains(document.activeElement)) f.focus({ preventScroll: true }); }, 30);
+    }
+  }
+  function show() {
+    const s = STEPS[i]; if (!confirmX && s.enter) s.enter();
+    render();
+    const el = target(); if (el && !confirmX) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch {} }
+    place(); requestAnimationFrame(place); setTimeout(place, 320); // 탭이 바뀌어 크기가 달라져도 다시 맞춤
+  }
+  const go = k => { if (k < 0 || k >= N) return; i = k; show(); };
+  function key(e) {
+    if (!open) return;
+    const inField = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (confirmX) { confirmX = false; show(); } else { confirmX = true; show(); } return; }
+    if (inField) return;
+    if (!confirmX && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); e.stopPropagation(); go(i + (e.key === 'ArrowRight' ? 1 : -1)); return; }
+    if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (!(e.target && e.target.closest && e.target.closest('.tour-card'))) { e.preventDefault(); e.stopPropagation(); } }
+  }
+  function start(k = 0) {
+    if (open) return; open = true; i = k; confirmX = false; if (!els) build();
+    els.dims.concat([els.ring, els.arrow, els.card]).forEach(x => x.hidden = false);
+    addEventListener('keydown', key, true); addEventListener('resize', onMove); addEventListener('scroll', onMove, true);
+    if (reopen) reopen.hidden = true;
+    show();
+  }
+  const onMove = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
+  function finish() {
+    open = false; confirmX = false; localStorage.removeItem(newKey); try { if (isSample()) localStorage.setItem('jb-tour-sample', '1'); } catch {}
+    if (els) els.dims.concat([els.ring, els.arrow, els.card]).forEach(x => x.hidden = true);
+    removeEventListener('keydown', key, true); removeEventListener('resize', onMove); removeEventListener('scroll', onMove, true);
+    if (reopen) reopen.hidden = false;
+  }
+  // 다시 보기 버튼: 타임라인 오른쪽 아래, 가로 스크롤 막대 바로 위
+  let reopen = document.createElement('button'); reopen.className = 'btn sm guide-open'; reopen.type = 'button'; reopen.textContent = '안내 보기'; reopen.title = '화면 둘러보기 안내를 처음부터 봅니다';
+  reopen.onclick = () => start(0);
+  const hb = document.getElementById('hbar'), wrap = hb && hb.parentElement;
+  if (wrap) { if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative'; reopen.style.bottom = (hb.offsetHeight + 12) + 'px'; wrap.appendChild(reopen); }
+  else { reopen.style.position = 'fixed'; reopen.style.bottom = '60px'; document.body.appendChild(reopen); }
+  window.__tour = { start, finish, get step() { return i; }, get open() { return open; } };
+  const off = localStorage.getItem('jb-tour-off');
+  const auto = localStorage.getItem(newKey) || (isSample() && !localStorage.getItem('jb-tour-sample'));
+  if (auto && !off) setTimeout(() => start(0), 600); else localStorage.removeItem(newKey);
 })();
 
 // 프로젝트 목록: 저장하고 시작 화면으로
