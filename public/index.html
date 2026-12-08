@@ -240,6 +240,8 @@ html[data-theme="light"] .tabs{background:linear-gradient(180deg,rgba(40,46,54,.
 .ap-tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;white-space:nowrap;gap:6px;align-items:center;padding:5px 8px;border-radius:8px;font:500 11px/1.3 var(--mono);color:var(--muted);transition:background .35s ease,color .35s ease,box-shadow .35s ease}
 .ap-tr b{color:var(--fg);font-weight:700}.ap-tr>span:not(.ap-st){overflow:hidden;text-overflow:ellipsis}
 .ap-tr.on{background:linear-gradient(180deg,var(--glass-2),var(--glass));color:var(--fg);box-shadow:inset 0 0 0 1px var(--glass-line),0 0 0 1.2px var(--accent)}
+.ap-ppl{display:flex;gap:6px;flex-wrap:wrap}.ap-ppl .ap-tag{gap:6px;color:var(--fg)}.ap-ppl b{width:8px;height:8px;border-radius:50%;background:var(--pc)}
+.ap-n{color:var(--muted)}
 .ap-st{font-family:inherit;font-size:10.5px;padding:1px 7px;border-radius:var(--r-pill);color:var(--ink);background:var(--glass);border:1px solid var(--glass-line)}
 .models .mc small{font-weight:500;opacity:.7;font-size:10.5px}
 .ap-ok{margin:8px 0 0!important;font-size:11.5px!important;color:var(--muted)!important}
@@ -408,11 +410,11 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     </div>
 
     <!-- 샘플 프로젝트 화면: 생성 영상(U01) · 레퍼런스 · 타임라인 -->
-    <div class="app-frame glass" data-v="unit" role="img" aria-label="제작보드 작업 화면: 컷 · 생성 단위 · 레퍼런스 탭이 차례로 넘어가며 3D 프리비즈와 컷 정보, 생성 영상과 모델·참조 이미지, 레퍼런스 모음을 보여 줌">
+    <div class="app-frame glass" data-v="cut" role="img" aria-label="제작보드 작업 화면: 컷 정보 · 레퍼런스 · 생성 단위 탭이 차례로 넘어가며 3D 프리비즈와 컷 정보, 등장인물과 레퍼런스 모음, 생성 영상과 모델·참조 이미지를 보여 줌">
       <div class="af-top">
         <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="af-title">샘플</span>
-        <span class="tabs" id="afTabs"><span class="on" data-v="unit">컷 목록</span><span data-v="cut">컷 정보</span><span data-v="ref">레퍼런스</span><span class="off">설정</span></span>
+        <span class="tabs" id="afTabs"><span class="off">컷 목록</span><span class="on" data-v="cut">컷 정보</span><span data-v="ref">레퍼런스</span><span data-v="unit">생성 단위</span><span class="off">설정</span></span>
       </div>
       <div class="af-body">
         <div class="scol">
@@ -442,8 +444,8 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
             <div class="box"><h4><span>레퍼런스</span><span id="cRefN">3</span></h4><div class="ap-grp" id="cRefs"></div></div>
           </div>
           <div class="pane" data-v="unit">
-            <div class="box ap-list"><div class="ap-crumb"><b>‹ 컷 목록</b><span>생성 단위 — 모델 · 레퍼런스 · 생성 영상</span></div>
-              <div class="ap-tbl" id="uTbl"><div class="ap-tr" data-u="U01"><b>U01</b><span>1컷 · 5.04s</span><span class="ap-st">완료</span></div><div class="ap-tr" data-u="U02"><b>U02</b><span>2컷 · 15.04s</span><span class="ap-st">완료</span></div><div class="ap-tr" data-u="U03"><b>U03</b><span>4컷 · 15.04s</span><span class="ap-st">완료</span></div></div></div>
+            <div class="box ap-list"><div class="ap-crumb"><b>생성 단위 3개</b><span>AI로 한 번에 만들 구간</span></div>
+              <div class="ap-tbl" id="uTbl"><div class="ap-tr" data-u="U01"><b>U01</b><span>Seedance 2.5</span><span class="ap-n">1컷</span></div><div class="ap-tr" data-u="U02"><b>U02</b><span>Seedance 2.5</span><span class="ap-n">2컷</span></div><div class="ap-tr" data-u="U03"><b>U03</b><span>Seedance 2.5</span><span class="ap-n">4컷</span></div></div></div>
             <div class="box"><h4><span id="uName">U01 · 생성형 AI 모델</span><span id="uLim">4~30초</span></h4>
               <div class="models"><span class="mc on">Seedance 2.5 <small>4~30초</small></span><span class="mc">Kling 4.0 <small>3~30초</small></span><span class="mc">Veo 3.1 <small>4·6·8초</small></span></div>
               <p class="ap-ok" id="uOk">✓ 모델 제한 안에 있습니다 · 5.04초</p></div>
@@ -451,7 +453,8 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
             <div class="box ap-take"><h4><span>생성 영상</span><span class="ap-file" id="uTake">● U01_V01.mp4</span></h4></div>
           </div>
           <div class="pane" data-v="ref">
-            <div class="box ap-libbox"><h4><span>레퍼런스</span><span>8</span></h4>
+            <div class="box"><h4><span>등장인물</span><span>2</span></h4><div class="ap-ppl"><i class="ap-tag" style="--pc:#C98A5E"><b></b>춘향</i><i class="ap-tag" style="--pc:#4A7FCB"><b></b>몽룡</i></div></div>
+            <div class="box ap-libbox"><h4><span>레퍼런스 이미지</span><span>8</span></h4>
             <div class="ap-g"><h5>캐릭터 <b>5</b></h5><div class="ap-lib"><figure data-r="ch_black"><img src="/sample/files/레퍼런스/캐릭터/춘향_검은색드레스.jpg?v=15" alt="" loading="lazy"><i>춘향 · 검은색 드레스</i><small>컷 5개</small></figure><figure data-r="ch_face"><img src="/sample/files/레퍼런스/캐릭터/춘향_표정.jpg?v=15" alt="" loading="lazy"><i>춘향 · 표정</i><small>컷 5개</small></figure><figure data-r="mr_navy"><img src="/sample/files/레퍼런스/캐릭터/몽룡_네이비의복.jpg?v=15" alt="" loading="lazy"><i>몽룡 · 네이비 의복</i><small>컷 3개</small></figure><figure data-r="mr_face"><img src="/sample/files/레퍼런스/캐릭터/몽룡_표정.jpg?v=15" alt="" loading="lazy"><i>몽룡 · 표정</i><small>컷 4개</small></figure><figure data-r="mr_armor"><img src="/sample/files/레퍼런스/캐릭터/몽룡_갑옷.jpg?v=15" alt="" loading="lazy"><i>몽룡 · 갑옷</i><small>컷 1개</small></figure></div></div>
             <div class="ap-g"><h5>배경 <b>2</b></h5><div class="ap-lib"><figure data-r="bg_living"><img src="/sample/files/레퍼런스/배경/침실_거실정면.jpg?v=15" alt="" loading="lazy"><i>침실 · 거실 정면</i><small>컷 6개</small></figure><figure data-r="bg_plan"><img src="/sample/files/레퍼런스/배경/침실_평면도.jpg?v=15" alt="" loading="lazy"><i>침실 · 평면도</i><small>컷 2개</small></figure></div></div>
             <div class="ap-g"><h5>소품 <b>1</b></h5><div class="ap-lib"><figure data-r="prop_sword"><img src="/sample/files/레퍼런스/소품/몽룡칼.jpg?v=15" alt="" loading="lazy"><i>몽룡 칼</i><small>컷 1개</small></figure></div></div>
@@ -694,14 +697,14 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   })();
   // 뒤로 가기로 돌아왔을 때(페이지가 그대로 복원됨): 재생을 다시 잇고 단위 영상도 다시 맞춤
   addEventListener('pageshow', e => { if (!e.persisted) return; curCut = curUnit = -1; tagTxt = ''; if (!still) pv.play().catch(() => {}); loopOn = false; wake(); });
-  const ORDER = ['unit', 'cut', 'ref']; // 앱과 같은 순서: 컷 목록 → 컷 정보 → 레퍼런스
+  const ORDER = ['cut', 'ref', 'unit']; // 앱 탭 순서: 컷 정보 → 레퍼런스 → 생성 단위
   function setView(nv) {
     view = nv; frame.dataset.v = nv;
     tabs.querySelectorAll('[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === nv));
     tagFor();
   }
   if (window.glassSeg) glassSeg(tabs, '[data-v]');
-  setView('unit'); wake();
+  setView('cut'); wake();
   if (!still) {
     let k = 0, timer = 0, seen = true;
     const step = () => { k = (k + 1) % ORDER.length; setView(ORDER[k]); };
