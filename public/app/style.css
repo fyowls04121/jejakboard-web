@@ -732,3 +732,5 @@ footer.status .saved{min-width:96px;text-align:right}
 
 /* 가벼운 모드: 흐림 끄고 유리 바탕만 조금 더 진하게 */
 html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* 가벼운 모드에서 떠 있는 것(안내 · 메뉴 · 알림 · 대화 상자 · 프로젝트 목록)은 흐림 대신 거의 불투명한 바탕을 유리 그라데이션 밑에 깔아 글자가 겹쳐 보이지 않게 */
+html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,html.lite .jb-dlg-card,html.lite .wl-card,html.lite .wl-item,html.lite .wl-limit,html.lite .startc{background-color:color-mix(in srgb,var(--panel) 95%,transparent)!important}
