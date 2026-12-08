@@ -52,12 +52,18 @@ st.textContent += `
   transform:rotate(var(--rot,0deg));animation:tourBob 900ms steps(2,end) infinite;transition:left 280ms var(--ease-out,ease-out),top 280ms var(--ease-out,ease-out)}
 :root[data-theme="light"] .tour-arrow{color:#1b1e22;filter:drop-shadow(0 2px 0 rgba(255,255,255,.9)) drop-shadow(0 0 8px rgba(255,255,255,.9))}
 @keyframes tourBob{50%{transform:translate(var(--bx,0),var(--by,0)) rotate(var(--rot,0deg))}}
-.tour-card{position:fixed;z-index:1002;width:min(392px,calc(100vw - 24px));padding:18px 18px 14px;border-radius:20px;color:var(--fg);
-  background:radial-gradient(130% 70% at 20% -10%,rgba(255,255,255,.18),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--glass-2),var(--glass));
-  border:1px solid var(--gline);box-shadow:var(--ghi),inset 0 -1px 2px rgba(255,255,255,.08),0 30px 70px -24px rgba(0,0,0,.65),0 2px 10px rgba(0,0,0,.18);
-  -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+.tour-card{--cg1:rgba(255,255,255,.1);--cg2:rgba(255,255,255,.025);--cg-rim:rgba(255,255,255,.62);--cg-rim2:rgba(255,255,255,.2);
+  position:fixed;z-index:1002;isolation:isolate;width:min(392px,calc(100vw - 24px));padding:18px 18px 14px;border-radius:22px;color:var(--fg);
+  background:linear-gradient(160deg,var(--cg1),var(--cg2) 55%,rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 16px 24px -20px rgba(255,255,255,.35),inset 0 -16px 24px -18px rgba(0,0,0,.35),0 30px 70px -24px rgba(0,0,0,.6),0 2px 10px rgba(0,0,0,.16);
+  -webkit-backdrop-filter:blur(20px) saturate(160%) brightness(1.06);backdrop-filter:blur(20px) saturate(160%) brightness(1.06);text-shadow:0 1px 2px rgba(0,0,0,.25);
   transition:left 280ms var(--ease-out,ease-out),top 280ms var(--ease-out,ease-out),opacity .2s ease}
-:root[data-theme="light"] .tour-card{background:radial-gradient(130% 70% at 20% -10%,#fff,rgba(255,255,255,.6) 55%),linear-gradient(180deg,rgba(255,255,255,.88),rgba(246,247,249,.78))}
+.tour-card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.25px;pointer-events:none;
+  background:linear-gradient(135deg,var(--cg-rim),var(--cg-rim2) 18%,transparent 42%,transparent 62%,var(--cg-rim2) 86%,var(--cg-rim));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+:root[data-theme="dark"] .tour-card{--cg1:rgba(255,255,255,.07);--cg2:rgba(255,255,255,.015);--cg-rim:rgba(255,255,255,.45)}
+:root[data-theme="light"] .tour-card{--cg1:rgba(255,255,255,.55);--cg2:rgba(255,255,255,.2);--cg-rim:#fff;--cg-rim2:rgba(255,255,255,.8);border-color:rgba(255,255,255,.6);text-shadow:0 1px 0 rgba(255,255,255,.6);
+  box-shadow:inset 0 1px 0 #fff,inset 0 16px 24px -20px #fff,inset 0 -16px 24px -18px rgba(40,50,64,.18),0 30px 70px -24px rgba(30,40,55,.4),0 2px 10px rgba(30,40,55,.1)}
 .tour-card .tk{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
 .tour-card h4{margin:0 30px 8px 0;font-size:18px;letter-spacing:-.01em}
 .tour-card p{margin:0;font-size:14px;line-height:1.6;color:var(--fg)}
@@ -169,14 +175,14 @@ st.textContent += `
         <div class="tour-dots" aria-hidden="true">${STEPS.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
         <div class="tfoot"><button class="toff" type="button" id="tOff">다시 보지 않기</button>
           <div class="tnav"><button type="button" id="tPrev" title="이전 설명 (←)" aria-label="이전 설명"${i ? '' : ' disabled'}>${TRI('l')}</button><span class="tcount" aria-live="polite">${i + 1} / ${N}</span><button type="button" id="tNext" title="다음 설명 (→)" aria-label="다음 설명"${i < N - 1 ? '' : ' disabled'}>${TRI('r')}</button>
-          ${i === N - 1 ? '<button class="btn sm primary tgo" type="button" id="tDone">시작하기</button>' : '<button class="btn sm primary tgo" type="button" id="tGo">다음</button>'}</div></div>`;
+          ${i === N - 1 ? '<button class="btn sm primary tgo" type="button" id="tDone">시작하기</button>' : ''}</div></div>`;
       c.querySelector('.tx').onclick = () => { confirmX = true; show(); };
       c.querySelector('#tOff').onclick = () => { try { localStorage.setItem('jb-tour-off', '1'); } catch {} finish(); w.toast('다음부터 자동으로 띄우지 않습니다 — 타임라인 오른쪽 아래 ‘안내 보기’로 다시 볼 수 있어요', 4500); };
       c.querySelector('#tPrev').onclick = () => go(i - 1);
       c.querySelector('#tNext').onclick = () => go(i + 1);
       const g = c.querySelector('#tGo'), d = c.querySelector('#tDone'); if (g) g.onclick = () => go(i + 1); if (d) d.onclick = () => finish();
       if (s.bind) s.bind(c);
-      setTimeout(() => { const f = c.querySelector('#tGo,#tDone'); if (f && !c.contains(document.activeElement)) f.focus({ preventScroll: true }); }, 30);
+      setTimeout(() => { const f = c.querySelector('#tDone,#tNext:not(:disabled)'); if (f && !c.contains(document.activeElement)) f.focus({ preventScroll: true }); }, 30);
     }
   }
   function show() {
