@@ -472,7 +472,7 @@ function applyVideo(force) {
   rvShow(rx);
   $('pvSlate').hidden = !(noReel || tgt == null) || !!rx;
   startSync(noReel);
-  if (noReel) setSlate('noreel', `<strong>3D 프리비즈가 연결되지 않았습니다</strong><span class="note">설정 탭에서 3D 프리비즈 파일을 고르세요. 프로젝트의 프리비즈 폴더로 복사됩니다.</span>`);
+  if (noReel) setSlate('noreel', `<strong>3D 프리비즈가 아직 없습니다</strong><span class="note">컷 정보부터 적어도 됩니다. 프리비즈를 만들면 타임라인 ‘3D 프리비즈’ 줄에 끌어다 놓거나 설정 탭에서 고르세요.</span>`);
   else if (tgt == null) setSlate('gap' + i, `<strong>${esc(C()[i].id)}</strong><span class="note">3D 프리비즈에 이 컷의 구간이 없습니다 (검은 화면)</span>`);
   if (!noReel && tgt != null) {
     if (playing && !frozen(i, u)) {
@@ -1223,20 +1223,20 @@ function renderUnitPane0() {
 function usedBy(k) { return C().filter(c => (c.refs || []).includes(k)).length + P.units.filter(u => (u.extraRefs || []).includes(k)).length; }
 /* 레퍼런스 탭: 등장인물 추가 · 색 (작업 순서상 시트를 뽑기 전에 정함) */
 function peopleHtml() { return `
-<div class="setrow"><section class="panel"><h3>등장인물 색</h3>${psub('대사 · 컷 · 배치도에 쓰는 인물 색. 고르지 않으면 기본색입니다. 이름을 우클릭해도 바꿀 수 있습니다.')}
-    <div class="cclist">${charNames().map(n => { const cur0 = whoColor(n), has = !!(P.charColors && P.charColors[nk(n)]); return `<div class="ccrow"><span class="ccname" style="color:${cur0}"><i class="dot" style="background:${cur0}"></i>${esc(n)}</span><span class="ccpal">${PALETTE.map(([pn, hx]) => `<button type="button" class="sw${cur0.toUpperCase() === hx ? ' on' : ''}" data-ccn="${esc(n)}" data-cch="${hx}" title="${pn}" style="--sw:${hx}"></button>`).join('')}</span><label class="cccustom" title="직접 입력"><input type="color" data-ccc="${esc(n)}" value="${/^#[0-9a-f]{6}$/i.test(cur0) ? cur0 : '#888888'}"></label>${has ? `<button class="btn sm" type="button" data-ccr="${esc(n)}">기본색</button>` : ''}</div>`; }).join('')}
-      <div class="ccrow"><span class="ccname"><i class="dot" style="background:${CAM_COLOR};box-shadow:0 0 0 1px var(--fg)"></i>카메라</span><span class="note">검정 고정</span></div></div>
-  </section>
-  <section class="panel tagpanel"><h3>등장인물 · 의상</h3>${psub('먼저 등장인물을 추가하세요. 컷 정보 탭에서 컷마다 골라 붙입니다.')}
+<div class="setrow"><section class="panel tagpanel"><h3>등장인물 · 의상</h3>${psub('먼저 등장인물을 추가하세요. 컷 정보 탭에서 컷마다 골라 붙입니다.')}
     ${['cast', 'costume'].map(k => `<div class="tgsec"><div class="tgh">${k === 'cast' ? '등장 (인물)' : '시트 (의상)'} <span class="note">${tagCat(k).length}개</span></div>
       <div class="tglist">${tagCat(k).map(v => { const n = tagUse(k, v); return `<span class="tgi">${tagChip(k, v)}<span class="note">${n}컷</span><button class="ibtn tgdel" type="button" data-tgdel="${k}" data-v="${esc(v)}" title="태그 삭제${n ? ` — 쓰고 있는 ${n}개 컷에서도 빠집니다` : ''}">×</button></span>`; }).join('') || '<span class="note">없음</span>'}</div>
       <div class="row"><input class="tgin" data-tgin="${k}" placeholder="${k === 'cast' ? '새 인물 이름' : '예: 홍길동 교복'}"><button class="btn sm" type="button" data-tgnew="${k}">＋ 추가</button></div></div>`).join('')}
     ${phint('컷 정보 탭에서 시나리오 잠금을 풀면 ‘＋’ 목록에 여기 태그가 나옵니다. 태그를 지우면 쓰던 컷에서도 빠집니다 (Ctrl+Z로 되돌리기).')}
+  </section>
+  <section class="panel"><h3>등장인물 색</h3>${psub('위에서 추가한 인물의 색입니다. 대사 · 컷 · 배치도에 쓰이고, 고르지 않으면 기본색입니다. 이름을 우클릭해도 바꿀 수 있습니다.')}
+    <div class="cclist">${charNames().map(n => { const cur0 = whoColor(n), has = !!(P.charColors && P.charColors[nk(n)]); return `<div class="ccrow"><span class="ccname" style="color:${cur0}"><i class="dot" style="background:${cur0}"></i>${esc(n)}</span><span class="ccpal">${PALETTE.map(([pn, hx]) => `<button type="button" class="sw${cur0.toUpperCase() === hx ? ' on' : ''}" data-ccn="${esc(n)}" data-cch="${hx}" title="${pn}" style="--sw:${hx}"></button>`).join('')}</span><label class="cccustom" title="직접 입력"><input type="color" data-ccc="${esc(n)}" value="${/^#[0-9a-f]{6}$/i.test(cur0) ? cur0 : '#888888'}"></label>${has ? `<button class="btn sm" type="button" data-ccr="${esc(n)}">기본색</button>` : ''}</div>`; }).join('')}
+      <div class="ccrow"><span class="ccname"><i class="dot" style="background:${CAM_COLOR};box-shadow:0 0 0 1px var(--fg)"></i>카메라</span><span class="note">검정 고정</span></div></div>
   </section></div>
 `; }
 function bindPeople(pane) {
   pane.querySelectorAll('[data-tgdel]').forEach(b => b.onclick = () => { const k = b.dataset.tgdel, v = b.dataset.v, n = tagUse(k, v); if (n && !b.dataset.c) { b.dataset.c = 1; b.textContent = `${n}컷에서도 빠짐 — 삭제?`; b.classList.add('confirm'); return; } tagDelCat(k, v); renderLibPane(); });
-  const tgAdd = k => { const inp = pane.querySelector(`[data-tgin="${k}"]`); if (tagAddCat(k, inp.value)) { renderLibPane(); toast('태그를 추가했습니다', 1500); } };
+  const tgAdd = k => { const inp = pane.querySelector(`[data-tgin="${k}"]`); if (tagAddCat(k, inp.value)) { renderLibPane(); toast(k === 'cast' ? '등장인물을 추가했습니다' : '의상을 추가했습니다', 1500); } };
   pane.querySelectorAll('[data-tgnew]').forEach(b => b.onclick = () => tgAdd(b.dataset.tgnew));
   pane.querySelectorAll('[data-tgin]').forEach(i => i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') tgAdd(i.dataset.tgin); });
   pane.querySelectorAll('[data-cch]').forEach(b => b.onclick = () => setCharColor(b.dataset.ccn, b.dataset.cch));
@@ -1284,7 +1284,7 @@ function tagMenu(c, kind, btn) {
       inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') inp.remove(); if (e.key === 'Enter') { const v = inp.value.trim(); if (!v) return; if (!tagCat(kind).includes(v)) tagAddCat(kind, v); tagToggle(c, kind, v, true); } }; inp.onblur = () => setTimeout(() => inp.isConnected && inp.remove(), 150); } },
   ]);
 }
-function charNames() { const out = MKS().slice(1).map(x => x[1]); for (const d of P.dlg || []) { const w = String(d.who || '').trim(); if (w && !out.some(o => nk(o) === nk(w))) out.push(w); } return out; }
+function charNames() { const out = MKS().slice(1).map(x => x[1]); for (const n of (P.tags && P.tags.cast) || []) if (n && !out.some(o => nk(o) === nk(n))) out.push(n); for (const d of P.dlg || []) { const w = String(d.who || '').trim(); if (w && !out.some(o => nk(o) === nk(w))) out.push(w); } return out; }
 function setCharColor(name, hx) { const n = nk(name); histBefore(`${name} 색 바꾸기`); P.charColors = { ...(P.charColors || {}) }; if (hx) P.charColors[n] = hx.toUpperCase(); else delete P.charColors[n]; mksCache = null; touch(); refreshColors(); }
 let modelDetOpen = false, addKind = null;
 function renderSetPane() {
@@ -2853,7 +2853,7 @@ function boot2() {
   // 직접 추가해 둔 모델(이 브라우저)을 이 프로젝트에도
   if (api.myModels) api.myModels().then(m => { let ch = 0; for (const [k, p] of Object.entries(m || {})) if (!P.presets[k] && !isImg(p)) { P.presets[k] = { ...clone(p), custom: true }; ch = 1; } if (ch) { touch(); syncToolSel(); if (tab === 'set') renderSetPane(); } }).catch(() => {});
   applyLayout();
-  $('projTitle').textContent = projName(); $('projTitle').title = '이름은 설정 탭 › 프로젝트에서 바꿀 수 있습니다';
+  $('projTitle').textContent = projName(); $('projTitle').title = '눌러서 프로젝트 이름 바꾸기'; $('projTitle').onclick = () => { setTab('set'); const n = $('sProjName'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); n.select(); } };
   pv.src = INFO.previsUrl || '';
   for (const c of C()) { c.refs = c.refs || []; c.marks = c.marks || {}; c.cast = c.cast || []; }
   P.units = P.units || []; let newKey = false; for (const u of P.units) if (!u.key) { u.key = ukey(); newKey = true; } if (newKey) touch();
@@ -2896,6 +2896,11 @@ async function mbGo(p, { push = true } = {}) {
   if (push && prev && mbKey(prev) !== mbKey(p)) { MB.hist[MBS.tab].push(prev); MB.fut[MBS.tab] = []; }
   MBS.cur[MBS.tab] = p; MB.sel.clear(); MB.last = null; MB.q = ''; $('mbQ').value = ''; mbExpandTo(p); mbSave();
   MB.list = null; mbRenderGrid(); mbRenderTree(); mbBar();
+  if (MBS.tab === 'project' && mbKey(p) !== mbKey(MB.roots.project)) { // 기억해 둔 폴더가 이 프로젝트에 없으면(다른 프로젝트에서 열었던 폴더 등) 맨 위로
+    const par = p.replace(/[\\/][^\\/]+$/, ''), pr = await api.mbList(par).catch(() => null);
+    if (mbKey(mbCur()) !== mbKey(p)) return;
+    if (!pr || !(pr.dirs || []).some(d => mbKey(d.path) === mbKey(p))) return mbGo(MB.roots.project, { push: false });
+  }
   const r = await api.mbList(p); if (mbKey(mbCur()) !== mbKey(p)) return;
   MB.list = r; MB.kids[mbKey(p)] = r.dirs || []; mbRenderGrid(); mbRenderTree();
 }

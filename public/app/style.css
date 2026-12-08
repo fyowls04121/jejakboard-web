@@ -726,3 +726,6 @@ footer.status .saved{min-width:96px;text-align:right}
 .screen.off::after{content:attr(data-off);position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:12px;color:#A3A3A3;background:#050607}
 
 .startc .sc-btns{display:inline-flex;flex-wrap:wrap;gap:6px}
+
+#projTitle{cursor:pointer}
+#projTitle:hover{text-decoration:underline;text-underline-offset:3px}
