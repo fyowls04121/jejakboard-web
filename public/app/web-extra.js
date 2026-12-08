@@ -44,20 +44,25 @@ st.textContent += `.samplebar{display:flex;align-items:center;gap:8px;padding:3p
 // 새 프로젝트를 처음 열 때 · 샘플을 처음 볼 때 자동으로 뜸 (‘다시 보지 않기’를 누르면 자동으로는 안 뜸)
 st.textContent += `
 .tour-dim{position:fixed;z-index:1000;background:rgba(6,9,13,.46);-webkit-backdrop-filter:blur(6px) saturate(.85);backdrop-filter:blur(6px) saturate(.85);
-  transition:left 280ms var(--ease-out,ease-out),top 280ms var(--ease-out,ease-out),width 280ms var(--ease-out,ease-out),height 280ms var(--ease-out,ease-out)}
+  transition:left 440ms cubic-bezier(.22,1,.36,1),top 440ms cubic-bezier(.22,1,.36,1),width 440ms cubic-bezier(.22,1,.36,1),height 440ms cubic-bezier(.22,1,.36,1)}
 :root[data-theme="light"] .tour-dim{background:rgba(40,44,52,.3)}
 .tour-ring{position:fixed;z-index:1001;pointer-events:none;border-radius:12px;box-shadow:0 0 0 2px var(--accent-hi),0 0 0 6px color-mix(in srgb,var(--accent-hi) 28%,transparent),0 0 34px color-mix(in srgb,var(--accent-hi) 45%,transparent);
-  transition:left 280ms var(--ease-out,ease-out),top 280ms var(--ease-out,ease-out),width 280ms var(--ease-out,ease-out),height 280ms var(--ease-out,ease-out),opacity .2s ease}
-.tour-arrow{position:fixed;z-index:1003;width:28px;height:28px;pointer-events:none;color:var(--fg);filter:drop-shadow(0 2px 0 rgba(0,0,0,.35)) drop-shadow(0 0 10px color-mix(in srgb,var(--accent-hi) 60%,transparent));
-  transform:rotate(var(--rot,0deg));animation:tourBob 900ms steps(2,end) infinite;transition:left 280ms var(--ease-out,ease-out),top 280ms var(--ease-out,ease-out)}
-:root[data-theme="light"] .tour-arrow{color:#1b1e22;filter:drop-shadow(0 2px 0 rgba(255,255,255,.9)) drop-shadow(0 0 8px rgba(255,255,255,.9))}
+  transition:left 440ms cubic-bezier(.22,1,.36,1),top 440ms cubic-bezier(.22,1,.36,1),width 440ms cubic-bezier(.22,1,.36,1),height 440ms cubic-bezier(.22,1,.36,1),opacity .2s ease}
+.tour-arrow{position:fixed;z-index:1003;width:36px;height:36px;pointer-events:none;color:#f2f5f8;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent-hi) 70%,transparent)) drop-shadow(0 2px 3px rgba(0,0,0,.35));
+  transform:rotate(var(--rot,0deg));animation:tourBob 1.1s ease-in-out infinite;opacity:1}
+:root[data-theme="light"] .tour-arrow{color:#1b1e22;filter:drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.8))}
+.tour-arrow .off{opacity:.16}
+.tour-arrow.swap{opacity:0;transition:left 440ms cubic-bezier(.22,1,.36,1),top 440ms cubic-bezier(.22,1,.36,1),opacity .14s ease}
+.tour-arrow:not(.swap){transition:left 440ms cubic-bezier(.22,1,.36,1),top 440ms cubic-bezier(.22,1,.36,1),opacity .36s ease .12s}
+.tour-card>*{transition:opacity .32s ease,filter .32s ease,translate .32s cubic-bezier(.22,1,.36,1)}
+.tour-card.swap>*{opacity:0;filter:blur(5px);translate:0 5px;transition-duration:.14s}
 @keyframes tourBob{50%{transform:translate(var(--bx,0),var(--by,0)) rotate(var(--rot,0deg))}}
 .tour-card{--cg1:rgba(255,255,255,.1);--cg2:rgba(255,255,255,.025);--cg-rim:rgba(255,255,255,.62);--cg-rim2:rgba(255,255,255,.2);
   position:fixed;z-index:1002;isolation:isolate;width:min(392px,calc(100vw - 24px));padding:18px 18px 14px;border-radius:22px;color:var(--fg);
   background:linear-gradient(160deg,var(--cg1),var(--cg2) 55%,rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.1);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 16px 24px -20px rgba(255,255,255,.35),inset 0 -16px 24px -18px rgba(0,0,0,.35),0 30px 70px -24px rgba(0,0,0,.6),0 2px 10px rgba(0,0,0,.16);
   -webkit-backdrop-filter:blur(20px) saturate(160%) brightness(1.06);backdrop-filter:blur(20px) saturate(160%) brightness(1.06);text-shadow:0 1px 2px rgba(0,0,0,.25);
-  transition:left 280ms var(--ease-out,ease-out),top 280ms var(--ease-out,ease-out),opacity .2s ease}
+  transition:left 440ms cubic-bezier(.22,1,.36,1),top 440ms cubic-bezier(.22,1,.36,1),opacity .2s ease}
 .tour-card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.25px;pointer-events:none;
   background:linear-gradient(135deg,var(--cg-rim),var(--cg-rim2) 18%,transparent 42%,transparent 62%,var(--cg-rim2) 86%,var(--cg-rim));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
@@ -84,7 +89,7 @@ st.textContent += `
 .tour-card .tgo{margin-left:6px}
 .tour-dots{display:flex;gap:4px;margin-top:10px}.tour-dots i{flex:1;height:3px;border-radius:2px;background:var(--gline)}.tour-dots i.on{background:var(--accent)}
 .guide-open{position:absolute;right:16px;z-index:40}
-@media (prefers-reduced-motion:reduce){.tour-arrow{animation:none}.tour-dim,.tour-ring,.tour-card,.tour-arrow{transition:none}}`;
+@media (prefers-reduced-motion:reduce){.tour-arrow{animation:none}.tour-dim,.tour-ring,.tour-card,.tour-arrow,.tour-arrow:not(.swap),.tour-card>*{transition:none}}`;
 (function tour(n = 0) {
   const w = W(), P0 = w && w.P;
   if (!P0) { if (n < 600) setTimeout(() => tour(n + 1), 100); return; }
@@ -96,9 +101,9 @@ st.textContent += `
     try { await w.saveNow(); try { sessionStorage.setItem('jb-undo-carry', JSON.stringify({ pid: localStorage.getItem('jb-web-pid'), s: w.snap(), label: '컷 나누기' })); } catch {} const k = await window.board.webCuts(how, step); if (k) location.reload(); else sessionStorage.removeItem('jb-undo-carry'); }
     catch (e) { alert(e.message); }
   };
-  // 픽셀 화살표 (아래를 가리키는 7×7 칸)
-  const AR = ['..###..', '..###..', '..###..', '#######', '.#####.', '..###..', '...#...'];
-  const ARROW = `<svg viewBox="0 0 7 7" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true">${AR.flatMap((r, y) => [...r].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1" fill="currentColor"/>` : '')).join('')}</svg>`;
+  // 도트 화살표 (아래를 가리키는 9×9 점, 첫 화면 숫자 판과 같은 둥근 점)
+  const AR = ['...###...', '...###...', '...###...', '...###...', '#########', '.#######.', '..#####..', '...###...', '....#....'];
+  const ARROW = `<svg viewBox="0 0 9 9" width="36" height="36" aria-hidden="true">${AR.flatMap((r, y) => [...r].map((c, x) => `<circle cx="${x + .5}" cy="${y + .5}" r=".36" fill="currentColor"${c === '#' ? '' : ' class="off"'}/>`)).join('')}</svg>`;
   const TRI = d => `<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${d === 'l' ? 'M7 1.5 2.5 5 7 8.5z' : 'M3 1.5 7.5 5 3 8.5z'}" fill="currentColor"/></svg>`;
 
   const STEPS = [
@@ -154,10 +159,10 @@ st.textContent += `
     let side;
     if (r.b + G + ch + M <= vh) side = 'below'; else if (r.t - G - ch - M >= 0) side = 'above'; else if (r.r + G + cw + M <= vw) side = 'right'; else if (r.l - G - cw - M >= 0) side = 'left'; else side = 'inside';
     const A = els.arrow, sa = (x, y, rot, bx, by) => { A.style.display = ''; A.style.left = x + 'px'; A.style.top = y + 'px'; A.style.setProperty('--rot', rot); A.style.setProperty('--bx', bx); A.style.setProperty('--by', by); };
-    if (side === 'below') { card.style.left = cl(cx - cw / 2) + 'px'; card.style.top = (r.b + G) + 'px'; sa(Math.max(M, Math.min(vw - 40, cx - 14)), r.b + 10, '180deg', '0px', '-5px'); }
-    else if (side === 'above') { card.style.left = cl(cx - cw / 2) + 'px'; card.style.top = (r.t - G - ch) + 'px'; sa(Math.max(M, Math.min(vw - 40, cx - 14)), r.t - 38, '0deg', '0px', '5px'); }
-    else if (side === 'right') { card.style.left = (r.r + G) + 'px'; card.style.top = ct(cy - ch / 2) + 'px'; sa(r.r + 10, Math.max(M, Math.min(vh - 40, cy - 14)), '90deg', '-5px', '0px'); }
-    else if (side === 'left') { card.style.left = (r.l - G - cw) + 'px'; card.style.top = ct(cy - ch / 2) + 'px'; sa(r.l - 38, Math.max(M, Math.min(vh - 40, cy - 14)), '-90deg', '5px', '0px'); }
+    if (side === 'below') { card.style.left = cl(cx - cw / 2) + 'px'; card.style.top = (r.b + G) + 'px'; sa(Math.max(M, Math.min(vw - 48, cx - 18)), r.b + 8, '180deg', '0px', '-5px'); }
+    else if (side === 'above') { card.style.left = cl(cx - cw / 2) + 'px'; card.style.top = (r.t - G - ch) + 'px'; sa(Math.max(M, Math.min(vw - 48, cx - 18)), r.t - 44, '0deg', '0px', '5px'); }
+    else if (side === 'right') { card.style.left = (r.r + G) + 'px'; card.style.top = ct(cy - ch / 2) + 'px'; sa(r.r + 8, Math.max(M, Math.min(vh - 48, cy - 18)), '90deg', '-5px', '0px'); }
+    else if (side === 'left') { card.style.left = (r.l - G - cw) + 'px'; card.style.top = ct(cy - ch / 2) + 'px'; sa(r.l - 44, Math.max(M, Math.min(vh - 48, cy - 18)), '-90deg', '5px', '0px'); }
     else { card.style.left = cl(cx - cw / 2) + 'px'; card.style.top = ct(r.b - ch - 24) + 'px'; sa(Math.max(M, Math.min(vw - 40, cx - 14)), ct(r.b - ch - 24) - 38, '180deg', '0px', '-5px'); A.style.display = 'none'; }
   }
   function render() {
@@ -165,7 +170,7 @@ st.textContent += `
     if (confirmX) {
       c.innerHTML = `<h4>정말 안내를 보지 않고 시작하시겠어요?</h4><p class="tnote">타임라인 오른쪽 아래 <b>안내 보기</b>로 언제든 다시 볼 수 있습니다.</p>
         <div class="tact" style="justify-content:flex-end;margin-top:16px"><button class="btn sm" type="button" id="tQuit">안내 없이 시작</button><button class="btn sm primary" type="button" id="tKeep">안내 계속 보기</button></div>`;
-      c.querySelector('#tKeep').onclick = () => { confirmX = false; show(); };
+      c.querySelector('#tKeep').onclick = () => fade(() => { confirmX = false; show(); });
       c.querySelector('#tQuit').onclick = () => finish();
       setTimeout(() => c.querySelector('#tKeep').focus(), 30);
     } else {
@@ -176,7 +181,7 @@ st.textContent += `
         <div class="tfoot"><button class="toff" type="button" id="tOff">다시 보지 않기</button>
           <div class="tnav"><button type="button" id="tPrev" title="이전 설명 (←)" aria-label="이전 설명"${i ? '' : ' disabled'}>${TRI('l')}</button><span class="tcount" aria-live="polite">${i + 1} / ${N}</span><button type="button" id="tNext" title="다음 설명 (→)" aria-label="다음 설명"${i < N - 1 ? '' : ' disabled'}>${TRI('r')}</button>
           ${i === N - 1 ? '<button class="btn sm primary tgo" type="button" id="tDone">시작하기</button>' : ''}</div></div>`;
-      c.querySelector('.tx').onclick = () => { confirmX = true; show(); };
+      c.querySelector('.tx').onclick = () => { fade(() => { confirmX = true; show(); }); };
       c.querySelector('#tOff').onclick = () => { try { localStorage.setItem('jb-tour-off', '1'); } catch {} finish(); w.toast('다음부터 자동으로 띄우지 않습니다 — 타임라인 오른쪽 아래 ‘안내 보기’로 다시 볼 수 있어요', 4500); };
       c.querySelector('#tPrev').onclick = () => go(i - 1);
       c.querySelector('#tNext').onclick = () => go(i + 1);
@@ -191,11 +196,17 @@ st.textContent += `
     const el = target(); if (el && !confirmX) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch {} }
     place(); requestAnimationFrame(place); setTimeout(place, 320); // 탭이 바뀌어 크기가 달라져도 다시 맞춤
   }
-  const go = k => { if (k < 0 || k >= N) return; i = k; show(); };
+  let swapT = 0;
+  const fade = fn => {
+    if (!els || !open) { fn(); return; }
+    els.card.classList.add('swap'); els.arrow.classList.add('swap'); clearTimeout(swapT);
+    swapT = setTimeout(() => { fn(); swapT = setTimeout(() => { els.card.classList.remove('swap'); els.arrow.classList.remove('swap'); }, 40); }, 150);
+  };
+  const go = k => { if (k < 0 || k >= N || k === i) return; fade(() => { i = k; show(); }); };
   function key(e) {
     if (!open) return;
     const inField = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (confirmX) { confirmX = false; show(); } else { confirmX = true; show(); } return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (confirmX) { fade(() => { confirmX = false; show(); }); } else { fade(() => { confirmX = true; show(); }); } return; }
     if (inField) return;
     if (!confirmX && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); e.stopPropagation(); go(i + (e.key === 'ArrowRight' ? 1 : -1)); return; }
     if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (!(e.target && e.target.closest && e.target.closest('.tour-card'))) { e.preventDefault(); e.stopPropagation(); } }
@@ -205,7 +216,8 @@ st.textContent += `
     els.dims.concat([els.ring, els.arrow, els.card]).forEach(x => x.hidden = false);
     addEventListener('keydown', key, true); addEventListener('resize', onMove); addEventListener('scroll', onMove, true);
     if (reopen) reopen.hidden = true;
-    show();
+    els.card.classList.add('swap'); els.arrow.classList.add('swap');
+    show(); setTimeout(() => { els.card.classList.remove('swap'); els.arrow.classList.remove('swap'); }, 60);
   }
   const onMove = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
   function finish() {
