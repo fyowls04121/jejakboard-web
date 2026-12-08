@@ -627,6 +627,10 @@ $('pane-list').addEventListener('click', e => { const g = e.target.closest('[dat
 $('pane-list').addEventListener('dblclick', e => { const r = e.target.closest('.cl-r[data-ci]'); if (r) { setCut(+r.dataset.ci, { seek: true }); setTab('cut'); } });
 let listRT = null; const listLater = () => { if (tab !== 'list') return; clearTimeout(listRT); listRT = setTimeout(() => { if (tab === 'list') renderListPane(); }, 150); };
 
+/* 패널 공통: 제목 아래 한 줄 설명(sub) · 긴 설명은 접어 둠(hint) */
+const psub = t => `<p class="psub">${t}</p>`;
+const phint = (t, lab = '자세히') => `<details class="hint"><summary>${lab}</summary><div>${t}</div></details>`;
+
 /* ---------- cut pane ---------- */
 function refTile(k, extra = '') { const r = P.refs[k]; if (!r) return ''; return `<button class="ref" type="button" data-ref="${k}">${extra}<img src="${urlOf(r.file)}" alt="" loading="lazy"><span>${esc(r.name)}</span></button>`; }
 function refGroups(list, numbered) { let n = 0; return GROUPS.map(g => { const ks = list.filter(k => P.refs[k] && P.refs[k].group === g); return ks.length ? `<div class="refgroup"><h4>${g} ${ks.length}</h4><div class="refs">${ks.map(k => refTile(k, numbered ? `<i class="num">${esc(refTag('img', list.indexOf(k) + 1))}</i>` : '')).join('')}</div></div>` : ''; }).join(''); }
@@ -1118,7 +1122,7 @@ function renderUnitPane0() {
     ${isImg(pr) || !genOf('u', u) ? '' : `<section class="panel genbox" id="uGen">${genBox('u', u)}</section>`}
     <section class="panel">
       <h3>${(!isImg(pr) && genOf('u', u)) ? '직접 쓰는 프롬프트' : `생성 단위 프롬프트 <span class="gid">${esc(u.id)}</span>`} <span class="note">${(!isImg(pr) && genOf('u', u)) ? '— 위 생성 단위 프롬프트가 있으면 패키지에는 그쪽이 들어갑니다' : ''}</span><span class="spacer"></span><button class="btn sm" type="button" id="uDraft" title="컷 설명·대사로 참고용 초안을 씁니다 (형식은 모델에 맞게 고쳐 쓰세요)">컷 정보로 참고 초안</button><button class="btn sm" type="button" id="uLoad" title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" id="uCopy">복사</button></h3>
-      ${(!isImg(pr) && genOf('u', u)) ? '' : '<p class="note" style="margin:0 0 6px">모델마다 프롬프트 형식이 달라서 정해진 형식은 없습니다. 쓰는 모델에 맞게 다듬은 프롬프트를 붙여 넣거나 고치세요. 생성 패키지의 프롬프트.txt에 그대로 들어갑니다.</p>'}
+      ${(!isImg(pr) && genOf('u', u)) ? '' : psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 생성 패키지의 프롬프트.txt에 들어갑니다.')}
       <label class="f full"><textarea id="uPrompt" style="min-height:${(!isImg(pr) && genOf('u', u)) ? 90 : 220}px">${esc(u.prompt)}</textarea></label>
       <label class="f full" style="margin-top:6px">메모 (시드, 설정값, 수정할 점)<textarea id="uNotes" class="short">${esc(u.notes)}</textarea></label>
     </section>
@@ -1129,6 +1133,7 @@ function renderUnitPane0() {
     </section>`;
   }
   pane.innerHTML = `<section class="panel"><h3>생성 단위 ${P.units.length}개<span class="spacer"></span><button class="btn sm" type="button" id="uNewCut">현재 컷으로 만들기</button><button class="btn sm" type="button" id="uNewScene">현재 씬 전체로 만들기</button><button class="btn sm" type="button" id="uAutoSplit" title="현재 씬을 컷 경계에서 끊어, 고른 모델의 최대 길이 안으로 자동으로 나눕니다">현재 씬 자동 나누기</button></h3>
+    ${psub('AI 모델에 한 번에 넣을 구간입니다. 컷 몇 개를 묶어 만들고, 줄을 누르면 아래에서 자세히 봅니다.')}
     ${P.units.length ? `<div style="overflow:auto"><table class="ul"><thead><tr><th>단위</th><th>구간</th><th>길이</th><th>모델</th><th>컷</th><th>상태</th><th>테이크</th><th>점검</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">아래 타임라인의 ‘생성 단위’ 줄에서 원하는 구간을 끌면 만들어집니다. 예: 0초부터 15초까지 끌면 생성형 AI 모델에 한 번에 넣을 묶음이 됩니다.</p>'}</section>${det}`;
   pane.querySelectorAll('tr[data-u]').forEach(tr => tr.onclick = () => { selUnit = tr.dataset.u; renderUnitPane(); renderTimeline(); const [a] = unitRange(P.units.find(x => x.id === selUnit)); seekE(a); scrollTo(a); });
   $('uNewCut').onclick = () => createUnit(ES[cur], ES[cur] + len(cur));
@@ -1183,8 +1188,9 @@ function renderUnitPane0() {
 function usedBy(k) { return C().filter(c => (c.refs || []).includes(k)).length + P.units.filter(u => (u.extraRefs || []).includes(k)).length; }
 function renderLibPane() {
   const pane = $('pane-lib');
-  pane.innerHTML = GROUPS.map(g => { const ks = Object.keys(P.refs).filter(k => P.refs[k].group === g); return `<section class="panel"><h3>${g} ${ks.length}<span class="spacer"></span><button class="btn sm" type="button" data-addref="${g}">＋ 이미지 추가</button></h3>
-    <div class="refs" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${ks.map(k => `<div class="ref"><img src="${urlOf(P.refs[k].file)}" alt="" loading="lazy" data-view="${k}" style="cursor:zoom-in"><span><input class="mono" data-rename="${k}" value="${esc(P.refs[k].name)}" style="width:100%;background:none;border:0;color:var(--fg);font-family:var(--f-body);font-size:12px"></span><span class="note">컷 ${usedBy(k)}개에서 사용 <button class="btn sm danger" type="button" data-delref="${k}" style="float:right;padding:0 6px">✕</button></span></div>`).join('')}</div></section>`; }).join('') + '<p class="note">이미지는 프로젝트의 레퍼런스 폴더로 복사됩니다. 이름은 생성 패키지를 만들 때 파일 이름이 됩니다.</p>';
+  const GSUB = { 캐릭터: '인물의 얼굴·옷차림', 배경: '장소 사진 · 배치도(평면도)', 소품: '장면에 나오는 물건' };
+  pane.innerHTML = `<div class="pintro"><b>레퍼런스</b><span>캐릭터·배경·소품 이미지를 모아 두면 컷과 생성 단위에서 골라 씁니다. 이름은 생성 패키지의 파일 이름이 됩니다.</span></div>` + GROUPS.map(g => { const ks = Object.keys(P.refs).filter(k => P.refs[k].group === g); return `<section class="panel"><h3>${g} <span class="cnt">${ks.length}</span><span class="spacer"></span><button class="btn sm" type="button" data-addref="${g}">＋ 이미지 추가</button></h3>${GSUB[g] ? psub(GSUB[g]) : ''}${ks.length ? '' : '<div class="pempty">아직 없습니다 — ‘＋ 이미지 추가’로 넣으세요</div>'}
+    <div class="refs" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${ks.map(k => `<div class="ref"><img src="${urlOf(P.refs[k].file)}" alt="" loading="lazy" data-view="${k}" style="cursor:zoom-in"><span><input class="mono" data-rename="${k}" value="${esc(P.refs[k].name)}" style="width:100%;background:none;border:0;color:var(--fg);font-family:var(--f-body);font-size:12px"></span><span class="note refuse">${usedBy(k) ? `컷 ${usedBy(k)}개에서 사용` : '아직 안 씀'}<button class="btn sm danger" type="button" data-delref="${k}" title="이 레퍼런스 빼기 (쓰던 컷에서도 빠짐)">✕</button></span></div>`).join('')}</div></section>`; }).join('') + '<p class="note" style="padding:0 4px">넣은 이미지는 프로젝트의 ‘레퍼런스’ 폴더로 복사됩니다. 이름 칸을 눌러 바로 고칠 수 있습니다.</p>';
   pane.querySelectorAll('[data-view]').forEach(i => i.onclick = () => openImg(i.dataset.view));
   pane.querySelectorAll('[data-rename]').forEach(inp => inp.onchange = () => { P.refs[inp.dataset.rename].name = inp.value.trim() || P.refs[inp.dataset.rename].name; touch(); });
   pane.querySelectorAll('[data-addref]').forEach(b => b.onclick = async () => { const got = await api.addRef(b.dataset.addref); for (const r of got) { let k = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); P.refs[k] = { group: b.dataset.addref, name: r.name, file: r.file }; } if (got.length) { touch(); renderLibPane(); toast(got.length + '개 추가했습니다'); } });
@@ -1225,29 +1231,30 @@ function setCharColor(name, hx) { const n = nk(name); histBefore(`${name} 색 �
 let modelDetOpen = false, addKind = null;
 function renderSetPane() {
   const pane = $('pane-set');
-  pane.innerHTML = `<section class="panel"><h3>프로젝트 (이 브라우저에 저장)</h3>
+  pane.innerHTML = `<section class="panel"><h3>프로젝트</h3>${psub('이 브라우저 안에만 저장됩니다. 중요한 작업은 ZIP으로 받아 두세요.')}
     <div class="row" style="margin-bottom:6px"><label class="note" for="sProjName" style="white-space:nowrap">프로젝트 이름</label><input class="tgin" id="sProjName" value="${esc(projName())}"><button class="btn sm primary" type="button" id="sRename">이름 바꾸기</button></div>
-    <div class="row" style="margin-bottom:4px;flex-wrap:wrap;gap:6px"><span class="note" style="white-space:nowrap">프롬프트 속 참조 표기</span><input class="tgin" id="sRefImg" style="width:120px" value="${esc(refFmt().img)}" title="이미지 표기 — {n} 자리에 번호"><input class="tgin" id="sRefVid" style="width:120px" value="${esc(refFmt().vid)}" title="영상 표기 — {n} 자리에 번호"><button class="btn sm" type="button" data-reffmt="image {n}|video {n}">기본 (image 1)</button><button class="btn sm" type="button" data-reffmt="@Image{n}|@Video{n}">@ 태그 (@Image1)</button></div>
-    <p class="note" style="margin:0 0 8px">특정 사이트·도구 규칙을 따르지 않습니다. 쓰는 도구에 맞게 바꾸면 자동 프롬프트와 설정값.txt에 그 표기로 들어갑니다 ({n} = 번호). 파일 이름은 늘 번호만 붙습니다 (01_홍길동_교복.jpg).</p>
     <p class="note" style="margin:0 0 8px" id="sWebUse">저장 공간 확인 중…</p><div class="row" id="sOutRow" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"></div><div class="row"><button class="btn sm" type="button" id="sOpen">프로젝트 ZIP으로 받기</button><button class="btn sm" type="button" id="sChange">프로젝트 목록 · 새 프로젝트</button></div>
-    <p class="note">파일은 서버로 올라가지 않고 이 브라우저 안에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 함께 지워지니, 중요한 작업은 ZIP으로 받아 두세요.</p></section>
-  <section class="panel"><h3>3D 릴 영상</h3><p class="mono" style="margin:0 0 8px;word-break:break-all">${esc(P.previs || '')} ${INFO.previsUrl ? '' : '<span class="bad">— 파일이 없습니다</span>'}</p>
+    ${phint('파일은 서버로 올라가지 않습니다. 브라우저의 사이트 데이터를 지우면 프로젝트도 함께 지워지니, 다른 컴퓨터로 옮기거나 보관할 때는 ‘프로젝트 ZIP으로 받기’를 쓰세요.')}</section>
+  <section class="panel"><h3>3D 릴 영상</h3>${psub('프리비즈 영상 한 개를 컷마다 구간으로 나눠 씁니다.')}<p class="mono" style="margin:0 0 8px;word-break:break-all">${esc(P.previs || '')} ${INFO.previsUrl ? '' : '<span class="bad">— 파일이 없습니다</span>'}</p>
     <div class="row"><button class="btn sm" type="button" id="sPrevis">3D 릴 파일 고르기</button><button class="btn sm" type="button" id="sDetect">컷 경계 자동 찾기</button><span class="note" id="sDetMsg">${detected.length ? '찾은 경계 ' + detected.length + '개' : ''}</span></div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><span class="note" style="white-space:nowrap">컷 새로 나누기</span><button class="btn sm" type="button" data-recut="detect"${INFO.previsUrl ? '' : ' disabled title="3D 릴 파일을 먼저 고르세요"'}>장면 바뀌는 곳 자동으로</button><button class="btn sm" type="button" data-recut="csv">장면구성표 CSV로</button><a class="note" href="/sample/장면구성표_예시.csv" download>예시 CSV</a><span style="display:inline-flex;gap:4px;align-items:center"><input class="tgin" type="number" id="sRecutStep" value="3" min="0.5" step="0.5" style="width:64px"><span class="note">초마다</span><button class="btn sm" type="button" data-recut="even">일정하게 나누기</button></span></div>
-    <p class="note">컷 새로 나누기는 지금 컷과 생성 단위를 새로 만듭니다 (실행 취소로 되돌릴 수 있음). 새 3D 릴로 바꾸면 컷 구간은 그대로 남습니다. 3D 릴 파일을 타임라인 ‘프리비즈’ 줄에 끌어다 놓아도 바뀝니다. 자동 찾기는 화면이 크게 바뀌는 지점만 찾으므로 비슷한 구도가 이어지는 컷은 빠질 수 있습니다.</p></section>
-  <div class="setrow"><section class="panel"><h3>캐릭터 색</h3><p class="note" style="margin:-4px 0 8px">타임라인 대사·컷 탭·배치도 어디서든 이름을 우클릭해도 바꿀 수 있습니다</p>
+    ${phint('<ul><li><b>컷 새로 나누기</b>는 지금 컷과 생성 단위를 새로 만듭니다. Ctrl+Z로 되돌릴 수 있습니다.</li><li>3D 릴만 다른 파일로 바꾸면 컷 구간은 그대로 남습니다. 타임라인 ‘프리비즈’ 줄에 영상을 끌어다 놓아도 바뀝니다.</li><li>자동 찾기는 화면이 크게 바뀌는 곳만 찾아서, 비슷한 구도가 이어지는 컷은 놓칠 수 있습니다.</li></ul>')}</section>
+  <div class="setrow"><section class="panel"><h3>캐릭터 색</h3>${psub('대사·컷·배치도에 쓰는 인물 색. 어디서든 이름을 우클릭해도 바꿀 수 있습니다.')}
     <div class="cclist">${charNames().map(n => { const cur0 = whoColor(n), has = !!(P.charColors && P.charColors[nk(n)]); return `<div class="ccrow"><span class="ccname" style="color:${cur0}"><i class="dot" style="background:${cur0}"></i>${esc(n)}</span><span class="ccpal">${PALETTE.map(([pn, hx]) => `<button type="button" class="sw${cur0.toUpperCase() === hx ? ' on' : ''}" data-ccn="${esc(n)}" data-cch="${hx}" title="${pn}" style="--sw:${hx}"></button>`).join('')}</span><label class="cccustom" title="직접 입력"><input type="color" data-ccc="${esc(n)}" value="${/^#[0-9a-f]{6}$/i.test(cur0) ? cur0 : '#888888'}"></label>${has ? `<button class="btn sm" type="button" data-ccr="${esc(n)}">기본색</button>` : ''}</div>`; }).join('')}
       <div class="ccrow"><span class="ccname"><i class="dot" style="background:${CAM_COLOR};box-shadow:0 0 0 1px var(--fg)"></i>카메라</span><span class="note">검정 고정</span></div></div>
   </section>
-  <section class="panel tagpanel"><h3>등장 · 시트 태그</h3>
+  <section class="panel tagpanel"><h3>인물 · 의상 태그</h3>${psub('컷마다 붙이는 등장인물·의상 이름표 목록입니다.')}
     ${['cast', 'costume'].map(k => `<div class="tgsec"><div class="tgh">${k === 'cast' ? '등장 (인물)' : '시트 (의상)'} <span class="note">${tagCat(k).length}개</span></div>
       <div class="tglist">${tagCat(k).map(v => { const n = tagUse(k, v); return `<span class="tgi">${tagChip(k, v)}<span class="note">${n}컷</span><button class="ibtn tgdel" type="button" data-tgdel="${k}" data-v="${esc(v)}" title="태그 삭제${n ? ` — 쓰고 있는 ${n}개 컷에서도 빠집니다` : ''}">×</button></span>`; }).join('') || '<span class="note">없음</span>'}</div>
       <div class="row"><input class="tgin" data-tgin="${k}" placeholder="${k === 'cast' ? '새 인물 이름' : '예: 홍길동 교복'}"><button class="btn sm" type="button" data-tgnew="${k}">＋ 추가</button></div></div>`).join('')}
-    <p class="note">여기서 만든 태그는 컷 탭에서 시나리오 잠금을 풀면 ‘＋’ 목록에 나옵니다. 삭제하면 그 태그를 쓰던 컷에서도 빠집니다 (Ctrl+Z로 되돌리기).</p>
+    ${phint('컷 탭에서 시나리오 잠금을 풀면 ‘＋’ 목록에 여기 태그가 나옵니다. 태그를 지우면 쓰던 컷에서도 빠집니다 (Ctrl+Z로 되돌리기).')}
   </section></div>
-  <section class="panel" id="sModels"><h3>생성형 AI 모델</h3>
-    <p class="note">눌러서 켜고 끕니다. 켠 모델만 생성 단위에서 고를 수 있습니다. 목록에 없는 모델은 ‘＋ 직접 추가’ — 추가한 모델은 이 브라우저에 저장되어 다음 프로젝트에도 나옵니다.</p>
+  <section class="panel" id="sModels"><h3>생성형 AI 모델</h3>${psub('눌러서 켜고 끕니다. 켠 모델만 생성 단위에서 고를 수 있습니다.')}
     ${[['video', '영상 모델']].map(([kind, lab]) => `<div class="mrow"><span class="mlab">${lab}</span>${Object.entries(P.presets).filter(([, p]) => kindOf(p) === kind).map(([k, p]) => `<button type="button" class="mchip tog${p.off ? '' : ' on'}" data-mon="${k}" title="${esc(p.note || '')}">${p.custom ? '★ ' : ''}${esc(p.name)}<small>${p.off ? '꺼짐' : '켜짐'} · ${esc(lenTxt(p))}</small></button>`).join('')}<button type="button" class="mchip madd" data-addm="${kind}">＋ 직접 추가<small>${kind === 'video' ? '영상 모델' : '이미지 모델'}</small></button></div>${addKind === kind ? `<div class="maddf"><input id="maName" placeholder="모델 이름 (예: ${kind === 'video' ? 'Runway Gen-4.5' : 'Midjourney V8'})">${kind === 'video' ? '<label>최소<input id="maMin" type="number" value="4" min="0.5" step="0.5">초</label><label>최대<input id="maMax" type="number" value="10" min="1" step="0.5">초</label>' : ''}<label>참조 이미지<input id="maImg" type="number" value="${kind === 'video' ? 4 : 10}" min="0">장</label><button class="btn sm primary" type="button" id="maOk">추가하고 저장</button><button class="btn sm" type="button" id="maNo">취소</button></div>` : ''}`).join('')}
+    <p class="note" style="margin:8px 0 0">목록에 없는 모델은 ‘＋ 직접 추가’ — 이 브라우저에 저장되어 다음 프로젝트에도 나옵니다.</p>
+    <div class="pblock"><div class="pbh">프롬프트 속 참조 표기 <span class="note">— 지금: ${esc(refTag('img', 1))} · ${esc(refTag('vid', 1))}</span></div>
+    <div class="row" style="margin-bottom:4px;flex-wrap:wrap;gap:6px"><input class="tgin" id="sRefImg" style="width:120px" value="${esc(refFmt().img)}" title="이미지 표기 — {n} 자리에 번호"><input class="tgin" id="sRefVid" style="width:120px" value="${esc(refFmt().vid)}" title="영상 표기 — {n} 자리에 번호"><button class="btn sm" type="button" data-reffmt="image {n}|video {n}">기본 (image 1)</button><button class="btn sm" type="button" data-reffmt="@Image{n}|@Video{n}">@ 태그 (@Image1)</button></div>
+    ${phint('쓰는 도구의 규칙에 맞게 고르세요. 자동 프롬프트와 설정값.txt에 이 표기로 들어갑니다 ({n} 자리에 번호). 파일 이름은 늘 번호만 붙습니다 (01_홍길동_교복.jpg).')}</div>
     <details class="mdet"${modelDetOpen ? ' open' : ''}><summary>모델별 이름 · 제한 값 고치기 (길이 · 참조 개수)</summary>
     ${Object.entries(P.presets).filter(([, p]) => !isImg(p)).map(([k, p]) => { const img = isImg(p); return `<div class="form" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
       <label class="f half">이름 <span class="note">${img ? '이미지 모델' : '영상 모델'}${p.off ? ' · 꺼짐' : ''}</span><input data-pk="${k}" data-pf="name" value="${esc(p.name)}"></label>
@@ -1261,9 +1268,8 @@ function renderSetPane() {
     </details>
   </section>
   <section class="panel"><h3>앱 정보</h3><p class="mono" style="margin:0 0 8px">제작보드 ${esc(INFO.version || '')}</p>
-    <p class="note">웹 버전은 접속할 때마다 자동으로 최신 버전이 됩니다. 웹 버전 제한: 파일 하나 500MB · 프로젝트 하나 2GB 권장 · 영상 처리는 브라우저 안에서 해서 데스크톱 앱보다 느립니다.</p>
-    <div class="row"><button class="btn sm" type="button" id="sLog">오류 기록 보기</button><span class="note" id="sLogMsg"></span></div>
-    <p class="note">이상하게 동작했다면 ‘오류 기록 보기’로 받은 app_errors.log를 같이 보내주세요.</p></section>
+    ${psub('접속할 때마다 최신 버전이 됩니다. 파일 하나 500MB · 프로젝트 하나 2GB까지 권장합니다.')}
+    <div class="row"><button class="btn sm" type="button" id="sLog">오류 기록 보기</button><span class="note" id="sLogMsg">이상하게 동작했다면 받은 app_errors.log를 함께 보내 주세요</span></div></section>
 `;
   $('sOpen').onclick = () => api.open('');
   renderOutRow();
@@ -2171,7 +2177,7 @@ const genRows = (kind, o, g, m, part) => [genVideoRow(kind, o, g, m, part), genI
 function promptBox(kind, o) {
   const ttl = kind === 'u' ? `생성 단위 프롬프트 <span class="gid">${esc(o.id)}</span>` : `컷 프롬프트 <span class="gid">${esc(o.id)}</span>`;
   return `<h3>${ttl}<span class="spacer"></span><button class="btn sm" type="button" data-pload title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" data-pcopy>복사</button></h3>
-    <p class="note" style="margin:0 0 6px">모델마다 프롬프트 형식이 달라서 정해진 형식은 없습니다. 쓰는 모델에 맞게 다듬은 프롬프트를 붙여 넣거나 고치세요. 고치면 바로 저장되고, 생성 패키지의 프롬프트.txt에 그대로 들어갑니다.</p>
+    ${psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 고치면 바로 저장되고 생성 패키지의 프롬프트.txt에 들어갑니다.')}
     <textarea class="gtext ptext" spellcheck="false" placeholder="여기에 프롬프트를 붙여 넣거나 직접 쓰세요">${esc(o.prompt || '')}</textarea>`;
 }
 function bindPromptBox(box, kind, o) {
