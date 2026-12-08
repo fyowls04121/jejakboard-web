@@ -164,7 +164,7 @@ html[data-theme="light"] .tabs{background:linear-gradient(180deg,rgba(40,46,54,.
 .screen .sv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s ease}
 .app-frame[data-v="cut"] .sv[data-v="cut"],.app-frame[data-v="unit"] .sv[data-v="unit"],.app-frame[data-v="ref"] .sv[data-v="ref"],.app-frame[data-v="unit"][data-gen="0"] .sv[data-v="cut"]{opacity:.96}
 .app-frame[data-v="unit"] .sv[data-u]{opacity:0}
-.app-frame[data-v="unit"][data-u="U01"] .sv[data-u="U01"],.app-frame[data-v="unit"][data-u="U02"] .sv[data-u="U02"]{opacity:.96}
+.app-frame[data-v="unit"][data-u="U01"] .sv[data-u="U01"],.app-frame[data-v="unit"][data-u="U02"] .sv[data-u="U02"],.app-frame[data-v="unit"][data-u="U03"] .sv[data-u="U03"]{opacity:.96}
 .refs.six figure{transition:opacity .4s ease,filter .4s ease}.refs.six figure.off{opacity:.32;filter:grayscale(.6)}
 .refs figure.new{animation:refIn .45s cubic-bezier(.22,1,.36,1)}@keyframes refIn{from{opacity:0;transform:scale(.94)}}
 .units span{transition:opacity .4s ease,background .4s ease,color .4s ease,box-shadow .4s ease}
@@ -354,16 +354,17 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     <div class="app-frame glass" data-v="cut" role="img" aria-label="제작보드 작업 화면: 컷 · 생성 단위 · 레퍼런스 탭이 차례로 넘어가며 3D 프리비즈와 컷 정보, 생성 영상과 모델·참조 이미지, 레퍼런스 모음을 보여 줌">
       <div class="af-top">
         <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="af-title">샘플 — 창가의 종이비행기</span>
+        <span class="af-title">실무 샘플 — 변학도를 거절해야 하는데 너무 잘생겼습니다</span>
         <span class="tabs" id="afTabs"><span class="on" data-v="cut">컷</span><span data-v="unit">생성 단위</span><span data-v="ref">레퍼런스</span></span>
       </div>
       <div class="af-body">
         <div class="screen">
-          <video class="sv" data-v="cut" id="heroPv" src="/sample/files/프리비즈/프리비즈_종이비행기.mp4" muted loop playsinline autoplay preload="auto"></video>
-          <video class="sv" data-v="unit" data-u="U01" src="/sample/files/생성영상/U01_샘플/U01_V01.mp4" muted playsinline preload="auto"></video>
-          <video class="sv" data-v="unit" data-u="U02" src="/sample/files/생성영상/U02_샘플/U02_V01.mp4" muted playsinline preload="auto"></video>
-          <img class="sv" data-v="ref" id="heroRef" src="/sample/files/레퍼런스/배경/교실_창가.jpg" alt="">
-          <span class="tag" id="heroTag">S01_C0010 · 3D 프리비즈</span>
+          <video class="sv" data-v="cut" id="heroPv" src="/sample/landing/프리비즈_편집시간.mp4" muted loop playsinline autoplay preload="auto"></video>
+          <video class="sv" data-v="unit" data-u="U01" src="/sample/files/생성영상/U01/U01_V01.mp4" muted playsinline preload="auto"></video>
+          <video class="sv" data-v="unit" data-u="U02" src="/sample/files/생성영상/U02/U02_V01.mp4" muted playsinline preload="auto"></video>
+          <video class="sv" data-v="unit" data-u="U03" src="/sample/files/생성영상/U03/U03_V01.mp4" muted playsinline preload="auto"></video>
+          <img class="sv" data-v="ref" id="heroRef" src="/sample/files/레퍼런스/배경/침실_거실정면.jpg" alt="">
+          <span class="tag" id="heroTag">S03_C0071 · 3D 프리비즈</span>
           <div class="ov">
             <span class="dots" id="tc" data-dots="00:00:00"></span>
             <span class="play" id="heroPlay" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg></span>
@@ -371,31 +372,30 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
         </div>
         <div class="side">
           <div class="pane" data-v="cut">
-            <div class="box"><h4><span id="cId">컷 S01_C0010</span><span id="cLen">3.0초</span></h4>
-              <div class="kv"><span class="mc on" id="cCam">와이드 샷</span><span class="mc" id="cLoc">교실 창가</span><span class="mc" id="cWho">홍길동</span></div></div>
-            <div class="box"><h4><span>장면 설명</span></h4><p id="cDesc">방과 후 교실. 창가에 선 홍길동이 종이비행기를 접고 있다.</p></div>
-            <div class="box"><h4><span>3D 릴 구간</span><span>프리비즈</span></h4><span class="span-t" id="cSpan">00:00:00 → 00:03:01</span></div>
+            <div class="box"><h4><span id="cId">컷 S03_C0071</span><span id="cLen">5.0초</span></h4>
+              <div class="kv"><span class="mc on" id="cCam">클로즈업 샷</span><span class="mc" id="cLoc">공작저 침실</span><span class="mc" id="cWho">몽룡</span></div></div>
+            <div class="box"><h4><span>장면 설명</span></h4><p id="cDesc">손이 잡힌 몽룡이 춘향을 내려다보다, 이내 미소를 지으며 앉는다.</p></div>
+            <div class="box"><h4><span>3D 릴 구간</span><span>프리비즈</span></h4><span class="span-t" id="cSpan">00:00:00 → 00:05:01</span></div>
           </div>
           <div class="pane" data-v="unit">
           <div class="box"><h4><span id="uName">U01 · 생성형 AI 모델</span><span id="uLim">4~30초</span></h4>
             <div class="models"><span class="mc on">Seedance 2.5</span><span class="mc">Kling 4.0</span><span class="mc">Veo 3.1</span></div></div>
-          <div class="box"><h4><span>참조 이미지</span><span id="uCnt">3 / 30</span></h4>
+          <div class="box"><h4><span>참조 이미지</span><span id="uCnt">2 / 30</span></h4>
             <div class="refs" id="uRefs">
-              <figure><img src="/sample/files/레퍼런스/캐릭터/홍길동_교복.jpg" alt="" loading="eager"><b>@1</b></figure>
-              <figure><img src="/sample/files/레퍼런스/배경/교실_창가.jpg" alt=""><b>@2</b></figure>
-              <figure><img src="/sample/files/레퍼런스/소품/종이비행기.jpg" alt=""><b>@3</b></figure>
+              <figure><img src="/sample/files/레퍼런스/캐릭터/몽룡_네이비의복.jpg" alt="" loading="eager"><b>@1</b></figure>
+              <figure><img src="/sample/files/레퍼런스/배경/침실_거실정면.jpg" alt=""><b>@2</b></figure>
             </div></div>
           <span class="btn pri pkg" aria-hidden="true">생성 패키지 만들기</span>
           </div>
           <div class="pane" data-v="ref">
             <div class="box"><h4><span>레퍼런스 · 캐릭터 · 배경 · 소품</span><span>6</span></h4>
               <div class="refs six">
-                <figure data-r="hyojin"><img src="/sample/files/레퍼런스/캐릭터/홍길동_교복.jpg" alt=""><i>홍길동_교복</i></figure>
-                <figure data-r="classroom"><img src="/sample/files/레퍼런스/배경/교실_창가.jpg" alt=""><i>교실_창가</i></figure>
-                <figure data-r="plane"><img src="/sample/files/레퍼런스/소품/종이비행기.jpg" alt=""><i>종이비행기</i></figure>
-                <figure data-r="field"><img src="/sample/files/레퍼런스/배경/운동장_하늘.jpg" alt=""><i>운동장_하늘</i></figure>
-                <figure data-r="classroom_plan"><img src="/sample/files/레퍼런스/배경/교실_평면도.png" alt=""><i>교실_평면도</i></figure>
-                <figure data-r="field_plan"><img src="/sample/files/레퍼런스/배경/운동장_평면도.png" alt=""><i>운동장_평면도</i></figure>
+                <figure data-r="ch_black"><img src="/sample/files/레퍼런스/캐릭터/춘향_검은색드레스.jpg" alt=""><i>춘향_검은색드레스</i></figure>
+                <figure data-r="ch_face"><img src="/sample/files/레퍼런스/캐릭터/춘향_표정.jpg" alt=""><i>춘향_표정</i></figure>
+                <figure data-r="mr_navy"><img src="/sample/files/레퍼런스/캐릭터/몽룡_네이비의복.jpg" alt=""><i>몽룡_네이비의복</i></figure>
+                <figure data-r="mr_armor"><img src="/sample/files/레퍼런스/캐릭터/몽룡_갑옷.jpg" alt=""><i>몽룡_갑옷</i></figure>
+                <figure data-r="bg_living"><img src="/sample/files/레퍼런스/배경/침실_거실정면.jpg" alt=""><i>침실_거실정면</i></figure>
+                <figure data-r="bg_plan"><img src="/sample/files/레퍼런스/배경/침실_평면도.jpg" alt=""><i>침실_평면도</i></figure>
               </div></div>
             <div class="box"><p>생성 단위에 끌어다 놓은 순서대로 <b>@1 · @2 · @3</b> 번호가 붙어, 프롬프트 속 번호와 첨부 순서가 어긋나지 않습니다.</p></div>
           </div>
@@ -403,8 +403,8 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
       </div>
       <div class="tl" aria-hidden="true">
         
-        <div class="row"><span class="lab">생성 단위</span><div class="lane"><div class="units"><span style="--w:5.5">U01 <small>Seedance 2.5</small></span><span class="b" style="--w:6.5">U02 <small>Kling 4.0</small></span><span class="b e" style="--w:5.5">U03 <small>생성 전</small></span><span class="b e" style="--w:3.5">U04 <small>생성 전</small></span></div></div></div>
-        <div class="row"><span class="lab">프리비즈</span><div class="lane"><div class="cuts"><i style="--w:3"></i><i style="--w:2.5"></i><i style="--w:3.5"></i><i style="--w:3"></i><i style="--w:3"></i><i style="--w:2.5"></i><i style="--w:3.5"></i></div></div></div>
+        <div class="row"><span class="lab">생성 단위</span><div class="lane"><div class="units"><span style="--w:5.04">U01 <small>Seedance 2.5</small></span><span class="b" style="--w:15.04">U02 <small>Seedance 2.5</small></span><span class="b" style="--w:15.04">U03 <small>Seedance 2.5</small></span></div></div></div>
+        <div class="row"><span class="lab">프리비즈</span><div class="lane"><div class="cuts"><i style="--w:5.04"></i><i style="--w:7"></i><i style="--w:8.04"></i><i style="--w:4.54"></i><i style="--w:3.33"></i><i style="--w:2.13"></i><i style="--w:5.04"></i></div></div></div>
         <span class="ph" id="ph"></span>
       </div>
     </div>
@@ -456,8 +456,8 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
    │  ├─ 프롬프트.txt          <span class="c">← 내가 다듬어 붙여 넣은 프롬프트</span>
    │  ├─ 설정값.txt           <span class="c">← 넣을 순서 · 길이 · 화질</span>
    │  ├─ <span class="d">참조 이미지/</span>
-   │  │  ├─ 01_홍길동_교복.jpg
-   │  │  └─ 02_교실_창가.jpg
+   │  │  ├─ 01_몽룡_네이비의복.jpg
+   │  │  └─ 02_침실_거실정면.jpg
    │  └─ <span class="d">참조 영상/</span>
    │     └─ 프리비즈.mp4  <span class="c">← 이 구간만</span>
    ├─ <span class="d">Kling 4.0/</span> …
@@ -537,28 +537,28 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   setTheme(root.dataset.theme || 'gray');
 
   // 제품 화면: 컷 → 생성 단위 → 레퍼런스 탭이 몇 초마다 차례로 넘어감 (유리 렌즈가 미끄러져 옮겨감 · 누를 수 없음)
-  // 시계는 하나: 3D 프리비즈(21초)가 처음부터 끝까지 반복 재생되고, 타임라인 재생 선·컷·생성 단위·레퍼런스가 모두 그 시간을 따라 바뀜
+  // 시계는 하나: 3D 프리비즈(편집 길이 35초)가 처음부터 끝까지 반복 재생되고, 타임라인 재생 선·컷·생성 단위·레퍼런스가 모두 그 시간을 따라 바뀜
   const frame = document.querySelector('.app-frame'), GV = Object.fromEntries([...document.querySelectorAll('.screen video[data-u]')].map(x => [x.dataset.u, x])), pv = document.getElementById('heroPv'), tc = document.getElementById('tc'), ph = document.getElementById('ph'), tag = document.getElementById('heroTag'), tabs = document.getElementById('afTabs'), refImg = document.getElementById('heroRef');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, $id = id => document.getElementById(id);
-  const RF = { hyojin: ['홍길동_교복', '캐릭터/홍길동_교복.jpg'], classroom: ['교실_창가', '배경/교실_창가.jpg'], field: ['운동장_하늘', '배경/운동장_하늘.jpg'], plane: ['종이비행기', '소품/종이비행기.jpg'] };
-  const CUTS = [['S01_C0010', 0, 3.0417, '와이드 샷', '교실 창가', '홍길동', '방과 후 교실. 창가에 선 홍길동이 종이비행기를 접고 있다.', ['hyojin', 'plane', 'classroom']],
-    ['S01_C0020', 3.0417, 5.5417, '클로즈업', '교실 창가', '홍길동', '홍길동의 손. 종이비행기를 창밖으로 힘껏 날린다.', ['hyojin', 'plane']],
-    ['S01_C0030', 5.5417, 9.0417, '풀 샷', '창밖 하늘', '', '창틀 너머로 종이비행기가 하늘 높이 날아오른다.', ['plane', 'field']],
-    ['S01_C0040', 9.0417, 12.0417, '롱 샷', '운동장 위', '', '노을 진 운동장 위를 지나 종이비행기가 멀어진다.', ['plane', 'field']],
-    ['S01_C0050', 12.0417, 15.0417, '미디엄 샷', '운동장', '홍길동', '홍길동이 운동장으로 뛰어나와 하늘을 올려다보며 손을 뻗는다.', ['hyojin', 'field']],
-    ['S01_C0060', 15.0417, 17.5417, '클로즈업', '운동장', '홍길동', '노을빛을 받은 홍길동의 얼굴. 살며시 미소 짓는다.', ['hyojin', 'field']],
-    ['S01_C0070', 17.5417, 21, '와이드 샷', '운동장', '홍길동', '종이비행기가 천천히 내려와 홍길동의 발 앞 잔디에 내려앉는다.', ['hyojin', 'field', 'plane']]];
+  const RF = { ch_black: ['춘향_검은색드레스', '캐릭터/춘향_검은색드레스.jpg'], ch_face: ['춘향_표정', '캐릭터/춘향_표정.jpg'], mr_navy: ['몽룡_네이비의복', '캐릭터/몽룡_네이비의복.jpg'], mr_armor: ['몽룡_갑옷', '캐릭터/몽룡_갑옷.jpg'], bg_living: ['침실_거실정면', '배경/침실_거실정면.jpg'], bg_plan: ['침실_평면도', '배경/침실_평면도.jpg'] };
+  const CUTS = [['S03_C0071', 0, 5.0417, '클로즈업 샷', '공작저 침실', '몽룡', '손이 잡힌 몽룡이 춘향을 내려다보다, 이내 미소를 지으며 앉는다.', ['mr_navy', 'bg_living']],
+    ['S03_C0080', 5.0417, 12.0417, '미디엄 클로즈업 샷', '공작저 침실', '몽룡 · 춘향', '몽룡이 춘향의 손을 잡고, 눈높이에 맞춰 앉은 채 이야기한다.', ['mr_navy', 'ch_black', 'ch_face', 'bg_living']],
+    ['S03_C0090', 12.0417, 20.0833, '클로즈업 샷', '공작저 침실', '춘향', '몽룡의 대사가 이어지고, 울먹이다 끄덕이는 춘향.', ['ch_black', 'ch_face', 'bg_living']],
+    ['S03_C0100', 20.0833, 24.625, '풀 샷 · 하이앵글', '침실 창가', '춘향', '창밖으로 출정하는 기사들. 춘향이 무거운 발걸음으로 창가에 선다.', ['ch_black', 'bg_living', 'bg_plan']],
+    ['S03_C0110', 24.625, 27.9583, '풀 샷 · 하이앵글', '저택 앞', '몽룡', '말을 타고 떠나던 몽룡이 뒤돌아 창문의 춘향을 보고, 웃으며 손을 흔든다.', ['mr_armor']],
+    ['S03_C0120', 27.9583, 30.0833, '미디엄 샷 · 로우앵글', '침실 창가', '춘향', '춘향이 창 너머로 손을 흔들며 배웅한다.', ['ch_black', 'ch_face']],
+    ['S03_C0130', 30.0833, 35.125, '롱 샷 · 달리 아웃', '공작저 침실', '춘향', '홀로 남은 춘향의 뒷모습. 카메라가 천천히 물러난다.', ['ch_black', 'bg_living', 'bg_plan']]];
+  const TOTAL = 35.125;
   // 생성 단위: [이름, 시작, 끝, 모델 번호(0 Seedance·1 Kling·2 Veo), 길이 제한, 최대 이미지, 생성 영상(없으면 생성 전)]
-  const UNITS = [['U01', 0, 5.5417, 0, '4~30초', 30, '/sample/files/생성영상/U01_샘플/U01_V01.mp4'],
-    ['U02', 5.5417, 12.0417, 1, '3~30초', 10, '/sample/files/생성영상/U02_샘플/U02_V01.mp4'],
-    ['U03', 12.0417, 17.5417, 0, '4~30초', 30, ''],
-    ['U04', 17.5417, 21, 1, '3~30초', 10, '']];
+  const UNITS = [['U01', 0, 5.0417, 0, '4~30초', 30, '/sample/files/생성영상/U01/U01_V01.mp4'],
+    ['U02', 5.0417, 20.0833, 0, '4~30초', 30, '/sample/files/생성영상/U02/U02_V01.mp4'],
+    ['U03', 20.0833, 35.125, 0, '4~30초', 30, '/sample/files/생성영상/U03/U03_V01.mp4']];
   const unitRefs = u => [...new Set(CUTS.filter(c => c[1] < u[2] - .01 && c[2] > u[1] + .01).flatMap(c => c[7]))];
   const tcf = t => { const f = Math.floor((t % 1) * 24), s = Math.floor(t) % 60, m = Math.floor(t / 60); return [m, s, f].map(x => String(x).padStart(2, '0')).join(':'); };
   const cutEls = [...document.querySelectorAll('.tl .cuts i')], unitEls = [...document.querySelectorAll('.tl .units span')], modelEls = [...document.querySelectorAll('.pane[data-v="unit"] .mc')];
   let view = 'cut', curCut = -1, curUnit = -1, tagTxt = '';
   const setTag = txt => { if (tagTxt === txt) return; tagTxt = txt; tag.classList.add('swap'); setTimeout(() => { tag.textContent = tagTxt; tag.classList.remove('swap'); }, 250); };
-  const bgOf = c => c[4].includes('교실') ? 'classroom' : 'field'; // 레퍼런스 화면: 그 컷 장소의 배경
+  const bgOf = c => c[7].includes('bg_living') ? 'bg_living' : c[7][0]; // 레퍼런스 화면: 그 컷의 배경(없으면 첫 레퍼런스)
   const tagFor = () => { const c = CUTS[curCut], u = UNITS[curUnit]; if (!c || !u) return; if (view === 'cut') setTag(c[0] + ' · 3D 프리비즈'); else if (view === 'unit') setTag(u[6] ? u[0] + ' · 생성 영상' : u[0] + ' · 생성 전 — 프리비즈'); else setTag('레퍼런스 · ' + RF[bgOf(c)][0]); };
   function showCut(k) {
     if (k === curCut) return; curCut = k; const c = CUTS[k];
@@ -590,7 +590,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     ph.style.setProperty('--pt', (uLane.offsetTop - 3) + 'px'); ph.style.setProperty('--ph', (cLane.offsetTop + cLane.offsetHeight - uLane.offsetTop + 6) + 'px');
   }
   function tick() {
-    const t = Math.min(pv.currentTime || 0, 20.999);
+    const t = Math.min(pv.currentTime || 0, TOTAL - .001);
     let k = CUTS.findIndex(c => t < c[2]); if (k < 0) k = CUTS.length - 1;
     let ku = UNITS.findIndex(u => t < u[2]); if (ku < 0) ku = UNITS.length - 1;
     showCut(k); showUnit(ku, t);
@@ -599,7 +599,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     // 생성 영상은 프리비즈 시간을 따라감: 위치를 건너뛰면(키프레임이 드물어) 멈칫하므로, 재생 속도를 아주 조금 바꿔 서서히 맞춤 · 1초 넘게 벌어졌을 때만 건너뜀
     const gv = GV[u[0]];
     // 다음 단위 영상은 들어서기 1.5초 전에 처음 자리로 미리 돌려 둠 (들어설 때 바로 재생)
-    const nu = UNITS[(ku + 1) % UNITS.length], nx = GV[nu[0]], until = (nu[1] - t + 21) % 21;
+    const nu = UNITS[(ku + 1) % UNITS.length], nx = GV[nu[0]], until = (nu[1] - t + TOTAL) % TOTAL;
     if (nx && nx !== gv && nx.paused && until < 1.5 && nx.currentTime > .05 && !nx.seeking) { try { nx.currentTime = 0; } catch {} }
     if (gv && gv.readyState >= 2 && !still) { const want = t - u[1], d = want - gv.currentTime, end = (gv.duration || 99) - .05;
       if (want < end) { if (Math.abs(d) > 1) { try { gv.currentTime = want; } catch {} gv.playbackRate = 1; } else gv.playbackRate = Math.max(.9, Math.min(1.1, 1 + d * .5)); if (gv.paused) gv.play().catch(() => {}); } }

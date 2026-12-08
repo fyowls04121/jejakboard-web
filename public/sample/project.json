@@ -1,1 +1,588 @@
-{"version":1,"title":"샘플 — 창가의 종이비행기","locks":{"units":false},"lockScen":true,"lockPlan":false,"tags":{},"presets":{"seedance25":{"kind":"video","name":"Seedance 2.5","minSec":4,"maxSec":30,"fixed":[],"maxImages":30,"maxVideos":10,"maxAudio":10,"note":"ByteDance. 4~30초, 최대 4K. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."},"kling4":{"kind":"video","name":"Kling 4.0","minSec":3,"maxSec":30,"fixed":[],"maxImages":10,"maxVideos":5,"maxAudio":0,"note":"Kuaishou. 3~30초, 최대 4K. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."},"veo31":{"kind":"video","name":"Veo 3.1","minSec":4,"maxSec":8,"fixed":[4,6,8],"maxImages":3,"maxVideos":0,"maxAudio":0,"note":"Google. 4·6·8초, 1080p, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."},"wan3":{"kind":"video","name":"Wan 3.0","minSec":2,"maxSec":30,"fixed":[],"maxImages":4,"maxVideos":0,"maxAudio":0,"note":"Alibaba. 2~30초, 1080p, 소리 포함. 참조 개수는 쓰는 서비스에서 확인하세요."},"minimax_h3":{"kind":"video","name":"MiniMax H3","minSec":5,"maxSec":15,"fixed":[],"maxImages":9,"maxVideos":3,"maxAudio":3,"note":"MiniMax. 5~15초, 최대 2K. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."}},"previs":"프리비즈/프리비즈_종이비행기.mp4","scenes":[{"id":"S01","title":"창가의 종이비행기","costume":"홍길동 교복"}],"cuts":[{"id":"S01_C0010","scene":"S01","desc":"방과 후 교실. 창가에 선 홍길동이 종이비행기를 접고 있다.\n카메라가 천천히 다가간다.","shot":"와이드 샷","loc":"교실 창가","snd":"","dialog":[],"cast":["홍길동"],"srcIn":0,"srcOut":3.0417,"len":null,"fit":"speed","status":"완료","tool":"","prompt":"Wide shot of an empty classroom after school. Hyojin stands by the big window, folding a paper plane. Slow push-in.","notes":"","refs":["hyojin","plane","classroom"],"plan":"classroom_plan","marks":{"cam":{"x":0.62,"y":0.86,"a":-90,"keys":[{"t":0,"x":0.62,"y":0.86,"a":-90},{"t":1,"x":0.62,"y":0.52,"a":-90}]},"홍길동":{"x":0.62,"y":0.17,"a":-90}},"costume":""},{"id":"S01_C0020","scene":"S01","desc":"홍길동의 손. 종이비행기를 창밖으로 힘껏 날린다.","shot":"클로즈업","loc":"교실 창가","snd":"","dialog":[],"cast":["홍길동"],"srcIn":3.0417,"srcOut":5.5417,"len":null,"fit":"speed","status":"완료","tool":"","prompt":"Close-up of Hyojin's hand throwing the paper plane out of the open window toward the blue sky.","notes":"","refs":["hyojin","plane"],"plan":"classroom_plan","marks":{"cam":{"x":0.6,"y":0.33,"a":-77.5},"홍길동":{"x":0.62,"y":0.17,"a":95}},"costume":""},{"id":"S01_C0030","scene":"S01","desc":"창틀 너머로 종이비행기가 하늘 높이 날아오른다.","shot":"풀 샷","loc":"창밖 하늘","snd":"","dialog":[],"cast":[],"srcIn":5.5417,"srcOut":9.0417,"len":null,"fit":"speed","status":"완료","tool":"","prompt":"Through the window frame, the paper plane glides up into the bright blue sky over the school building.","notes":"","refs":["plane","field"],"plan":"","marks":{},"costume":"","label":"#3C9C93"},{"id":"S01_C0040","scene":"S01","desc":"노을 진 운동장 위를 지나 종이비행기가 멀어진다.","shot":"롱 샷","loc":"운동장 위","snd":"","dialog":[],"cast":[],"srcIn":9.0417,"srcOut":12.0417,"len":null,"fit":"speed","status":"완료","tool":"","prompt":"Long shot: the paper plane drifts far away above the school field under a warm sunset sky.","notes":"","refs":["plane","field"],"plan":"field_plan","marks":{"cam":{"x":0.5,"y":0.93,"a":-90}},"costume":""},{"id":"S01_C0050","scene":"S01","desc":"홍길동이 운동장으로 뛰어나와 하늘을 올려다보며 손을 뻗는다.","shot":"미디엄 샷","loc":"운동장","snd":"","dialog":[],"cast":["홍길동"],"srcIn":12.0417,"srcOut":15.0417,"len":null,"fit":"speed","status":"생성 중","tool":"","prompt":"Medium shot: Hyojin runs onto the field and stops, looking up at the sky, reaching out her hand.","notes":"","refs":["hyojin","field"],"plan":"field_plan","marks":{"cam":{"x":0.76,"y":0.74,"a":-160.1},"홍길동":{"x":0.29,"y":0.22,"a":45.2,"keys":[{"t":0,"x":0.29,"y":0.22,"a":45.2},{"t":1,"x":0.48,"y":0.56,"a":45.2}]}},"costume":"","label":"#C7A43A"},{"id":"S01_C0060","scene":"S01","desc":"노을빛을 받은 홍길동의 얼굴. 살며시 미소 짓는다.","shot":"클로즈업","loc":"운동장","snd":"","dialog":[],"cast":["홍길동"],"srcIn":15.0417,"srcOut":17.5417,"len":null,"fit":"speed","status":"생성 중","tool":"","prompt":"Close-up of Hyojin's face lit by the sunset. She smiles softly.","notes":"","refs":["hyojin","field"],"plan":"field_plan","marks":{"cam":{"x":0.51,"y":0.69,"a":-112.3},"홍길동":{"x":0.48,"y":0.56,"a":-90}},"costume":"","label":"#D97B5E"},{"id":"S01_C0070","scene":"S01","desc":"종이비행기가 천천히 내려와 홍길동의 발 앞 잔디에 내려앉는다. 홍길동이 손을 뻗는다.","shot":"와이드 샷","loc":"운동장","snd":"","dialog":[],"cast":["홍길동"],"srcIn":17.5417,"srcOut":21,"len":null,"fit":"speed","status":"대기","tool":"","prompt":"Wide shot: the paper plane slowly glides down and lands on the grass right in front of Hyojin's feet. She reaches toward it.","notes":"","refs":["hyojin","field","plane"],"plan":"field_plan","marks":{"cam":{"x":0.5,"y":0.95,"a":-90},"홍길동":{"x":0.48,"y":0.56,"a":0,"keys":[{"t":0,"x":0.48,"y":0.56,"a":0},{"t":1,"x":0.55,"y":0.6,"a":20}]}},"costume":""}],"refs":{"hyojin":{"group":"캐릭터","name":"박홍길동 · 교복","file":"레퍼런스/캐릭터/홍길동_교복.jpg"},"classroom":{"group":"배경","name":"교실 · 창가","file":"레퍼런스/배경/교실_창가.jpg"},"field":{"group":"배경","name":"운동장 · 하늘","file":"레퍼런스/배경/운동장_하늘.jpg"},"plane":{"group":"소품","name":"종이비행기","file":"레퍼런스/소품/종이비행기.jpg"},"classroom_plan":{"group":"배경","name":"교실 · 평면도","file":"레퍼런스/배경/교실_평면도.png"},"field_plan":{"group":"배경","name":"운동장 · 평면도","file":"레퍼런스/배경/운동장_평면도.png"}},"units":[{"id":"U01","a":{"cut":"S01_C0010","off":0},"b":{"cut":"S01_C0030","off":0},"tool":"seedance25","prompt":"2 shots. Total 5.5 seconds — shot 1 runs 0.0–3.0s, shot 2 runs 3.0–5.5s. Hard cuts between them, no transitions. Real-time, no slow motion.\n\nShot 1 (wide, slow push-in): An empty classroom after school. Hyojin (image 1) stands by the big window of the classroom (image 2), carefully folding a white paper plane (image 3). Calm, warm afternoon light.\nShot 2 (close-up): Hyojin's hand throws the paper plane out of the open window. The plane leaves her fingers and flies toward the blue sky.\n\nFollow the camera framing and timing of the previs video (video 1).\nStyle: clean 2D flat illustration, soft pastel colors, simple rounded shapes, picture-book look. Keep the character design exactly as the reference image (short black bob hair, navy school uniform, white sailor collar, red tie). No text, no subtitles, no logos.","notes":"","extraRefs":[],"excludeRefs":[],"takes":[{"file":"생성영상/U01_샘플/U01_V01.mp4","name":"U01_V01.mp4","at":1796669964734}],"pick":"생성영상/U01_샘플/U01_V01.mp4","status":"완료","key":"ks1u01"},{"id":"U02","a":{"cut":"S01_C0030","off":0},"b":{"cut":"S01_C0050","off":0},"tool":"kling4","prompt":"2 shots. Total 6.5 seconds — shot 1 runs 0.0–3.5s, shot 2 runs 3.5–6.5s. Hard cuts between them, no transitions. Real-time, no slow motion.\n\nShot 1 (full shot through the window frame): The white paper plane (image 2) glides up into the bright blue sky above the school building and field (image 1). Clouds drift slowly.\nShot 2 (long shot): The sky turns into a warm sunset. The tiny paper plane drifts far away above the school field.\n\nFollow the camera framing and timing of the previs video (video 1).\nStyle: clean 2D flat illustration, soft pastel colors, simple rounded shapes, picture-book look. Keep the character design exactly as the reference image (short black bob hair, navy school uniform, white sailor collar, red tie). No text, no subtitles, no logos.","notes":"","extraRefs":[],"excludeRefs":[],"takes":[{"file":"생성영상/U02_샘플/U02_V01.mp4","name":"U02_V01.mp4","at":1796669964734}],"pick":"생성영상/U02_샘플/U02_V01.mp4","status":"완료","key":"ks1u02","label":"#6E68C4","glabel":"#9469C6","alabel":"#9469C6"},{"id":"U03","a":{"cut":"S01_C0050","off":0},"b":{"cut":"S01_C0070","off":0},"tool":"seedance25","prompt":"2 shots. Total 5.5 seconds — shot 1 runs 0.0–3.0s, shot 2 runs 3.0–5.5s. Hard cuts between them, no transitions. Real-time, no slow motion.\n\nShot 1 (medium shot): Hyojin (image 1) runs out onto the school field (image 2) at sunset, stops, looks up at the sky and reaches out her hand.\nShot 2 (close-up): Hyojin's face, lit by orange sunset light. She smiles softly.\n\nFollow the camera framing and timing of the previs video (video 1).\nStyle: clean 2D flat illustration, soft pastel colors, simple rounded shapes, picture-book look. Keep the character design exactly as the reference image (short black bob hair, navy school uniform, white sailor collar, red tie). No text, no subtitles, no logos.","notes":"","extraRefs":[],"excludeRefs":[],"takes":[],"pick":"","status":"생성 중","key":"ks1u03","label":"#4F9D63"},{"id":"U04","a":{"cut":"S01_C0070","off":0},"b":{"cut":"S01_C0070","off":3.4583},"tool":"kling4","prompt":"1 shot. Total 3.5 seconds. Real-time, no slow motion.\n\nWide shot, static camera: On the school field (image 2) at sunset, the white paper plane (image 3) slowly glides down and lands on the grass right in front of Hyojin's (image 1) feet. She smiles and reaches toward it.\n\nFollow the camera framing and timing of the previs video (video 1).\nStyle: clean 2D flat illustration, soft pastel colors, simple rounded shapes, picture-book look. Keep the character design exactly as the reference image (short black bob hair, navy school uniform, white sailor collar, red tie). No text, no subtitles, no logos.","notes":"","extraRefs":[],"excludeRefs":[],"takes":[],"pick":"","status":"대기","key":"ks1u04","label":"#C7A43A"}],"nextUnit":5,"audio":[{"key":"as1bgm","tr":2,"file":"오디오/BGM_종이비행기.m4a","name":"BGM_종이비행기.m4a","t0":0,"t1":21,"in":0,"dur":21,"label":"#4F9D63"},{"key":"as1sw","tr":3,"file":"오디오/효과음_휙.m4a","name":"효과음_휙.m4a","t0":3.2,"t1":4.3,"in":0,"dur":1.1,"label":"#D97B5E"},{"key":"as1st","tr":3,"file":"오디오/효과음_발소리.m4a","name":"효과음_발소리.m4a","t0":12.1,"t1":13.7,"in":0,"dur":1.6},{"key":"as1ld","tr":3,"file":"오디오/효과음_착지.m4a","name":"효과음_착지.m4a","t0":19.6,"t1":20.5,"in":0,"dur":0.9,"label":"#C7A43A"}],"amute":{},"dlg":[{"key":"ds1a","who":"홍길동","text":"멀리 날아가라!","t0":3.2,"t1":5.3},{"key":"ds1b","who":"홍길동","text":"(어디까지 갔을까…)","t0":12.3,"t1":14.8},{"key":"ds1c","who":"홍길동","text":"돌아왔네.","t0":18.4,"t1":20.6}],"charColors":{"홍길동":"#4A9FCB"},"lastTool":"seedance25","sampleRev":7,"modelsV3":1,"modelsV4":1,"placeV1":1,"placeS01v2":1,"placeS01v3":1,"reelV2":1,"reelV3":1}
+{
+ "version": 1,
+ "title": "샘플 — 변학도를 거절해야 하는데 너무 잘생겼습니다",
+ "locks": {
+  "units": false
+ },
+ "lockScen": true,
+ "lockPlan": false,
+ "tags": {},
+ "presets": {
+  "seedance25": {
+   "kind": "video",
+   "name": "Seedance 2.5",
+   "minSec": 4,
+   "maxSec": 30,
+   "fixed": [],
+   "maxImages": 30,
+   "maxVideos": 10,
+   "maxAudio": 10,
+   "note": "ByteDance. 4~30초, 최대 4K. 참조 이미지 30장 · 영상 10개 · 오디오 10개까지. 긴 구간·여러 샷을 한 번에."
+  },
+  "kling4": {
+   "kind": "video",
+   "name": "Kling 4.0",
+   "minSec": 3,
+   "maxSec": 30,
+   "fixed": [],
+   "maxImages": 10,
+   "maxVideos": 5,
+   "maxAudio": 0,
+   "note": "Kuaishou. 3~30초, 최대 4K. 참조 이미지 10장 · 영상 5개까지(입력 합계 15개)."
+  },
+  "veo31": {
+   "kind": "video",
+   "name": "Veo 3.1",
+   "minSec": 4,
+   "maxSec": 8,
+   "fixed": [
+    4,
+    6,
+    8
+   ],
+   "maxImages": 3,
+   "maxVideos": 0,
+   "maxAudio": 0,
+   "note": "Google. 4·6·8초, 1080p, 소리 포함. 짧고 완성도 높은 컷에. 참조 이미지 3장까지."
+  },
+  "wan3": {
+   "kind": "video",
+   "name": "Wan 3.0",
+   "minSec": 2,
+   "maxSec": 30,
+   "fixed": [],
+   "maxImages": 4,
+   "maxVideos": 0,
+   "maxAudio": 0,
+   "note": "Alibaba. 2~30초, 1080p, 소리 포함. 참조 개수는 쓰는 서비스에서 확인하세요."
+  },
+  "minimax_h3": {
+   "kind": "video",
+   "name": "MiniMax H3",
+   "minSec": 5,
+   "maxSec": 15,
+   "fixed": [],
+   "maxImages": 9,
+   "maxVideos": 3,
+   "maxAudio": 3,
+   "note": "MiniMax. 5~15초, 최대 2K. 참조 이미지 9장 · 영상 3개 · 오디오 3개까지."
+  }
+ },
+ "previs": "프리비즈/프리비즈_침실출정.mp4",
+ "scenes": [
+  {
+   "id": "S03",
+   "title": "침실, 출정",
+   "costume": "몽룡 네이비 의복\n춘향 검은색 드레스"
+  }
+ ],
+ "cuts": [
+  {
+   "id": "S03_C0071",
+   "scene": "S03",
+   "desc": "손이 잡힌 몽룡이 춘향을 내려다보고 있다.\n이내 미소를 지어 보이며 앉는다.",
+   "shot": "클로즈업 샷",
+   "loc": "공작저 (침실)",
+   "snd": "",
+   "dialog": [],
+   "cast": [
+    "몽룡"
+   ],
+   "srcIn": null,
+   "srcOut": null,
+   "len": 5.0417,
+   "fit": "speed",
+   "status": "완료",
+   "tool": "",
+   "prompt": "",
+   "notes": "추가컷 — 3D 프리비즈 없이 바로 생성",
+   "refs": [
+    "mr_navy",
+    "mr_face",
+    "bg_living"
+   ],
+   "plan": "bg_plan",
+   "marks": {
+    "cam": {
+     "x": 0.3495,
+     "y": 0.1548,
+     "a": 128.4
+    },
+    "몽룡": {
+     "x": 0.3205,
+     "y": 0.2535,
+     "a": -150.3
+    }
+   },
+   "costume": "몽룡 네이비 의복"
+  },
+  {
+   "id": "S03_C0080",
+   "scene": "S03",
+   "desc": "몽룡이 춘향의 손을 잡고,\n춘향의 눈높이에 맞춰 앉은채 이야기 한다.\n\n몽룡 : ..가야 돼. 춘춘, 기다려 줘. 다른 남자 보지 말고 기다려.",
+   "shot": "미디엄 클로즈업 샷",
+   "loc": "공작저 (침실)",
+   "snd": "",
+   "dialog": [
+    [
+     "몽룡",
+     "..가야 돼. 춘춘, 기다려 줘. 다른 남자 보지 말고 기다려."
+    ]
+   ],
+   "cast": [
+    "몽룡",
+    "춘향"
+   ],
+   "srcIn": 0,
+   "srcOut": 2.7083,
+   "len": 7,
+   "fit": "speed",
+   "status": "완료",
+   "tool": "",
+   "prompt": "",
+   "notes": "",
+   "refs": [
+    "mr_navy",
+    "ch_black",
+    "mr_face",
+    "ch_face",
+    "bg_living"
+   ],
+   "plan": "bg_plan",
+   "marks": {
+    "cam": {
+     "x": 0.3495,
+     "y": 0.1548,
+     "a": 128.4
+    },
+    "몽룡": {
+     "x": 0.3205,
+     "y": 0.2535,
+     "a": -150.3
+    },
+    "춘향": {
+     "x": 0.2736,
+     "y": 0.214,
+     "a": 31.3
+    }
+   },
+   "costume": "몽룡 네이비 의복\n춘향 검은색 드레스"
+  },
+  {
+   "id": "S03_C0090",
+   "scene": "S03",
+   "desc": "몽룡 : ..가야 돼. 춘춘, 기다려 줘. 다른 남자 보지 말고 기다려.\n\n몽룡의 대사 이어짐.\n울먹이다 끄덕이는 춘향.",
+   "shot": "클로즈업 샷",
+   "loc": "공작저 (침실)",
+   "snd": "",
+   "dialog": [
+    [
+     "몽룡",
+     "..가야 돼. 춘춘, 기다려 줘. 다른 남자 보지 말고 기다려."
+    ]
+   ],
+   "cast": [
+    "춘향"
+   ],
+   "srcIn": 2.7083,
+   "srcOut": 6,
+   "len": 8.0417,
+   "fit": "speed",
+   "status": "완료",
+   "tool": "",
+   "prompt": "",
+   "notes": "",
+   "refs": [
+    "ch_black",
+    "ch_face",
+    "bg_living"
+   ],
+   "plan": "bg_plan",
+   "marks": {
+    "cam": {
+     "x": 0.3266,
+     "y": 0.1391,
+     "a": 137.2
+    },
+    "몽룡": {
+     "x": 0.3172,
+     "y": 0.2533,
+     "a": -140.7
+    },
+    "춘향": {
+     "x": 0.274,
+     "y": 0.1981,
+     "a": 55.4
+    }
+   },
+   "costume": "춘향 검은색 드레스"
+  },
+  {
+   "id": "S03_C0100",
+   "scene": "S03",
+   "desc": "침실 창가.\n창 밖에 말을 타고 출정을 나가는 병사들이 보이다 카메라에 춘향이 들어오게....\n\n춘향이 침실의 창문 앞으로 무거운 발걸음을 옮긴다.\n\n춘향 : 당연하죠.",
+   "shot": "풀샷 · 하이앵글",
+   "loc": "공작저 (침실)",
+   "snd": "",
+   "dialog": [
+    [
+     "춘향",
+     "(당연하죠.)"
+    ]
+   ],
+   "cast": [
+    "몽룡",
+    "춘향",
+    "병사"
+   ],
+   "srcIn": 6,
+   "srcOut": 10.5833,
+   "len": 4.5417,
+   "fit": "speed",
+   "status": "완료",
+   "tool": "",
+   "prompt": "",
+   "notes": "",
+   "refs": [
+    "mr_navy",
+    "ch_black",
+    "mr_face",
+    "ch_face",
+    "bg_plan",
+    "bg_living"
+   ],
+   "plan": "bg_plan",
+   "marks": {
+    "cam": {
+     "x": 0.2642,
+     "y": 0.4283,
+     "a": 158.2
+    },
+    "춘향": {
+     "x": 0.2632,
+     "y": 0.481,
+     "a": -175.2,
+     "keys": [
+      {
+       "t": 0,
+       "x": 0.2632,
+       "y": 0.481,
+       "a": -175.2
+      },
+      {
+       "t": 1,
+       "x": 0.0685,
+       "y": 0.4738,
+       "a": -180
+      }
+     ]
+    }
+   },
+   "costume": "몽룡 네이비 의복\n춘향 검은색 드레스"
+  },
+  {
+   "id": "S03_C0110",
+   "scene": "S03",
+   "desc": "공작저 앞, 말을 타고 나가는 몽룡이 혹시나 해서 뒤돌아 저택의 창문을 바라본다.\n춘향을 발견하곤 웃으며 손을 흔든다.",
+   "shot": "풀 샷 · 하이앵글",
+   "loc": "공작저 (저택 입구쪽?)",
+   "snd": "",
+   "dialog": [],
+   "cast": [
+    "몽룡"
+   ],
+   "srcIn": 10.5833,
+   "srcOut": 13.9166,
+   "len": 3.3333,
+   "fit": "speed",
+   "status": "완료",
+   "tool": "",
+   "prompt": "",
+   "notes": "",
+   "refs": [
+    "mr_armor",
+    "mr_face",
+    "prop_sword"
+   ],
+   "plan": null,
+   "marks": {},
+   "costume": "몽룡 멀쩡한 갑옷"
+  },
+  {
+   "id": "S03_C0120",
+   "scene": "S03",
+   "desc": "춘향이 손을 흔들며 배웅한다.\n\n춘향 : 제가 어떻게 당신 말고 다른 사람을 보겠어요.",
+   "shot": "미디엄 샷 · 로우앵글",
+   "loc": "공작저 (침실)",
+   "snd": "",
+   "dialog": [
+    [
+     "춘향",
+     "(제가 어떻게 당신 말고 다른 사람을 보겠어요.)"
+    ]
+   ],
+   "cast": [
+    "춘향"
+   ],
+   "srcIn": 13.9166,
+   "srcOut": 16,
+   "len": 2.125,
+   "fit": "speed",
+   "status": "완료",
+   "tool": "",
+   "prompt": "",
+   "notes": "",
+   "refs": [
+    "ch_black",
+    "ch_face",
+    "bg_living"
+   ],
+   "plan": "bg_plan",
+   "marks": {
+    "cam": {
+     "x": 0.01,
+     "y": 0.47,
+     "a": 0
+    },
+    "춘향": {
+     "x": 0.06,
+     "y": 0.45,
+     "a": 180
+    }
+   },
+   "costume": "춘향 검은색 드레스"
+  },
+  {
+   "id": "S03_C0130",
+   "scene": "S03",
+   "desc": "춘향 : 제가 어떻게 당신 말고 다른 사람을 보겠어요.\n\n대사 이어짐.\n\n홀로 남은 춘향의 뒷모습.\n천천히 달리 아웃 되며 춘향의 뒷모습을 담는다.",
+   "shot": "롱 샷 · 약간 로우앵글 · 달리 아웃",
+   "loc": "공작저 (침실)",
+   "snd": "",
+   "dialog": [
+    [
+     "춘향",
+     "(제가 어떻게 당신 말고 다른 사람을 보겠어요.)"
+    ]
+   ],
+   "cast": [
+    "춘향"
+   ],
+   "srcIn": 16,
+   "srcOut": 20.7916,
+   "len": 5.0417,
+   "fit": "speed",
+   "status": "완료",
+   "tool": "",
+   "prompt": "",
+   "notes": "",
+   "refs": [
+    "ch_black",
+    "ch_face",
+    "bg_plan",
+    "bg_living"
+   ],
+   "plan": "bg_plan",
+   "marks": {
+    "cam": {
+     "x": 0.2,
+     "y": 0.45,
+     "a": 180,
+     "keys": [
+      {
+       "t": 0,
+       "x": 0.2,
+       "y": 0.45,
+       "a": -180
+      },
+      {
+       "t": 1,
+       "x": 0.32,
+       "y": 0.45,
+       "a": -180
+      }
+     ]
+    },
+    "춘향": {
+     "x": 0.06,
+     "y": 0.45,
+     "a": 180
+    }
+   },
+   "costume": "춘향 검은색 드레스"
+  }
+ ],
+ "refs": {
+  "ch_black": {
+   "group": "캐릭터",
+   "name": "춘향 · 검은색 드레스",
+   "file": "레퍼런스/캐릭터/춘향_검은색드레스.jpg"
+  },
+  "ch_face": {
+   "group": "캐릭터",
+   "name": "춘향 · 표정",
+   "file": "레퍼런스/캐릭터/춘향_표정.jpg"
+  },
+  "mr_navy": {
+   "group": "캐릭터",
+   "name": "몽룡 · 네이비 의복",
+   "file": "레퍼런스/캐릭터/몽룡_네이비의복.jpg"
+  },
+  "mr_face": {
+   "group": "캐릭터",
+   "name": "몽룡 · 표정",
+   "file": "레퍼런스/캐릭터/몽룡_표정.jpg"
+  },
+  "mr_armor": {
+   "group": "캐릭터",
+   "name": "몽룡 · 갑옷",
+   "file": "레퍼런스/캐릭터/몽룡_갑옷.jpg"
+  },
+  "bg_living": {
+   "group": "배경",
+   "name": "침실 · 거실 정면",
+   "file": "레퍼런스/배경/침실_거실정면.jpg"
+  },
+  "bg_plan": {
+   "group": "배경",
+   "name": "침실 · 평면도",
+   "file": "레퍼런스/배경/침실_평면도.jpg"
+  },
+  "prop_sword": {
+   "group": "소품",
+   "name": "몽룡 칼",
+   "file": "레퍼런스/소품/몽룡칼.jpg"
+  }
+ },
+ "units": [
+  {
+   "id": "U01",
+   "a": {
+    "cut": "S03_C0071",
+    "off": 0
+   },
+   "b": {
+    "cut": "S03_C0080",
+    "off": 0
+   },
+   "tool": "seedance25",
+   "prompt": "1 continuous shot. Total 5 seconds, no cuts, no transitions. Real-time throughout, no slow motion, no speed ramping.\n\nStyle: 8K photorealism, real organic film grain and halation, high dynamic range, large-format film look — a lavish period drama. NOT a 3D render, NOT a game engine, NOT a game-cutscene aesthetic, NOT a cartoon, NOT anime cel-shading.\nOperating style: classic studio drama coverage, intimate and still, in-camera feel, tactile textures, shallow depth of field on the face with soft creamy background fall-off, gentle natural photochemical look.\nTexture: matte non-reflective surfaces, real velvet, brocade and lace with lived-in wear, organic grain, no digital gloss, no plastic sheen.\nSkin: pore-level realism, fine vellus hair, natural asymmetry, no smoothing, no retouching.\nTechnical: real-time 24fps, true 180-degree shutter with a real 1/48 second exposure on every frame, genuine photographic motion blur, each frame blending smoothly into the next. No flicker, no warping, no morphing, no frame interpolation, no frame blending, no ghosting, no high-shutter video crispness.\n\nNO ON-SCREEN TEXT — CRITICAL: no on-screen text of any kind anywhere in frame at any point. No captions, no subtitles, no burned-in dialogue, no auto-captions, no karaoke text, no lower thirds, no titles, no title cards, no credits, no watermarks, no logos, no timecode, no UI overlays, no social-media overlays, no Korean characters, no interface elements. The frame is clean of all overlay graphics from first frame to last.\n\nTHE SOUND — CRITICAL: he makes no sound at all in this take — no words, no whisper, no laugh, no chuckle, no snort, no breath through the nose, no exhale, no inhale; his mouth never forms a word. The soundtrack is only quiet room tone, and at the very end the rustle of his velvet coat as he begins to lower himself. There is no music at any moment — no score, no background music, no piano, no strings, no harp, no music box, no choir, no swell, no sting. The very first second (0.0–1.0s) and the moment of the smile carry only quiet room tone. No music fades in at the start and no music rises at the end.\n\nTHE FACE — CRITICAL: the face and hair are copied from @Image1 and never redesigned — same pale grey-blue eyes, brows, nose, lips, jawline, hairline and tousled ash-blond fringe in every frame, from the dazed first frame through the smile. @Image2 only shows how his face moves; it never changes the shape of his face or his hair. His first expression is a dazed, stiff stillness, never anger: no scowl, no frown, no furrowed or knitted brows, no glare, no clenched jaw, no pout. His smile is silent and subtle — a closed-mouth smile only, never a grin, never teeth, never a laugh. His eyes stay calm: at most one single slow blink in the whole take — never rapid blinking, never repeated blinks in a row, never fluttering eyelids. No beautifying, no slimming, no aging, no generic substitute face.\n\nNOBODY ELSE IS IN THE FRAME — CRITICAL: he is the only person in this shot from first frame to last. No other head, no hair, no shoulder, no hand, no arm, no dress and no out-of-focus figure appears anywhere in frame, at any edge or corner, in the foreground or the background. He is standing and looking steeply DOWN at one fixed point outside the frame, low and to screen LEFT — at the height of a seated person's face, about a metre in front of him and well below his own eye level. His chin is tipped down, his eyes are lowered so the irises sit low in the eyes with the upper lids partly covering them, and this steep downward eyeline stays locked for the entire take — never level, never up, never to screen right, never into the lens — and nothing is ever shown there.\n\nASSETS:\n@Image1 = the ash-blond young man's character sheet — face, hair, build and wardrobe. About 180cm, slim youthful build, fair skin, pale grey-blue eyes, soft boyish face, tousled ash-blond shag hair with a full fringe brushing the brows, the fringe present in every frame. Wearing a midnight-navy velvet tailcoat with silver-embroidered lapels and cuffs, a navy brocade waistcoat with brass buttons, a white lace jabot pinned with a sapphire brooch. Clean face, no extra markings, no beard, no stubble. THIS SCENE: standing, looking steeply down below frame LEFT with a dazed, stiff face; a silent, subtle, fond smile slowly appears and stays; at the very end he begins to lower himself at a natural pace, his gaze never leaving that point. 100% match to @Image1.\n@Image2 = his expression sheet — controls only how his face moves (dazed, a subtle fond smile), never the face's shape.\n@Image3 = the location — a powder-blue and cream rococo suite — gilded wall panelling, blue toile curtains at tall French windows glowing with soft daylight, blue-and-ivory floral damask upholstery. Controls the background, materials and light direction only; seen only soft and out of focus behind him, with no people in it.\n\nGEOMETRY MAP: a locked close-up of the young man — head and shoulders, the top of his jabot at the bottom of frame — his face on the right-of-centre third, turned only slightly toward screen LEFT, nearly frontal, his head clearly bowed and his chin tipped down so his eyes look steeply down toward the lower-left, outside the frame. Behind him, thrown soft, the bright window and pale panelling of @Image3, empty of people. His left arm runs down out of the bottom of frame. The left side of the frame holds only the soft, empty room. The camera stays at the height where his standing face first sits; when he begins to lower himself at the end, his face starts to move down within the fixed frame.\n\nFIRST FRAME: open already in the moment — he is standing, head bowed, looking steeply down below frame LEFT, his face dazed and stiff: eyes fixed and lowered, brows level, lips slightly parted, the colour a little drained from his face, utterly still. His chest is still. Not angry. No empty establishing hold.\n\nLENS LOCK = 18° (120mm). This is a LONG lens — strong compression, background pulled close and thrown soft, only his face sharp; NOT wide-angle, no deep focus, no edge distortion. No focal drift.\n\nCAMERA: locked-off for the whole take — real tripod weight, completely still. The camera does not tilt, pan, push or follow him down; he moves inside the fixed frame. Never handheld shake, never gimbal-glide, never floaty drone.\n\nLIGHT: soft, diffused white daylight from the tall windows behind and to one side of him, the window glowing pale white, a soft rim of light along his hair and cheek, gentle fill bouncing off the cream panelling onto his face, soft-edged shadows, a soft catchlight in his lowered eyes, no hard light patches.\nCOLOUR: ~60% soft cream and pale window white from the panelling and windows behind him; ~25% midnight navy from his velvet coat and waistcoat; ~15% warm skin and ash-blond hair.\nGRADE: natural, realistic cinematic look — a soft, low-contrast image with gently lifted milky shadows, creamy highlight roll-off, the bright window glowing soft white instead of clipping, a gently desaturated muted palette, true natural skin tones with a soft healthy warmth. No teal-and-orange push, no heavy saturation, no crushed blacks, no hard specular glare.\n\nATMOSPHERE: real air density at every depth — a continuous gentle scattering gradient from the lens to the window behind him, blacks softly lifted, his sharp face separating from the soft room. High micro contrast on skin, lace and velvet, natural bloom on the bright window. No fog, no mist, no haze banks, no beams, no rays, no drifting particles.\n\nACTION TIMING:\n0.0–1.8s: he stands utterly still, head bowed, looking steeply down below frame LEFT, dazed — his face frozen in a blank, stiff stillness, eyes fixed and lowered, brows level, lips slightly parted. No breath, no blinking, no other movement; only his fringe and lace stir faintly. He makes no sound.\n1.8–3.0s: silently, as if finding what he sees below adorable, a subtle smile slowly comes over his face — the stiffness leaves his eyes and they soften and crease faintly at the corners, his parted lips close, and the corners of his mouth lift just slightly into a quiet, fond, closed-mouth smile. No laugh, no exhale, no shoulder movement, no sound — only the face changes. His gaze stays fixed steeply down on the same point. He makes no sound.\n3.0–4.3s: he holds that quiet, fond smile, still and gentle, his head still bowed and his eyes still fixed steeply down on the same point. He makes no sound.\n4.3–5.0s: still smiling, still looking down, he begins to lower himself at a natural, normal speed — his knees starting to bend, his head and shoulders beginning to drop down through the fixed frame; the take ends just after the movement begins, his face still in frame. He makes no sound.\nMicro-motion throughout: his fringe and the lace of his jabot moving with real weight; no fidgeting, no extra blinking. Nobody else is in frame.\n\nPHYSICS: real gravity and bodyweight — his head bowed with the weight of looking down, his weight starting to drop under control as his knees bend at the end, the velvet coat creasing and the jabot lace lagging the movement, his fringe swaying as his head starts to move down. Grounded, nothing floats, nothing slides.\n\nACTING: active forehead and brow micro-expression — the face holds a dazed, blank stiffness, then a silent, subtle, fond smile slowly appears and stays, as if he finds her adorable; never angry, never stern, never a big grin, never teeth, never a laugh, never comic. Blinking is minimal — at most one slow blink, never rapid or repeated. His eyes stay steeply down on the same point below frame LEFT the whole time, never level, never into the lens. No frozen mask-face, no dead eyes.\n\nAUDIO: fully diegetic, recorded in a furnished, carpeted palace room, warm and slightly dampened, close and intimate. 0.0–4.3s: quiet room tone only — no breath, no inhale, no exhale, no laugh. 4.3–5.0s: the rustle of his velvet coat and a faint creak of his boots as he begins to lower himself, quiet room tone. No words or vocal sounds of any kind at any point — no dialogue, no whisper, no voices.\nNo music, no score, no singing, no humming, no laugh track, no ambient pad, no swell, no drone, no rising tone, no added foley beyond what is physically in frame.\n\nLOCKS: the take runs in order — he looks steeply down with a dazed, stiff face, perfectly still → a silent, subtle, fond smile slowly appears → he holds that smile → he begins to lower himself at a natural pace in the last moments, his face still in frame at the end. One continuous locked close-up, the camera never moving. He is the only person in frame in every frame. His head bowed and his eyeline fixed steeply down to the same point below frame LEFT throughout. He makes no sound at all; at most one slow blink in the whole take. No words and no music, first frame to last. Face and hair identical to @Image1 in every frame; navy velvet tailcoat, brocade waistcoat and lace jabot identical to @Image1. Background and light of @Image3 consistent throughout, empty of people. The air holds uniform density. Skin reads true cinematic matte — zero shine on forehead, nose bridge, cheekbones and collarbones, real fine even pore texture, peach fuzz at the jaw and hairline, light absorbed like true subsurface scattering, rendering true and natural, never plastic — no acne, no blemishes, no rough pores, fine flattering texture that keeps every face looking good. No CGI, no rendered look, no digital cleanliness, no AI smoothness, no frozen posing, no stabilized glide, no high-shutter crispness, no frame interpolation, no dropped frames.",
+   "notes": "",
+   "extraRefs": [],
+   "excludeRefs": [],
+   "takes": [
+    {
+     "file": "생성영상/U01/U01_V01.mp4",
+     "name": "U01_V01.mp4",
+     "at": 1796700000000
+    }
+   ],
+   "pick": "생성영상/U01/U01_V01.mp4",
+   "status": "완료",
+   "key": "kbh01"
+  },
+  {
+   "id": "U02",
+   "a": {
+    "cut": "S03_C0080",
+    "off": 0
+   },
+   "b": {
+    "cut": "S03_C0100",
+    "off": 0
+   },
+   "tool": "seedance25",
+   "prompt": "2 shots. Total 15 seconds — shot 1 runs 0.0–7.9s, shot 2 runs 7.9–15.0s. Exactly two shots and exactly one cut, at 7.9s only — no other cuts, no inserts, no cutaways, no extra angles; each shot is one continuous camera setup. Hard cut, no transition, no dissolve. Real-time throughout, no slow motion, no speed ramping. The cut falls between sentences — after \"okay?\" and before \"And\" — and never inside a word.\n\nStyle: 8K photorealism, real organic film grain and halation, high dynamic range, large-format film look — a lavish period drama. NOT a 3D render, NOT a game engine, NOT a game-cutscene aesthetic, NOT a cartoon, NOT anime cel-shading.\nOperating style: classic studio drama coverage, composed and intimate, in-camera feel, tactile textures, shallow depth of field on faces with soft creamy background fall-off, gentle natural photochemical look.\nTexture: matte non-reflective surfaces, real silk, velvet and brocade with lived-in wear, organic grain, no digital gloss, no plastic sheen.\nSkin: pore-level realism, fine vellus hair, natural asymmetry, no smoothing, no retouching.\nTechnical: real-time 24fps, true 180-degree shutter with a real 1/48 second exposure on every frame, genuine photographic motion blur, each frame blending smoothly into the next. No flicker, no warping, no morphing, no frame interpolation, no frame blending, no ghosting, no high-shutter video crispness.\n\nNO ON-SCREEN TEXT — CRITICAL: no on-screen text of any kind anywhere in frame at any point. No captions, no subtitles, no burned-in dialogue, no auto-captions, no karaoke text, no lower thirds, no titles, no title cards, no credits, no watermarks, no logos, no timecode, no UI overlays, no social-media overlays, no Korean characters, no interface elements. The frame is clean of all overlay graphics from first frame to last.\n\nTHE SCRIPT — CRITICAL: these are the only words spoken in this take, spoken exactly as written, by the only speaker. Nothing improvised, added, paraphrased, reordered, or skipped. No extra words before or after the line.\n1. @Image1 (the ash-blond young man): \"…I have to go. ChunChun, wait for me, okay? And no looking at other guys.\"\n (4.4 seconds without words — 10.6s to 15.0s, she nods in silence and holds)\nOnly the young man ever forms words. The auburn-haired young woman never speaks: her mouth stays closed or only trembles, never forming a word, never mouthing along — her answer is a silent nod. In shot 1 his mouth is seen speaking once he is down at her eye level; in shot 2 he is off-frame and only his voice is heard. Breathing, a small catch of breath and a swallow stay allowed on her.\n\nTHE SOUND — CRITICAL: the soundtrack is only the sound recorded in the room. There is no music at any moment of this take — no score, no background music, no piano, no strings, no harp, no music box, no choir, no swell, no sting, no musical transition across the cut. The very first second (0.0–1.0s) carries only quiet room tone and faint fabric rustle; the last second (14.0–15.0s) carries only quiet room tone and her soft breathing. No music fades in at the start and no music rises at the end.\n\nTHE BLOCKING REFERENCE — CRITICAL: is the attached reference video — a rough 3D previs of these two shots. Copy from it only: the shot order, camera height and angle, framing size, and the over-the-shoulder and close-up compositions. The previs is mirrored left-to-right: its screen sides are wrong. Left and right come only from this prompt — the young woman is on screen LEFT and the young man on screen RIGHT, never the other way round. The previs does not show him lowering himself; that movement comes from this prompt. The length of each shot and the moment of the cut come from the timecodes in this prompt. Never copy its look — its blocky untextured figures, flat grey materials, colour-coded bodies, plain lighting and empty set are placeholders. Every person, costume and place takes its appearance only from the image references and the descriptions below.\n\nTHE FACES — CRITICAL: every face and hairstyle is copied from its character sheet and never redesigned. @Image1 defines the ash-blond young man's face and hair; @Image3 defines the auburn-haired young woman's face and her fully pinned-up braided hairstyle — same eye shape and colour, brows, nose, lips, jawline, hairline and hair in both shots, from over the shoulder and in close-up, while tender, worried or tearful. The expression sheets @Image2 and @Image4 only show how each face moves; they never change the face's shape and never change the hairstyle — the loose, hanging hair shown in @Image4 is ignored completely. No beautifying, no slimming, no aging, no blending of one face into another, no generic substitute face.\n\nASSETS:\n@Image1 = the ash-blond young man's character sheet; @Image2 = his expression sheet. About 180cm, slim youthful build, fair skin, pale grey-blue eyes, soft boyish face, tousled ash-blond shag hair with a full fringe brushing the brows, the fringe present in every frame. Wearing a midnight-navy velvet tailcoat with silver-embroidered lapels and cuffs, a navy brocade waistcoat, a white lace jabot pinned with a sapphire brooch, ivory breeches, black knee-high riding boots. Clean face, no extra markings, no beard, no stubble. Voice: light, warm tenor with a British accent — earnest and puppyish. THIS SCENE: standing beside the sofa on screen RIGHT with her hand in his, then lowering himself onto one knee to her eye level and speaking gently in shot 1; heard off-frame RIGHT in shot 2. 100% match to @Image1.\n@Image3 = the auburn-haired young woman's character sheet, the anchor identity and the only reference for her hairstyle; @Image4 = her expression sheet, used for facial expression only. About 163cm, slender, porcelain-fair skin with light natural freckles across the nose and cheeks, soft grey-green eyes, straight soft brows, full rosy lips. Hair: auburn copper-red, centre part, every strand gathered up and pinned into a full curly braided updo high at the crown, exactly as in @Image3 — the nape and neck bare, nothing hanging below the nape, only a few short curled tendrils at the temples; never worn down, never half-up, no long hair over her shoulders or back at any moment. Wearing a black velvet sleeveless bodice embroidered with gold scrollwork and a gold-and-opal brooch at the centre, over an ivory chiffon gown with long sheer bell sleeves and a gold-embroidered full skirt; a fine gold chain with a pearl drop. Clean face, no extra markings. She does not speak in this take. THIS SCENE: seated on the sofa on screen LEFT, holding his hand, following him with her eyes as he comes down to her level, listening, tearful, nodding. 100% match to @Image3.\n@Image5 + @Image6 = the location — a powder-blue and cream rococo suite — blue-and-ivory floral damask sofa and bergère armchairs, a cream-and-gilt carved tea table, gilded wall panelling, blue toile curtains at tall French windows, herringbone parquet. Controls geography, materials, and light direction only.\n = the attached reference video: the rough 3D blocking previs of these two shots, mirrored — controls shot order, camera height and angle and framing only, never screen sides, never appearance.\n\nGEOMETRY MAP: screen directions are camera-relative and fixed: the young woman on the LEFT, the young man on the RIGHT, exactly as they were when she caught his hand. In the blue figure is @Image1 (the ash-blond young man) and the pink figure is @Image3 (the auburn-haired young woman), but their sides are flipped here. Shot 1: a locked medium close-up framed at her seated eye level, over the young man's shoulder. At the start he is standing on the RIGHT beside the sofa, so only his navy tailcoat, his arm and their joined hands are in frame, his head above the top of frame; as he sinks onto one knee in front of the sofa, his head and navy shoulder come down into the RIGHT foreground and settle there, his eyes level with hers, his face turned three-quarter toward her so his softening expression and his speaking mouth stay readable. She sits on the floral sofa on the LEFT, sharp, her eyes travelling down with him, then level with his, her hand held in his between them. Shot 2: a close-up of her face, three-quarter toward camera, turned toward screen RIGHT, the sofa and blue wall thrown soft behind her; he is off-frame on the RIGHT where her eyes look.\n\nFIRST FRAME: open on the composition of the first shot, already alive — he is standing still on the RIGHT beside the sofa, still holding the hand she caught, his head above frame, not yet moving down; she is looking up at him. No empty establishing hold.\n\nOPTICS: spherical large-format, natural halation, creamy falloff, no anamorphic streaks, no fisheye. LENS LOCK SHOT 1 = 34° (65mm). LENS LOCK SHOT 2 = 18° (120mm). No focal drift mid-shot. Shot 2 is a LONG lens — strong compression, background thrown soft, only her face sharp; never wide-angle, no deep focus.\n\nCAMERA: both shots locked-off, at the height and framing of — real tripod weight, completely still; in shot 1 the camera does not tilt up or down with him, he moves down into the fixed frame. Never handheld shake, never gimbal-glide, never floaty drone.\n\nLIGHT: soft, diffused white daylight from the tall windows, the windows glowing pale white, light wrapping faces gently with soft-edged shadows and lifted shade, gentle fill bouncing off the cream panelling, a soft catchlight in her wet eyes, no hard light patches.\nCOLOUR: ~60% muted powder blue from walls, upholstery and curtains; ~25% soft cream and quiet gilt from panelling and furniture; ~15% warm skin, black velvet and navy from the two of them.\nGRADE: natural, realistic cinematic look — a soft, low-contrast image with gently lifted milky shadows, creamy highlight roll-off, bright windows glowing soft white instead of clipping, a gently desaturated muted palette, true natural skin tones with a soft healthy warmth. No teal-and-orange push, no heavy saturation, no crushed blacks, no hard specular glare. Light direction and temperature identical across the cut.\n\nATMOSPHERE: real air density at every depth — a continuous gentle scattering gradient from the lens to the back wall, blacks softly lifted, sharp faces separating from the soft room behind. High micro contrast on skin, lace and velvet, natural bloom on the bright windows. No fog, no mist, no haze banks, no beams, no rays, no drifting particles.\n\nACTION TIMING:\n0.0–7.9s (SHOT 1): LENS LOCK 34° (65mm). 0.0–1.5s: the ash-blond young man @Image1 stands still on the RIGHT beside the sofa, holding the hand she caught, looking down at her — a held moment, his chest rising with one slow breath, not yet moving down. 1.5–2.9s: without letting go, he lowers himself slowly and steadily — knees bending, one knee coming down onto the parquet in front of the sofa — until his eyes are level with hers, his head and shoulder settling into the RIGHT foreground; he brings his other hand over so her hand is held in both of his. 2.5–3.3s: the hard resolve leaves his face and it melts into a gentle, warm softness, his thumb stroking the back of her hand. He draws a slow, reluctant breath, and at 3.3s says \"…I have to go.\" — quietly and slowly, finished by 4.9s — pauses, holding her eyes, then at 5.3s, softer still, with the beginning of a smile, says \"ChunChun, wait for me, okay?\" — finished by 7.5s — and holds her gaze. The auburn-haired young woman @Image3 says nothing in this beat: seated on the LEFT, still startled, looking up at him while he stands, her eyes following him down, then searching his face, her lips pressed together, her eyes starting to well.\n7.9s HARD CUT\n7.9–15.0s (SHOT 2): LENS LOCK 18° (120mm). Close-up of the auburn-haired young woman @Image3, looking toward screen RIGHT. His voice continues off-frame RIGHT, gentle, kind and slow: from 8.1s to 10.6s \"And no looking at other guys.\" She says nothing in this beat: her mouth stays closed while he speaks; her brows draw together with worry, her eyes fill and glisten, her lips tremble. 10.6–11.4s: after his last word she does not answer at once — her chin quivers, she swallows back her tears, a small catch of breath, still hesitating. 11.4–12.4s: at last she gives one slow, deliberate nod — her head dipping down and coming back up, her eyes on him, brave through the tears, her lips pressed together, no word formed. 12.4–15.0s: she holds still for a long beat, eyes shining, the nod settled, her gaze staying on him, only her breath and blinking moving. The young man says nothing on screen in this beat: he is off-frame RIGHT.\nMicro-motion in both shots: breath, blinking, her short temple tendrils, the lace of his jabot, his coat tails and the sheer sleeves moving with real weight. Nobody else is in frame.\n\nPHYSICS: real gravity and bodyweight — his weight lowering under control, his knee meeting the parquet with a soft press, his coat tails folding and settling as he kneels, their joined hands staying linked the whole way down; her hand pressed between his with visible deformation, his thumb moving across her skin, the sofa cushion taking her weight, her shoulders rising with a held breath, a tear-line welling along her lower lashes without falling; her pinned-up hair stays firmly in place as she nods. Grounded contact shadows. Nothing floats, nothing slides.\n\nACTING: natural blinking throughout, active forehead and brow micro-expression matched to every beat. Shot 1: as he comes down to her level his face softens from resolve into tenderness, a small warm smile on \"ChunChun\", eyes steady on hers — soft, warm, reassuring, never stern. Shot 2: worry on her — brows drawn together, eyes welling, chin trembling — then a reluctant hesitation, then a slow, brave, accepting nod. Emotional changes slide across a beat, never snap. No frozen mask-face, no dead eyes. Eyelines go to each other — in shot 1 she looks RIGHT at him, following him down; in shot 2 her eyes stay on him just off-frame RIGHT — never into the lens.\n\nAUDIO: fully diegetic, recorded in a furnished, carpeted palace room, warm and slightly dampened, close and intimate.\n0.0–3.3s: no words — quiet room tone and his slow breath while he stands, then the rustle of his velvet coat and the soft press of his knee on the parquet as he kneels.\nLine 1 — @Image1 (the ash-blond young man), 3.3–10.6s: \"…I have to go. ChunChun, wait for me, okay? And no looking at other guys.\" — soft, warm, kind and reassuring, close and present; slow and unhurried throughout, every word clear and separate, never rushed, never rapid. A reluctant breath before \"I have to go\" and a short pause after it (4.9–5.3s). \"ChunChun\" is a pet name, pronounced \"CHOON-choon\" — two soft, rounded syllables, the first slightly stressed, said tenderly with a smile in the voice, followed by a gentle pause before \"wait for me, okay?\", which lifts softly on \"okay?\". The sentence break falls across the cut at 7.9s. Then, off-frame, a light, affectionate tease on \"And no looking at other guys\", still slow.\n10.6–15.0s: no words — her small catch of breath, a soft swallow, the faint rustle of her sleeve as she nods, then quiet room tone and her soft breathing.\nThese are the only words spoken, by the only speaker, in this order — no invented dialogue, no substituted words, no extra sentences, no background voices; the young woman says nothing.\nNo music, no score, no singing, no humming, no laugh track, no ambient pad, no swell, no drone, no rising tone, no added foley beyond what is physically in frame, no voices off-frame beyond the scripted line.\n\nLOCKS: shot 1 he stands beside her holding her hand for a held moment, then lowers himself onto one knee to her eye level, his face softening, \"…I have to go. ChunChun, wait for me, okay?\" → shot 2 her worried close-up as his voice continues off-frame, \"And no looking at other guys.\", then her hesitation, then one slow silent nod, then a long held stillness to the end, in this order, two shots and one cut at 7.9s only. She is always on screen LEFT and he is always on screen RIGHT — the previs's mirrored sides are never used. Their hands stay joined throughout shot 1. No music anywhere, first frame to last. Only the young man speaks; she never forms a word. Every face identical to its character sheet; @Image3 is the anchor identity. Her hair stays fully pinned up in the curly braided updo of @Image3 in every frame — never down, never half-up. His navy tailcoat of @Image1; her black bodice and ivory gown of @Image3. Same suite, same sofa, same light direction across the cut. The air holds uniform density. Skin reads true cinematic matte — zero shine on forehead, nose bridge, cheekbones and collarbones, real fine even pore texture, peach fuzz at the jaw and hairline, light absorbed like true subsurface scattering, rendering true and natural, never plastic — no acne, no blemishes, no rough pores, fine flattering texture that keeps every face looking good. No CGI, no rendered look, no digital cleanliness, no AI smoothness, no frozen posing, no stabilized glide, no high-shutter crispness, no frame interpolation, no dropped frames.",
+   "notes": "",
+   "extraRefs": [],
+   "excludeRefs": [],
+   "takes": [
+    {
+     "file": "생성영상/U02/U02_V01.mp4",
+     "name": "U02_V01.mp4",
+     "at": 1796700000000
+    }
+   ],
+   "pick": "생성영상/U02/U02_V01.mp4",
+   "status": "완료",
+   "key": "kbh02",
+   "label": "#6E68C4",
+   "glabel": "#9469C6",
+   "alabel": "#9469C6"
+  },
+  {
+   "id": "U03",
+   "a": {
+    "cut": "S03_C0100",
+    "off": 0
+   },
+   "b": {
+    "cut": "S03_C0130",
+    "off": 5.0417
+   },
+   "tool": "seedance25",
+   "prompt": "4 shots. Total 17 seconds — shot 1 runs 0.0–4.6s, shot 2 runs 4.6–7.9s, shot 3 runs 7.9–10.0s, shot 4 runs 10.0–17.0s. Hard cuts between them, no transitions, no dissolves. All shots real-time, no slow motion, no speed ramping anywhere. Cuts fall between words and never inside a word. Shot 2 and nearly all of shot 3 pass without any voice; the second line of voice-over begins only in the last moment of shot 3, just before the cut, and carries straight across the cut at 10.0s into shot 4 without a break in the voice.\n\nStyle: 8K photorealism, real organic film grain and halation, high dynamic range, large-format film look — a lavish period drama. NOT a 3D render, NOT a game engine, NOT a game-cutscene aesthetic, NOT a cartoon, NOT anime cel-shading.\nOperating style: classic studio drama coverage, in-camera feel, tactile textures, shallow depth of field on faces with soft creamy background fall-off, gentle natural photochemical look.\nTexture: matte non-reflective surfaces, real velvet, silk, chiffon, wool, worn leather and hand-beaten steel with lived-in wear, organic grain, no digital gloss, no plastic sheen.\nSkin: pore-level realism, fine vellus hair, natural asymmetry, no smoothing, no retouching.\nTechnical: real-time 24fps, true 180-degree shutter with a real 1/48 second exposure on every frame, genuine photographic motion blur, each frame blending smoothly into the next. No flicker, no warping, no morphing, no frame interpolation, no frame blending, no ghosting, no high-shutter video crispness.\n\nNO ON-SCREEN TEXT — CRITICAL: no on-screen text of any kind anywhere in frame at any point. No captions, no subtitles, no burned-in dialogue, no auto-captions, no karaoke text, no lower thirds, no titles, no title cards, no credits, no watermarks, no logos, no timecode, no UI overlays, no social-media overlays, no Korean characters, no labels, no icons, no interface elements. The frame is clean of all overlay graphics from first frame to last.\n\nTHE SCRIPT — CRITICAL: these are the only words heard in this take, exactly as written, in this order. Nothing improvised, added, paraphrased, reordered, or skipped. No extra words before or after any line.\n1. @Image3 (voice-over): \"Of course I will.\"\n   (five and a half seconds without any voice — the rest of shot 1, all of shot 2 and almost all of shot 3 pass with only the sound of the riders)\n2. @Image3 (voice-over): \"As if I could ever look at anyone but you.\"\n   (about three seconds without words until the end)\n\nTHE VOICE IS HER THOUGHT — CRITICAL: the second line must NOT begin when shot 3 begins. Shot 3 opens and runs in silence while she stands still and raises her hand and starts to wave; the second line begins only after her wave has started, in the final third of a second before the cut to shot 4, so that only its first words fall at the very end of shot 3 and the rest is heard over shot 4. Both lines are the red-haired woman's inner thoughts heard as voice-over, never spoken aloud. Her lips stay softly pressed together and her jaw stays still in every frame of every shot — no word ever forms on her mouth, no mouthing, no muttering, no murmuring to herself, no lip movement in time with the voice, no parted lips. In shot 1 her face is turned away toward the window and her mouth is never in view. The voice is not in the room or out in the courtyard; it sits close and dry over the picture. Nobody in frame speaks at any moment: the bareheaded rider and the helmeted knights make no vocal sound — no words, no calls, no laughter, no shouts.\n\nTHE SOUND — CRITICAL: there is no music at any moment — no score, no background music, no song, no singing, no humming, no piano, no strings, no harp, no choir, no drums, no fanfare, no horns, no swell, no sting. The soundtrack is only real sound from what is in frame plus the voice-over. The first second (0.0–1.0s) and the last second (16.0–17.0s) carry only ambient sound — no music fades in at the start and no music rises at the end.\n\nTHE COLUMN — CRITICAL: the riders are a long military column setting out on campaign — more than forty mounted knights riding two and three abreast. In shots 1 and 2 the column runs past both the top and the bottom edges of the frame, and new riders keep entering from the bottom edge for the whole shot; the column never ends inside the frame and is never cut short. The bareheaded ash-blond rider on the white horse rides in the middle of the column, with knights ahead of him, beside him and behind him — never at the end. He is the only rider without a helmet and the only white horse; every other rider is one identical helmeted knight on a bay horse matching @Image6, faces hidden.\n\nASSETS:\n@Video1 = the untextured 3D previs reel — controls only the cut points, shot sizes, camera angles, camera moves and blocking of the four shots; shot 4 runs about two seconds longer than in the reel, the same slow pull-back simply continuing. The pink mannequin is the red-haired woman, the blue mannequin is the bareheaded rider, the grey blocks are horses, riders and the window wall. Its grey placeholder look is never rendered; people, horses, room and light come only from the image references. Its audio is not used.\n@Image3 = the red-haired woman — about 165cm, slender, fair skin with light freckles across the nose and cheeks, hazel-green eyes, a delicate face. Copper-auburn curly hair in a full pinned-up braided updo with a few loose curling tendrils at the temples and nape — the updo is permanent and present in every frame, never loose, never down, never half-up. Black velvet bodice with a square neckline edged in gold floral embroidery and a low scooped back, a gold brooch with a pale-blue oval stone above an oval pearl at the centre of the neckline, gathered ivory silk at the neckline, long ivory sleeves with gold embroidery ending in sheer flared bell cuffs, a full floor-length ivory skirt with gold floral embroidery, a fine gold chain with a small pearl drop. Voice: soft, warm mezzo with a faint breathiness, refined English Received Pronunciation, slow. THIS SCENE: walks heavily to the closed window, watches the column leave through the glass, stands with her arms at her sides, then raises her right hand and waves behind the glass with a hollow, faraway face, then lowers it, alone with her back to the room — silent, her lips closed throughout. 100% match to @Image3.\n@Image4 = her expression sheet — controls only how her face moves (a blank, hollow, faraway look), never the shape of her face and never her hair; the loose hair in it is ignored.\n@Image1 = the bareheaded ash-blond rider — about 180cm, slim build, fair skin, pale grey-blue eyes, soft boyish face, tousled ash-blond shag hair with a full fringe brushing the brows, the fringe present in every frame, no helmet. Polished hand-beaten steel plate armour, a high riveted gorget, round shoulder rondels with an embossed fleur-de-lis, a breastplate with a raised fleur-de-lis at the centre, riveted pauldrons and vambraces, steel gauntlets, brown leather belts, a sword in a brown leather scabbard at his left hip, a midnight-navy wool hooded cape over his shoulders, navy padded garments showing at the joints. Clean face, no beard, no stubble. THIS SCENE: rides at a walk in the middle of the column, turns back in the saddle, looks up to the high window, breaks into a bright open smile showing his teeth, throws his right arm high above his head and waves it broadly. 100% match to @Image1.\n@Image2 = his expression sheet — controls only how his face moves (a bright open smile showing teeth), never the shape of his face or his hair.\n@Image5 = his horse — a white dapple-grey horse with a long pale mane and tail, a dark brown leather bridle and breastplate with silver fleur-de-lis medallions, a brown leather saddle over a navy quilted saddle pad with a silver fleur-de-lis and silver piping. 100% match to @Image5.\n@Image6 = the knights — one shared design for every other rider: a steel visored helmet hiding the face, polished steel plate armour, a midnight-navy hooded cape draped over the horse's back, a sword at the hip, on a bay brown horse with a black mane and tail and brown leather tack. All identical, anonymous, faces never seen, seen from above and behind. 100% match to @Image6.\n@Image7 = the room — a powder-blue and cream rococo bedroom suite: powder-blue walls with gilded cream panelling, tall white French windows with clear glass panes in white wooden muntins, each framed on both sides by blue-and-ivory toile drapes tied back with gold tassels over sheer white curtains, warm herringbone parquet, blue-and-ivory damask armchairs, a long blue-and-ivory patterned runner rug. Controls the room, windows, curtains, materials and light direction in shots 1 and 4. Through the glass, far below, a pale stone drive lined with green lawn and trees.\n@Image8 = the top-down floor plan of this same room — used for SHOT 4 ONLY, never for shots 1, 2 or 3. It fixes three things: the woman stands at the middle tall window of the long window wall (the pink dot), the camera stands in the sitting area on the patterned runner rug beside the blue damask armchairs facing her and that window wall, and the camera pulls back away from her into the room along the dashed line. Its overhead drawing style, the dot, the camera icon, the labels and the lines are never rendered.\n\nGEOMETRY MAP: the bedroom windows are simply closed in every shot — clear glass panes in plain white wooden muntins between the room and the outside; no window is ever opened, pushed or swung. No metal rod, bar, bolt or pipe runs down the middle of any window; where the two leaves meet there is only a plain white wooden edge.\nSHOT 1 — high inside the room near the ceiling, set well back from the window wall, looking down on a diagonal at a tall closed French window, its frame and sill running across the frame from upper LEFT to lower RIGHT. The curtains of @Image7 frame this window on BOTH sides and are clearly in frame: down its LEFT side hangs a long sheer white chiffon curtain with, in front of it, a heavy pale sky-blue drape with a gold pattern, gathered and tied back with a gold tassel; the same pair — white chiffon and pale sky-blue drape with a gold pattern — hangs down its RIGHT side. Both curtain pairs hang perfectly still. Through the clear glass, far below, the long column rides along the pale stone drive away from the house, running past the top and bottom edges of the view. The woman enters from screen LEFT and stops in the LEFT third at the window, seen from behind over her shoulder, her face turned away toward the glass so that only the edge of her cheek shows; her mouth is never in view.\nSHOT 2 — outdoors, high above and behind the column at the height of an upper-floor window, looking down. The bareheaded rider on the white horse in the LEFT third; the horses walking away from camera toward the TOP of frame, heading slightly to screen LEFT; one helmeted rider alongside him on his RIGHT, more ahead running out past the top edge, and more close behind him entering from the bottom edge — scattered at different depths, never in a neat row.\nSHOT 3 — outdoors below the house, a slightly low angle looking up: the woman centred, waist-up, standing just behind the closed French window, seen through its clear glass panes and white muntins, the glass clean with only a faint soft reflection of the pale sky that never hides her face or her hand; the room behind her in soft shade.\nSHOT 4 — inside the same powder-blue room, following @Image8: the camera stands low in the sitting area on the patterned runner rug, at the same distance as a long shot, facing the long window wall. She stands small and centred with her back to camera at the middle tall closed window, the glass glowing soft white around her, blue toile drapes and sheer curtains framing it on both sides, the neighbouring tall closed windows and their drapes partly visible toward both frame edges, powder-blue walls with gilded cream panelling between them, warm herringbone parquet in soft shade in the foreground, the corner of a blue damask armchair soft at the RIGHT frame edge. Nobody else is in the room.\n\nFIRST FRAME: open on the high diagonal view of the closed window from shot 1, the white chiffon curtains and pale sky-blue gold-patterned drapes hanging still on both sides, already in motion — through the glass, far below, the long column of knights already riding away along the drive; the woman not yet in frame. No frozen hold.\n\nLENS LOCK SHOT 1 = 84° (24mm) high-angle wide, set further back. This is a WIDE lens — the window with its curtains on both sides and a long stretch of the column below all in frame, natural perspective; no fisheye, no barrel distortion, no stretched edges. LENS LOCK SHOT 2 = 47° (45mm) high full shot of the rider. LENS LOCK SHOT 3 = 34° (65mm) waist-up, background compressed and soft. LENS LOCK SHOT 4 = 47° (40mm) long shot of the room. No focal drift mid-shot.\n\nCAMERA: classic studio dolly and crane coverage — heavy, smooth, mechanical travel; never handheld shake, never gimbal-float, never floaty drone.\nSHOT 1: locked-off, real tripod weight, completely still; she walks into the fixed frame.\nSHOT 2: a slow, smooth tracking move from high above and behind, travelling forward with the riders at their walking pace, keeping the bareheaded rider in the LEFT third.\nSHOT 3: a very slow push-in from below, about 10 cm per second, drawing gently closer to her.\nSHOT 4: a slow, smooth dolly straight back away from her, about 25 cm per second, along the dashed line of @Image8 into the room, starting at 10.0s and continuing steadily to the last frame, her small figure and the window staying centred as more of the room opens around them.\n\nLIGHT: soft, diffused white daylight throughout. SHOT 1: soft white daylight coming through the glass, glowing softly through the white chiffon, wrapping the back of her shoulders and the edge of her cheek gently. SHOT 2: soft, even white daylight from an overcast sky above, soft shadows under the horses, a gentle sheen on the steel. SHOT 3: soft white daylight from the open sky in front of her falling through the glass evenly onto her face, a soft catchlight in her eyes, the room behind her in soft shade. SHOT 4: backlit — the closed windows glowing pale white, her figure a soft dark shape with a thin soft rim of light along her updo, shoulders and raised arm, light falling softly through the glass across the parquet toward the camera in long soft patches, the room in front of the windows in soft low shade, the powder-blue walls and gilding still readable in the shade. Soft-edged shadows everywhere, no hard light patches.\nCOLOUR: ~60% soft cream and pale white from the glowing windows, white chiffon curtains, cream panelling and the white sky; ~25% powder blue and midnight navy from the blue walls and drapes and the knights' navy capes; ~15% warm skin, copper hair, black velvet and polished steel from the woman and the riders.\nGRADE: natural, realistic cinematic look — a soft, low-contrast image with gently lifted milky shadows, creamy highlight roll-off, the bright window glowing soft white instead of clipping, a gently desaturated muted palette, true natural skin tones with a soft healthy warmth. No teal-and-orange push, no heavy saturation, no crushed blacks, no hard specular glare.\n\nATMOSPHERE: real air density at every depth — a continuous gentle scattering gradient from the lens to the farthest plane, blacks softly lifted. Indoors: the window frame, the glass and the woman sharp, the room softening around her; outdoors: the nearest riders sharp, the column ahead and the trees softening with distance. High micro contrast on skin, velvet, chiffon, steel, glass and horsehair, natural bloom on the bright windows and sky. No fog, no mist, no haze banks, no beams, no rays, no drifting particles.\n\nACTION TIMING:\n0.0–1.0s (SHOT 1, high wide): far below through the closed glass, the long column of helmeted knights rides away at a walk along the drive, more riders entering from below the window edge. The room is empty; the curtains on both sides hang still.\n1.0–2.6s: the woman walks in from screen LEFT with slow, heavy steps, her skirt swaying, and stops at the closed window in the LEFT third, her back to the camera, one hand coming to rest on the window frame, her face turning away toward the glass.\n2.6–4.6s: she stands still, seen from behind, looking down through the glass at the departing column. Over this, from 2.8s, her voice-over says \"Of course I will.\" — her face stays turned away, her mouth unseen and closed. Far below, the column keeps moving and new riders keep entering from below. The window stays shut and the curtains stay still.\n4.6s HARD CUT\n4.6–5.4s (SHOT 2, high tracking): the bareheaded rider rides at a walk in the middle of the column, facing forward, reins in his left hand, helmeted knights ahead, beside and behind him. He says nothing in this beat. The knights ride on, faces hidden. No voice is heard.\n5.4–6.2s: he turns back in the saddle over his own right shoulder and looks up toward the high window behind and above the camera, his eyes just past the lens, never into it; finding her, his face breaks into a big, bright, open smile showing his teeth. He makes no sound. The knights behind him keep riding forward past him. No voice is heard.\n6.2–7.9s: still beaming, he throws his right arm straight up high above his head, fully extended, and waves it broadly side to side in big, joyful sweeps, the gauntlet catching the light, the horse walking on beneath him. He makes no sound. The knights ride on, never turning. No voice is heard.\n7.9s HARD CUT\n7.9–8.4s (SHOT 3, low push-in): she stands just behind the closed glass, upright and still, both arms straight down at her sides, her eyes looking down and past the camera toward the riders below, her face blank and hollow, her lips closed. Silence — no voice is heard.\n8.4–9.0s: slowly, she lifts her right hand up beside her face, palm toward the glass, clearly visible through the pane. Silence — no voice is heard.\n9.0–10.0s: she waves it slowly side to side in small, listless strokes behind the glass, her face unchanged, her lips closed. Still no voice until 9.7s; only then, in the last moment before the cut, her voice-over begins: \"As if I could ever look at anyone but you.\" — her mouth never moves.\n10.0s HARD CUT — the voice-over carries on without a break.\n10.0–10.6s (SHOT 4, backlit dolly out): seen from behind, small before the glowing closed window, her right hand is still raised beside her head, silhouetted against the glass, finishing the last small stroke of the wave. The camera has begun drawing back.\n10.6–12.8s: she slowly lowers the hand down to her side as the camera keeps pulling back and her voice-over continues the line. Her mouth is unseen and never speaks.\n12.8–17.0s: her arm at rest, she stands completely still with her back to the room, alone, the camera still drawing slowly back. Her voice-over ends at 13.8s; after it, no words.\nMicro-motion throughout: indoors the air is still — the curtains hang perfectly still, the loose tendrils of her updo barely moving with her own movement; outdoors manes, tails and capes swinging with the walk and the steel shifting on the riders. Nobody else is in the room.\n\nPHYSICS: real gravity and bodyweight — her heavy steps pressing her weight into the parquet, the full skirt swinging and settling with real mass, her arm lifting, waving and lowering with real weight, the bell cuff of her sleeve swaying and falling back with it. The closed windows and the curtains rigid and unmoving. Each horse carrying a rider's real weight, hooves striking and lifting off the stone, manes and capes lagging every step. The rider's body turning against the saddle's resistance, his raised arm swinging with the weight of the steel, the armour plates sliding over one another, the cape swinging with the turn. Grounded contact shadows under hooves and feet. Nothing floats, nothing slides.\n\nACTING: active forehead and brow micro-expression. Her face stays hollow and faraway — eyes lowered and unfocused, brows faintly drawn up at the inner ends, lips softly pressed together, jaw still, never smiling, never crying, never speaking; at most one slow blink per shot. His face opens from a forward-facing calm into a big, bright, open smile showing his teeth as he finds her, brows lifting high. Eyelines: hers down toward the riders below, his up toward the high window; neither looks into the lens. No frozen mask-face, no dead eyes.\n\nAUDIO: fully diegetic sound plus one voice-over.\nSHOT 1, 0.0–4.6s: quiet room tone, and muffled through the closed glass, far below and soft, the steady rolling clop of many hooves on stone and the faint clink of armour from a long column.\nSHOT 2, 4.6–7.9s: outdoors and close — hooves striking pale stone ahead of, beside and behind the camera, leather tack creaking, harness and steel plates clinking, the soft rush of capes, an occasional horse's snort. No voices, no voice-over.\nSHOT 3, 7.9–10.0s: outdoors below the window, the column's hooves rolling on into the distance. From 7.9s to 9.7s there is no voice at all — only the hooves. The voice-over enters only at 9.7s.\nSHOT 4, 10.0–17.0s: inside, quiet room tone, the hooves muffled by the closed glass and fading to almost nothing.\nLine 1 — @Image3 (voice-over), 2.8–4.3s: \"Of course I will.\" — quiet, slow and unhurried, a soft inner voice close to the ear, refined English Received Pronunciation, gentle and resigned, stress landing on \"will\", the pitch falling softly at the end; dry and intimate with no room echo.\nLine 2 — @Image3 (voice-over), 9.7–13.8s: \"As if I could ever look at anyone but you.\" — hushed and tender, slow, refined English Received Pronunciation, a small breath between \"ever\" and \"look\", stress landing on \"you\", quiet devotion with a hollow sadness under it; dry and intimate, the same level on both sides of the cut.\nSilence from words 0.0–2.8s, 4.3–9.7s and 13.8–17.0s — carried only by the hooves, armour and room tone named above.\nThese are the only words heard, as her voice-over, in this order — no invented dialogue, no substituted words, no extra sentences, no background voices. No music, no score, no singing, no humming, no laugh track, no ambient pad, no swell, no drone, no rising tone, no added foley beyond what is physically in frame, no voices off-frame beyond the scripted voice-over.\n\nLOCKS: the sequence runs in order — the long column riding away below the empty closed window framed by its still curtains → she walks in and stops at the window, seen from behind, as her thought answers \"Of course I will.\" → silence: the bareheaded rider, in the middle of the column with knights behind him, turns back, beams with his teeth showing and waves his arm high above his head → silence: behind the glass she stands with her arms down, then raises her right hand and waves → only in the last moment before the cut her thought begins → seen from behind and backlit in the same powder-blue room, she lowers the waving hand as the camera draws back and the thought ends, then stands alone in silence. The second line never starts at the beginning of shot 3. The bedroom windows stay simply closed in every shot, never opened, with no rod or bar down their middle; the curtains never move. Her lips stay closed and her jaw still in every frame; both lines are voice-over only. The column is long and never ends in frame. Her face, freckles and copper-auburn pinned-up braided updo identical to @Image3 in every frame; the black velvet bodice, gold brooch and ivory embroidered gown identical to @Image3. His face, ash-blond fringe and steel armour with the navy cape identical to @Image1, no helmet; his white horse identical to @Image5. Every other rider identical to @Image6, helmeted, on a bay horse. Shot sizes, angles, camera moves and the first three cut points follow @Video1, with shot 4 held longer; nothing of its grey placeholder look appears. The room, windows and curtains identical to @Image7 in shots 1 and 4; shot 4 staged as in @Image8, which applies to shot 4 only. Soft white daylight and the soft low-contrast grade consistent across all four shots. The air holds uniform density. No music, first frame to last. Skin reads true cinematic matte — zero shine on forehead, nose bridge, cheekbones and collarbones, real fine even pore texture, peach fuzz at the jaw and hairline, light absorbed like true subsurface scattering, rendering true and natural, never plastic — no acne, no blemishes, no rough pores, fine flattering texture that keeps every face looking good. No CGI, no rendered look, no digital cleanliness, no AI smoothness, no frozen posing, no stabilized glide, no high-shutter crispness, no frame interpolation, no dropped frames.",
+   "notes": "",
+   "extraRefs": [],
+   "excludeRefs": [],
+   "takes": [
+    {
+     "file": "생성영상/U03/U03_V01.mp4",
+     "name": "U03_V01.mp4",
+     "at": 1796700000000
+    }
+   ],
+   "pick": "생성영상/U03/U03_V01.mp4",
+   "status": "완료",
+   "key": "kbh03",
+   "label": "#4F9D63"
+  }
+ ],
+ "nextUnit": 4,
+ "audio": [],
+ "amute": {},
+ "dlg": [
+  {
+   "key": "dbh1",
+   "who": "몽룡",
+   "text": "..가야 돼. 춘춘, 기다려 줘.",
+   "t0": 8.3417,
+   "t1": 12.5417
+  },
+  {
+   "key": "dbh2",
+   "who": "몽룡",
+   "text": "다른 남자 보지 말고 기다려.",
+   "t0": 13.1417,
+   "t1": 15.6417
+  },
+  {
+   "key": "dbh3",
+   "who": "춘향",
+   "text": "(당연하죠.)",
+   "t0": 22.8834,
+   "t1": 24.3834
+  },
+  {
+   "key": "dbh4",
+   "who": "춘향",
+   "text": "(제가 어떻게 당신 말고 다른 사람을 보겠어요.)",
+   "t0": 29.7834,
+   "t1": 33.8834
+  }
+ ],
+ "charColors": {
+  "몽룡": "#4A7FCB",
+  "춘향": "#C98A5E"
+ },
+ "lastTool": "seedance25",
+ "sampleRev": 8,
+ "modelsV3": 1,
+ "modelsV4": 1,
+ "placeV1": 1,
+ "placeS01v2": 1,
+ "placeS01v3": 1,
+ "reelV2": 1,
+ "reelV3": 1,
+ "practice": true
+}

@@ -33,8 +33,8 @@ st.textContent += `.samplebar{display:flex;align-items:center;gap:8px;padding:3p
   if (!P) { if (n < 600) setTimeout(() => sampleBar(n + 1), 100); return; }
   if (!/^샘플 — /.test(P.title || '') || document.querySelector('.samplebar')) return;
   const bar = document.createElement('div'); bar.className = 'samplebar';
-  bar.title = '둘러보기용 예시입니다. 여기서 고쳐도 내 프로젝트에는 영향이 없습니다.';
-  bar.innerHTML = '<b>샘플 보는 중</b><button class="btn sm primary" type="button" id="sbNew">내 프로젝트 새로 만들기 →</button>';
+  bar.title = '참가자가 진행 중인 실무 작품의 일부입니다. 영상 · 이미지의 복제와 다른 용도 사용을 금합니다. 여기서 고쳐도 내 프로젝트에는 영향이 없고, 다시 열면 처음 상태로 돌아갑니다.';
+  bar.innerHTML = '<b>실무 샘플 보는 중</b><button class="btn sm primary" type="button" id="sbNew">내 프로젝트 새로 만들기 →</button>';
   const br = document.querySelector('header .brand'); if (!br) return;
   br.insertAdjacentElement('afterend', bar);
   bar.querySelector('#sbNew').onclick = async () => { try { await W().saveNow(); } catch {} location.href = '/app/?new'; };
