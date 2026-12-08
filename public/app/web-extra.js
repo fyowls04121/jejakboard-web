@@ -139,4 +139,5 @@ new MutationObserver(async () => {
   glassSeg(document.querySelector('.monctl'), '[data-mon]');
   glassSeg(document.querySelector('.tgroup.tools'), '[data-tool]');
   glassSeg(document.querySelector('.mb-tabs'), '.mbt');
+  glassSeg(document.getElementById('themeSeg'), '[data-theme-set]');
 })();

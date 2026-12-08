@@ -210,7 +210,10 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 .gseg .tab.on,.gseg .mbt.on{font-weight:700}
 .mb-tabs.gseg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--glass);border:1px solid var(--gline);box-shadow:var(--ghi);margin:6px 8px}
 .mb-tabs.gseg .mbt{border-bottom:0;border-radius:999px;padding:4px 12px}
-.monctl.gseg [data-mon],.tgroup.tools.gseg .ibtn{border-radius:999px}
+.monctl.gseg [data-mon],.tgroup.tools.gseg .ibtn,.themeseg .ibtn{border-radius:999px}
+.themeseg{padding:3px;gap:2px}
+.themeseg .ibtn{width:30px;height:26px;min-width:0;padding:0;display:grid;place-items:center;border-color:transparent;background:transparent;color:var(--dim)}
+.themeseg .ibtn.on{color:var(--fg)}
 @media (prefers-reduced-motion:reduce){.gseg .gthumb{transition:opacity .15s ease}}
 /* 라이트: 알약 길(바탕)은 살짝 어둡게 파고, 알약은 밝은 유리로 떠 보이게 */
 :root[data-theme="light"] .gseg{background:linear-gradient(180deg,rgba(53,75,96,.10),rgba(53,75,96,.05))!important;border-color:rgba(53,75,96,.10)!important;box-shadow:inset 0 1px 2px rgba(16,24,32,.08),0 1px 0 rgba(255,255,255,.8)!important}

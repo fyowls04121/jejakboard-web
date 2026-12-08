@@ -58,16 +58,15 @@ const ICON_PLAY = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="
 const SUN = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.05 3.05l1.13 1.13M11.82 11.82l1.13 1.13M3.05 12.95l1.13-1.13M11.82 4.18l1.13-1.13"/></svg>';
 const MOON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z"/></svg>';
 const HALF = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></svg>';
-// 다크 → 그레이 → 라이트 → 다크 … (버튼 아이콘 = 누르면 바뀔 모드)
+// 라이트 · 그레이 · 다크 — 위쪽 유리 알약에서 누르거나 끌어서 고름 (기본 그레이, jb-theme3에 기억)
 const THEMES = ['light', 'gray', 'dark'], TNAME = { dark: '다크', gray: '그레이', light: '라이트' }, TICON = { dark: MOON, gray: HALF, light: SUN };
-const nextTheme = t => THEMES[(THEMES.indexOf(t) + 1) % THEMES.length];
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
-  const b = document.getElementById('bTheme'); if (b) { const n = nextTheme(t); b.innerHTML = TICON[n]; b.title = `지금 ${TNAME[t]} 모드 — 누르면 ${TNAME[n]} 모드로`; b.setAttribute('aria-label', b.title); }
+  document.querySelectorAll('#themeSeg [data-theme-set]').forEach(b => { const k = b.dataset.themeSet, on = k === t; if (!b.innerHTML) b.innerHTML = TICON[k]; b.title = `${TNAME[k]} 모드`; b.setAttribute('aria-label', b.title); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
-let theme = 'light'; try { const v = localStorage.getItem('jb-theme2'); theme = THEMES.includes(v) ? v : 'light'; } catch {} // 처음 열면 라이트 (jb-theme2: 기본을 라이트로 바꾸며 새로 기억)
+let theme = 'gray'; try { const v = localStorage.getItem('jb-theme3'); theme = THEMES.includes(v) ? v : 'gray'; } catch {}
 applyTheme(theme);
-document.getElementById('bTheme').onclick = () => { theme = nextTheme(theme); applyTheme(theme); try { localStorage.setItem('jb-theme2', theme); } catch {} if (typeof mapRedraw === 'function' && mapRedraw) mapRedraw(); };
+document.querySelectorAll('#themeSeg [data-theme-set]').forEach(b => b.onclick = () => { const t = b.dataset.themeSet; if (t === theme) return; theme = t; applyTheme(theme); try { localStorage.setItem('jb-theme3', theme); } catch {} if (typeof mapRedraw === 'function' && mapRedraw) mapRedraw(); });
 function fmt(t) { t = Math.max(0, t + 1e-6); const f = Math.floor((t % 1) * 24), s = Math.floor(t) % 60, m = Math.floor(t / 60); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ':' + String(f).padStart(2, '0'); }
 const fs2 = t => (Math.round(t * 100) / 100).toFixed(2);
 function toast(msg, ms = 2400) { const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, ms); }

@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="ko" data-theme="light">
-<script>try{var t=localStorage.getItem('jb-theme2');if(t==='light'||t==='gray'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<html lang="ko" data-theme="gray">
+<script>try{var t=localStorage.getItem('jb-theme3');if(t==='light'||t==='gray'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,7 +23,7 @@
       <span class="lastsave" id="lastSave">마지막 저장 —</span>
     </div>
     <span class="spacer"></span>
-    <button class="ibtn theme" id="bTheme" type="button" title="라이트 모드로 바꾸기"></button>
+    <div class="tgroup themeseg" id="themeSeg" role="group" aria-label="화면 테마"><button class="ibtn" type="button" data-theme-set="light"></button><button class="ibtn" type="button" data-theme-set="gray"></button><button class="ibtn" type="button" data-theme-set="dark"></button></div>
     <div class="tgroup" role="group" aria-label="팀 공유">
       <span class="glabel">팀 공유</span>
       <button class="btn sm" id="bShareOut" type="button" title="내 작업을 팀원에게 보낼 공유 파일(.zip)로 저장">보내기</button>
