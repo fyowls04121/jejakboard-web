@@ -522,8 +522,7 @@ $('bPrev').onclick = () => setCut((et - ES[cur] > .5) ? cur : cur - 1, { seek: t
 $('bNext').onclick = () => setCut(cur + 1, { seek: true });
 $('bStepB').onclick = () => { if (playing) setPlaying(false); seekE(et - FR); };
 $('bStepF').onclick = () => { if (playing) setPlaying(false); seekE(et + FR); };
-$('bLoop').onclick = e => { loop = !loop; e.currentTarget.classList.toggle('on', loop); e.currentTarget.setAttribute('aria-pressed', loop); $('loopMode').classList.toggle('dim', !loop); };
-$('loopMode').addEventListener('change', () => { if (!loop) $('bLoop').click(); }); // 범위를 고르면 반복도 켜짐
+$('bLoop').onclick = e => { loop = !loop; e.currentTarget.classList.toggle('on', loop); e.currentTarget.setAttribute('aria-pressed', loop); const lm = $('loopMode'); lm.disabled = !loop; lm.classList.toggle('dim', !loop); lm.title = loop ? '반복 재생 범위' : '반복 재생 범위 — 왼쪽 반복 버튼을 켜면 고를 수 있습니다'; };
 $('bSync').onclick = e => { sync = !sync; e.currentTarget.classList.toggle('on', sync); if (!sync) gv.pause(); else applyVideo(true); };
 let lastArea = 'tl'; document.addEventListener('pointerdown', e => { if (e.target.closest('#tl')) lastArea = 'tl'; else if (e.target.closest('#mapBox,.kb')) lastArea = 'map'; }, true);
 function msOnly(kind, key) { msClear(); MS[msOf[kind]].add(key); markMS(); }
@@ -2733,7 +2732,7 @@ const mbPcOk = () => !!window.showDirectoryPicker;
 const mbRootList = () => { if (!MB.roots) return []; return [{ name: '이 프로젝트', path: MB.roots.project, proj: true }, ...(mbPcOk() ? MB.roots.quick.map(q => ({ ...q, name: q.path === '/pc/+' ? '＋ PC 폴더 연결' : q.name })) : [])]; };
 const mbUnder = (p, root) => { const a = mbKey(p), b = mbKey(root); return a === b || a.startsWith(b.endsWith('\\') || b.endsWith('/') ? b : b + mbSep()); };
 function mbDefaultCur() { if (MBS.tab === 'project') return MB.roots.project; return (MB.roots.quick.find(q => q.name === '바탕 화면') || MB.roots.quick[0] || MB.roots.drives[0] || MB.roots.home).path; }
-function mbCur() { const c = MBS.cur[MBS.tab]; if (MBS.tab === 'project' && (!c || !mbUnder(c, MB.roots.project))) return MB.roots.project; return c || mbDefaultCur(); }
+function mbCur() { if (MBS.tab !== 'project' && !window.showDirectoryPicker) MBS.tab = 'project'; const c = MBS.cur[MBS.tab]; if (MBS.tab === 'project' && (!c || !mbUnder(c, MB.roots.project))) return MB.roots.project; return c || mbDefaultCur(); }
 async function mbKids(p) { const k = mbKey(p); if (MB.kids[k]) return MB.kids[k]; const r = await api.mbList(p); MB.kids[k] = r.dirs || []; if (r.dirs && r.dirs.length) api.mbHasSub(r.dirs.map(d => d.path)).then(h => { for (const [pp, v] of Object.entries(h)) MB.hasSub[mbKey(pp)] = v; mbRenderTree(); }).catch(() => {}); else MB.hasSub[k] = false; return MB.kids[k]; }
 function mbExpandTo(p) { const roots = mbRootList(); const root = roots.filter(r => mbUnder(p, r.path)).sort((a, b) => b.path.length - a.path.length)[0]; if (!root) return; let q = mbParent(p); while (q && mbUnder(q, root.path)) { MBS.exp.add(mbKey(q)); if (mbKey(q) === mbKey(root.path)) break; q = mbParent(q); } MBS.exp.add(mbKey(root.path)); }
 async function mbGo(p, { push = true } = {}) {

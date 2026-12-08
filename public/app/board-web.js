@@ -870,10 +870,10 @@ B.mbRoots = async () => {
 };
 B.mbList = async dir => {
   if (dir === '/pc/+') {
-    const hint = { dirs: [...PCH].map(([id, h]) => ({ name: h.name, path: '/pc/' + id })), files: [], error: PCH.size ? '' : '왼쪽 ‘＋ PC 폴더 연결’를 누르고 영상·이미지가 있는 폴더를 고르세요. 연결한 폴더의 파일을 타임라인으로 끌어다 놓을 수 있습니다. (크롬·엣지 · 파일은 서버로 올라가지 않습니다)' };
+    const hint = { dirs: [...PCH].map(([id, h]) => ({ name: h.name, path: '/pc/' + id })), files: [], error: PCH.size ? '' : '왼쪽 ‘＋ PC 폴더 연결’을 누르고 영상·이미지가 있는 폴더를 고르세요. 연결한 폴더의 파일을 타임라인으로 끌어다 놓을 수 있습니다. (크롬·엣지 · 파일은 서버로 올라가지 않습니다)' };
     if (!(navigator.userActivation && navigator.userActivation.isActive) || Date.now() - pcLast < 4000) return hint; // 화면을 열 때·방금 연결한 직후엔 창을 띄우지 않음
     const r = await pcConnect();
-    if (!r) return { dirs: [], files: [], error: '폴더를 연결하지 않았습니다. 왼쪽 ‘＋ PC 폴더 연결’를 눌러 영상·이미지가 있는 폴더를 고르세요. (크롬·엣지에서 됩니다 · 파일은 서버로 올라가지 않습니다)' };
+    if (!r) return { dirs: [], files: [], error: '폴더를 연결하지 않았습니다. 왼쪽 ‘＋ PC 폴더 연결’을 눌러 영상·이미지가 있는 폴더를 고르세요. (크롬·엣지에서 됩니다 · 파일은 서버로 올라가지 않습니다)' };
     setTimeout(() => { const b = document.getElementById('mbRefresh'); if (b) b.click(); }, 50);
     return { dirs: [{ name: r.name, path: '/pc/' + r.id }], files: [] };
   }
