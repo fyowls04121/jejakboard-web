@@ -435,7 +435,7 @@ function setCut(i, opts = {}) { saveView();
   const changed = i !== cur; cur = i;
   if (opts.seek) seekE(ES[i], true);
   if (changed || opts.force) { if (tab === 'cut') renderCutPane(); markScenes(); }
-  markTimeline();
+  markTimeline(); markList();
   if (opts.scroll !== false) scrollTimeline();
 }
 let gvUnit = null;
@@ -593,7 +593,8 @@ $('sceneChips').addEventListener('dblclick', e => { const b = e.target.closest('
 
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => setTab(t.dataset.tab));
-function setTab(t) { tab = t; saveView(); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); for (const k of ['cut', 'unit', 'lib', 'set']) $('pane-' + k).hidden = k !== t; renderPane(); }
+function setTab(t) { tab = t; saveView(); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); for (const k of TABS) $('pane-' + k).hidden = k !== t; renderPane(); }
+const TABS = ['list', 'cut', 'unit', 'lib', 'set'];
 /* 오른쪽 탭 세로 스크롤 유지 — 컷·단위를 바꾸거나 재생 중 넘어가도 보던 위치 그대로 (탭마다 따로 기억) */
 const paneWant = {}; let paneHold = 0;
 function paneKeep(k, fn) {
@@ -601,13 +602,30 @@ function paneKeep(k, fn) {
   if (paneWant[k] == null) paneWant[k] = p.scrollTop;
   paneHold++; try { return fn(); } finally { p.scrollTop = paneWant[k]; requestAnimationFrame(() => requestAnimationFrame(() => { paneHold--; if (Math.abs(p.scrollTop - paneWant[k]) > 1 && p.scrollHeight - p.clientHeight >= paneWant[k]) p.scrollTop = paneWant[k]; })); }
 }
-for (const k of ['cut', 'unit']) {
+for (const k of ['list', 'cut', 'unit']) {
   const p = $('pane-' + k);
   p.addEventListener('scroll', () => { if (!paneHold) paneWant[k] = p.scrollTop; }, { passive: true });
   // 그림이 늦게 불러와져 높이가 늘면 원래 보던 위치로 다시 맞춤
   p.addEventListener('load', () => { if (paneWant[k] != null && Math.abs(p.scrollTop - paneWant[k]) > 1 && p.scrollHeight - p.clientHeight >= paneWant[k]) { paneHold++; p.scrollTop = paneWant[k]; requestAnimationFrame(() => requestAnimationFrame(() => { paneHold--; })); } }, true);
 }
-function renderPane() { if (tab === 'cut') renderCutPane(); else if (tab === 'unit') renderUnitPane(); else if (tab === 'lib') renderLibPane(); else renderSetPane(); }
+function renderPane() { if (tab === 'list') renderListPane(); else if (tab === 'cut') renderCutPane(); else if (tab === 'unit') renderUnitPane(); else if (tab === 'lib') renderLibPane(); else renderSetPane(); }
+
+/* ---------- 컷 목록: 시나리오의 모든 컷을 처음부터 끝까지 (생성 단위가 없어도 보임) ---------- */
+function renderListPane() { return paneKeep('list', renderListPane0); }
+function renderListPane0() {
+  const pane = $('pane-list'), N = C().length, uOf = {}; for (const u of P.units) for (const i of unitCuts(u)) (uOf[i] = uOf[i] || []).push(u);
+  const covered = C().filter((c, i) => uOf[i]).length; let sc = null, rows = '';
+  C().forEach((c, i) => {
+    if (c.scene !== sc) { sc = c.scene; const s = P.scenes.find(x => x.id === sc) || {}, n = C().filter(x => x.scene === sc).length; rows += `<div class="cl-sc"><b>${esc(sc || '씬 없음')}</b> ${esc(s.title || '')} <span class="note">${n}컷</span></div>`; }
+    const us = uOf[i] || [], meta = [c.shot, c.loc, (c.cast || []).length ? castOf(c).join(', ') : ''].filter(Boolean).map(esc).join(' · ');
+    rows += `<div data-ci="${i}" class="cl-r${i === cur ? ' sel' : ''}" style="--lc:${labelCut(c)}" title="누르면 이 컷으로 이동 · 두 번 누르면 컷 탭에서 자세히"><div class="cl-top"><b class="mono">${esc(c.id.replace(/^S\d+_/, ''))}</b><span class="cl-m">${meta}</span><span class="mono cl-l">${fs2(len(i))}s</span>${us.length ? us.map(u => `<span class="chip" data-gounit="${u.id}" title="${u.id} 생성 단위 열기">${u.id}</span>`).join('') : '<span class="chip off" title="아직 이 컷을 담은 생성 단위가 없습니다">단위 없음</span>'}</div><div class="cl-x">${esc(c.desc || '—')}</div></div>`;
+  });
+  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개</h3><p class="note cl-sum">편집 길이 ${fmt(EDUR)} · 생성 단위에 들어간 컷 ${covered}/${N}</p>${rows}</section>`;
+}
+function markList() { if (tab !== 'list') return; document.querySelectorAll('#pane-list .cl-r[data-ci]').forEach(r => r.classList.toggle('sel', +r.dataset.ci === cur)); const r = document.querySelector('#pane-list .cl-r.sel'); if (r && playing) r.scrollIntoView({ block: 'nearest' }); }
+$('pane-list').addEventListener('click', e => { const g = e.target.closest('[data-gounit]'); if (g) { selUnit = g.dataset.gounit; setTab('unit'); renderTimeline(); return; } const r = e.target.closest('.cl-r[data-ci]'); if (r) setCut(+r.dataset.ci, { seek: true }); });
+$('pane-list').addEventListener('dblclick', e => { const r = e.target.closest('.cl-r[data-ci]'); if (r) { setCut(+r.dataset.ci, { seek: true }); setTab('cut'); } });
+let listRT = null; const listLater = () => { if (tab !== 'list') return; clearTimeout(listRT); listRT = setTimeout(() => { if (tab === 'list') renderListPane(); }, 150); };
 
 /* ---------- cut pane ---------- */
 function refTile(k, extra = '') { const r = P.refs[k]; if (!r) return ''; return `<button class="ref" type="button" data-ref="${k}">${extra}<img src="${urlOf(r.file)}" alt="" loading="lazy"><span>${esc(r.name)}</span></button>`; }
@@ -1381,7 +1399,7 @@ function renderTimeline() {
     ...[1, 2, 3].map(tr => audLane(tr)),
   ];
   $('tlInner').innerHTML = rows.join('') + `${snapHitT != null ? `<div class="snapline" id="snapline" style="left:${snapHitT * pps}px"></div>` : ''}<div class="ph${pps / 24 >= 8 ? ' wide' : ''}" id="ph" style="left:${phX()}px;--fw:${pps / 24}px"></div>`;
-  paint(); applyHide();
+  paint(); applyHide(); listLater();
 }
 function markSel() { document.querySelectorAll('#tlInner .trk.thumbs .blk[data-i]').forEach(b => b.classList.toggle('rsel', +b.dataset.i === selReel)); document.querySelectorAll('#tlInner .trk.gen .blk.gv').forEach(b => b.classList.toggle('tsel', b.dataset.u === selTake)); }
 function markDlg() { document.querySelectorAll('#tlInner .blk.dl').forEach(b => b.classList.toggle('cur', b.dataset.dk === selDlg)); }
@@ -2741,7 +2759,7 @@ function boot2() {
   pps = V.pps > 0 ? Math.max(2, Math.min(PPSMAX, V.pps)) : Math.max(4, Math.min(40, ($('tl').clientWidth - 110) / 60));
   const c0 = Math.max(0, Math.min(C().length - 1, V.cur | 0)), t0 = Math.max(ES[c0], Math.min(ES[c0] + len(c0) - FR * .5, +V.et || 0));
   cur = c0; et = t0;
-  if (V.tab && ['cut', 'unit', 'lib', 'set'].includes(V.tab)) { tab = V.tab; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); for (const k of ['cut', 'unit', 'lib', 'set']) $('pane-' + k).hidden = k !== tab; }
+  if (V.tab && TABS.includes(V.tab)) { tab = V.tab; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); for (const k of TABS) $('pane-' + k).hidden = k !== tab; }
   renderTimeline(); setCut(c0, { force: true, scroll: false }); renderPane(); seekE(t0, true);
   requestAnimationFrame(() => { if (V.sl != null) $('tl').scrollLeft = V.sl; if (V.st != null) $('tl').scrollTop = V.st; });
   lenUndo = []; lenRedo = []; histSync();

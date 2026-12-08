@@ -576,6 +576,20 @@ footer.status .saved{min-width:96px;text-align:right}
 #rv[hidden]{display:none}
 .rvtag{position:absolute;left:8px;top:8px;z-index:2;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.55);color:#E8E8E8;pointer-events:none;opacity:0;transition:opacity .2s ease;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .screen.ref .rvtag{opacity:1}
+/* 컷 목록 탭 */
+.clist h3{margin-bottom:2px}
+.clist .cl-sum{margin:0 0 4px}
+.cl-sc{padding:12px 2px 5px;font-size:12px}
+.cl-r{padding:7px 8px 7px 10px;border-left:3px solid var(--lc);border-radius:6px;margin-bottom:3px;cursor:pointer;background:color-mix(in srgb,var(--fg) 3%,transparent)}
+.cl-r:hover{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.cl-r.sel{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.cl-top{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px}
+.cl-top b{flex:none}
+.cl-m{flex:1;min-width:0;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-l{flex:none;color:var(--muted);font-size:11px}
+.cl-top .chip{flex:none;cursor:pointer;font-size:11px;padding:1px 7px}
+.cl-top .chip.off{cursor:default;opacity:.6}
+.cl-x{margin-top:3px;font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lanehint{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:10.5px;color:var(--dim);pointer-events:none;white-space:nowrap}
 
 /* 0.22 자르기 도구 */

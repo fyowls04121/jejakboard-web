@@ -234,3 +234,8 @@ header.top:has(.samplebar) .brand{min-width:0;flex:none}
 #loopMode.dim{opacity:.45;transition:opacity .15s ease}
 #loopMode:disabled{cursor:not-allowed;pointer-events:auto}
 .tctrl #loopMode{max-width:none;min-width:158px}
+/* 오른쪽 탭: 좁아져도 글자가 두 줄로 꺾이지 않게 (넘치면 옆으로 밀어 봄) */
+.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+.tabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap;flex:none}
+.tabs .tab{padding:5px 11px}
