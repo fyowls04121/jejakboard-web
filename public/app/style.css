@@ -667,6 +667,8 @@ footer.status .saved{min-width:96px;text-align:right}
 /* 0.24 프로젝트 이름 (맨 위) */
 .brand .projname{font-weight:800;font-size:15px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw;letter-spacing:-.01em}
 
+.blk.blkmv,.handle.blkmv{opacity:.8;z-index:6;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.ref.sel{outline:2px solid var(--accent);outline-offset:-2px}
 #insln{position:absolute;top:0;bottom:0;width:0;margin-left:104px;border-left:3px solid #4F9D63;z-index:8;pointer-events:none}
 #insln::after{content:attr(data-t);position:absolute;top:2px;left:6px;white-space:nowrap;font-size:10.5px;background:#4F9D63;color:#fff;padding:1px 6px;border-radius:3px}
 
