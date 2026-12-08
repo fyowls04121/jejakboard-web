@@ -269,9 +269,9 @@ html[data-theme="light"] .tabs{background:linear-gradient(180deg,rgba(40,46,54,.
 .units small{font-weight:600;opacity:.8}
 .units span.e{opacity:.55;box-shadow:var(--hi),0 0 0 1px var(--glass-line);border:1px dashed color-mix(in srgb,var(--ink) 30%,transparent)}
 .cuts i.th{opacity:.62}
-.app-frame[data-v="cut"] .cuts i.on{opacity:1;filter:brightness(1.08);box-shadow:0 0 0 1.5px var(--accent),0 0 14px -4px var(--accent)}
-.app-frame[data-v="cut"] .cuts i.on:not(.th){background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,var(--accent) 18%,transparent))}
-.app-frame[data-v="cut"] .units span{opacity:.45}
+.cuts i.on{opacity:1;filter:brightness(1.08);box-shadow:0 0 0 1.5px var(--accent),0 0 14px -4px var(--accent)}
+.cuts i.on:not(.th){background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,var(--accent) 18%,transparent))}
+/* 재생 위치가 지나는 컷·생성 단위는 어느 탭에서든 강조 */
 .ph{transition:opacity .4s ease;position:absolute;left:0;top:var(--pt,8px);height:var(--ph,60px);width:2px;margin-left:-1px;border-radius:2px;background:var(--accent);transform:translateX(var(--px,0px));box-shadow:0 0 10px var(--accent)}
 .ph::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
 .tiny{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:14px;color:var(--muted)}
