@@ -87,7 +87,9 @@ async function afterExport(rel, statusEl, zipLabel, lead) {
   if (r && r.denied) { statusEl.innerHTML = `${lead} <button class="btn sm primary" type="button" id="${bid}">PC 폴더 ‘${esc(r.name)}’에 저장</button> <span class="note">(저장할 때 허용을 한 번 묻습니다)</span>`; $(bid).onclick = async () => { await api.open(rel); afterExport(rel, statusEl, zipLabel, lead); }; return; }
   statusEl.innerHTML = `${lead} <button class="btn sm" type="button" id="${bid}">${zipLabel}</button>`; $(bid).onclick = () => api.open(rel);
 }
-function toast(msg, ms = 2400) { const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, ms); }
+// 오류 알림: 붉은 글씨로 화면 위쪽에 좀 더 오래 — 문구로 알아봄 (되돌리기 안내가 붙은 완료 알림은 제외), 직접 지정하려면 toast(msg, ms, 'err')
+const TOAST_ERR = /못했|못합니다|못 했|할 수 없|수 없습니다|잠겨 있|잠긴 줄|만 놓을 수|만 지울 수|만 붙일 수|먼저 |찾을 수 없|넘습니다|모자라|뿐이라|건너뜀|오류|실패|없습니다$|없습니다[ .(—]/;
+function toast(msg, ms = 2400, kind) { const el = $('toast'); msg = String(msg); const err = kind === 'err' || (kind !== 'ok' && TOAST_ERR.test(msg) && !/되돌리기\)\s*$/.test(msg)); el.textContent = msg; el.classList.toggle('err', err); el.setAttribute('role', err ? 'alert' : 'status'); if (err) ms = Math.max(ms, 4000); el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, ms); }
 const urlOf = rel => new URL(rel.split('/').map(encodeURIComponent).join('/'), INFO.dirUrl).href + (/\.(png|jpe?g|webp|gif)$/i.test(rel) ? '?v=' + BOOTV : '');
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('복사했습니다'); } catch { toast('복사하지 못했습니다'); } }
 
