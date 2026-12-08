@@ -439,6 +439,31 @@ function setCut(i, opts = {}) { saveView();
   if (opts.scroll !== false) scrollTimeline();
 }
 let gvUnit = null;
+// 모니터 빈 화면: 내용이 바뀔 때만 다시 씀 (재생 중 매 프레임 불려도 버튼이 살아 있게)
+let slateKey = ''; const setSlate = (k, html) => { if (slateKey !== k) { slateKey = k; $('pvSlate').innerHTML = html; } };
+// 새 빈 프로젝트: 샘플 먼저 보기 + 시작 3단계
+const START_CARD = `<button class="sc-x" type="button" data-st="x" title="닫기" aria-label="닫기">×</button><h4>처음이라면 샘플부터 둘러보세요</h4>
+  <p>컷 · 생성 단위 · 프롬프트가 다 채워진 예시 프로젝트입니다. 새 탭에서 열려서 여기 작업은 그대로 남아요.</p>
+  <div class="sc-act"><a class="btn sm primary" href="/app/?sample" target="_blank" rel="noopener">샘플 둘러보기</a><button class="btn sm" type="button" data-st="tour">화면 안내 보기</button></div>
+  <div class="sc-h">내 프로젝트는 이렇게 시작해요</div>
+  <ol><li><b>프리비즈 영상 넣기</b><button class="btn sm" type="button" data-st="reel">영상 고르기</button></li>
+  <li><b>컷 나누기</b><span>장면이 바뀌는 곳을 자동으로 찾아 줍니다 (설정 탭)</span></li>
+  <li><b>생성 단위 만들기</b><span>타임라인 ‘생성 단위’ 줄에서 구간을 끌어요</span></li></ol>`;
+// 빈 프로젝트(릴 없음 · 컷 1개 · 단위 없음)일 때만 모니터 자리에 띄움 — 닫으면 이 프로젝트에선 다시 안 뜸
+let startOn = null; const startKey = () => 'jb-start-x-' + localStorage.getItem('jb-web-pid');
+function startSync(noReel) {
+  const on = !!(noReel && C().length <= 1 && !P.units.length && !/^샘플 — /.test(P.title || '') && !localStorage.getItem(startKey()));
+  if (on === startOn) return; startOn = on;
+  let el = $('startCard');
+  if (on && !el) { el = document.createElement('div'); el.id = 'startCard'; el.className = 'startc'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', '처음 시작하기'); el.innerHTML = START_CARD; $('leftMon').appendChild(el); el.addEventListener('click', startClick); }
+  if (el) el.hidden = !on;
+}
+async function startClick(e) {
+  const b = e.target.closest('[data-st]'); if (!b) return;
+  if (b.dataset.st === 'x') { try { localStorage.setItem(startKey(), '1'); } catch {} startSync(!INFO.previsUrl); return; }
+  if (b.dataset.st === 'tour') { if (window.__tour) window.__tour.start(0); return; }
+  if (b.dataset.st === 'reel') { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('프리비즈 영상을 넣었습니다. 다음은 설정 탭에서 컷 나누기 (Ctrl+Z로 되돌리기)', 5000); setTab('set'); }
+}
 function applyVideo(force) {
   const i = cutAtE(et), u = et - ES[i], tgt = srcAt(i, u);
   const noReel = !INFO.previsUrl;
@@ -446,8 +471,9 @@ function applyVideo(force) {
   const rx = (noReel || tgt == null) && !isHidden('a0') ? (P.audio || []).filter(x => x.tr === 0 && et >= x.t0 && et < x.t1).pop() : null;
   rvShow(rx);
   $('pvSlate').hidden = !(noReel || tgt == null) || !!rx;
-  if (noReel) $('pvSlate').innerHTML = `<strong>3D 릴 영상이 연결되지 않았습니다</strong><span class="note">설정 탭에서 3D 릴 파일을 고르세요. 프로젝트의 프리비즈 폴더로 복사됩니다.</span>`;
-  else if (tgt == null) $('pvSlate').innerHTML = `<strong>${esc(C()[i].id)}</strong><span class="note">3D 릴에 이 컷의 구간이 없습니다 (검은 화면)</span>`;
+  startSync(noReel);
+  if (noReel) setSlate('noreel', `<strong>3D 릴 영상이 연결되지 않았습니다</strong><span class="note">설정 탭에서 3D 릴 파일을 고르세요. 프로젝트의 프리비즈 폴더로 복사됩니다.</span>`);
+  else if (tgt == null) setSlate('gap' + i, `<strong>${esc(C()[i].id)}</strong><span class="note">3D 릴에 이 컷의 구간이 없습니다 (검은 화면)</span>`);
   if (!noReel && tgt != null) {
     if (playing && !frozen(i, u)) {
       const r = Math.min(16, Math.max(.0625, rate(i)));

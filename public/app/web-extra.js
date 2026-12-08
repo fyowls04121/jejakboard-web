@@ -237,7 +237,7 @@ st.textContent += `
   const off = localStorage.getItem('jb-tour-off');
   // 샘플: 사이트에 새로 들어와 샘플을 열 때마다 한 번 (같은 탭에서 새로고침하면 다시 안 뜸)
   try { localStorage.removeItem('jb-tour-sample'); } catch {}
-  const auto = localStorage.getItem(newKey) || (isSample() && !sessionStorage.getItem('jb-tour-sample'));
+  const auto = isSample() && !sessionStorage.getItem('jb-tour-sample'); // 새 프로젝트는 모니터 시작 카드에서 ‘화면 안내 보기’로
   if (auto && !off) setTimeout(() => start(0), 600); else localStorage.removeItem(newKey);
 })();
 
