@@ -190,14 +190,14 @@ html[data-theme="light"] .tabs{background:linear-gradient(180deg,rgba(40,46,54,.
 .screen .tag{transition:opacity .25s ease}.screen .tag.swap{opacity:0}
 .ov .dots{transition:opacity .4s ease}
 .screen .ov{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-.screen .ov .dots{--d:3.4px;padding:8px 10px;border-radius:12px;background:rgba(8,10,14,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12)}
-.screen .tag{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:700;color:#fff;background:rgba(8,10,14,.42);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.play{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);color:#fff;background:rgba(8,10,14,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;place-items:center;cursor:pointer;transition:transform .15s ease}
+.screen .ov .dots{--d:3.4px;padding:8px 10px;border-radius:12px;background:rgba(8,10,14,.62);border:1px solid rgba(255,255,255,.12)}
+.screen .tag{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:700;color:#fff;background:rgba(8,10,14,.6);border:1px solid rgba(255,255,255,.16)}
+.play{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);color:#fff;background:rgba(8,10,14,.6);display:grid;place-items:center;cursor:pointer;transition:transform .15s ease}
 .play:active{transform:scale(.94)}
 .side{display:grid;min-width:0}
-.side>.pane{grid-area:1/1;display:flex;flex-direction:column;gap:10px;min-width:0;opacity:0;visibility:hidden;filter:blur(6px);translate:0 8px;
-  transition:opacity .5s ease,filter .5s ease,translate .6s cubic-bezier(.22,1,.36,1),visibility 0s linear .6s}
-.app-frame[data-v="cut"] .pane[data-v="cut"],.app-frame[data-v="unit"] .pane[data-v="unit"],.app-frame[data-v="ref"] .pane[data-v="ref"]{opacity:1;visibility:visible;filter:none;translate:0 0;transition-delay:.12s,.12s,.12s,0s}
+.side>.pane{grid-area:1/1;display:flex;flex-direction:column;gap:10px;min-width:0;opacity:0;visibility:hidden;translate:0 8px;
+  transition:opacity .4s ease,translate .5s cubic-bezier(.22,1,.36,1),visibility 0s linear .5s}
+.app-frame[data-v="cut"] .pane[data-v="cut"],.app-frame[data-v="unit"] .pane[data-v="unit"],.app-frame[data-v="ref"] .pane[data-v="ref"]{opacity:1;visibility:visible;translate:0 0;transition-delay:.1s,.1s,0s}
 .box p{margin:0;font-size:12.5px;line-height:1.6;color:var(--fg)}
 .kv{display:flex;flex-wrap:wrap;gap:6px}
 .span-t{font:600 12px/1.5 var(--mono);color:var(--muted)}
@@ -577,7 +577,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
       el.innerHTML = [...text].map(ch => { const g = G[ch] || G['0'], c = g[0].length; return `<span class="g" style="--c:${c}">${'<i></i>'.repeat(c * 7)}</span>`; }).join('');
       el._g = [...el.children];
     }
-    [...text].forEach((ch, k) => { const g = (G[ch] || G['0']).join(''), dots = el._g[k].children; for (let n = 0; n < dots.length; n++) dots[n].classList.toggle('on', g[n] === '1'); });
+    [...text].forEach((ch, k) => { if (el._t && el._t[k] === ch && el._g[k]._ok) return; el._g[k]._ok = 1; const g = (G[ch] || G['0']).join(''), dots = el._g[k].children; for (let n = 0; n < dots.length; n++) dots[n].classList.toggle('on', g[n] === '1'); });
     el._t = text;
   }
   document.querySelectorAll('[data-dots]').forEach(el => draw(el, el.dataset.dots));
@@ -649,9 +649,12 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   }
   // 재생 선: 실제 막대 위치를 재서 그 막대 안 비율만큼 (막대 사이 틈·이름 칸과 어긋나지 않게), 세로는 두 줄 막대 높이에 딱 맞춤
   const uLane = unitEls[0].parentElement.parentElement, cLane = cutEls[0].parentElement.parentElement;
+  let geo = null, lastPx = '';
+  const measure = () => { const ln = cutEls[0].parentElement; geo = { x: ln.parentElement.offsetLeft, w: ln.offsetWidth }; ph.style.setProperty('--pt', (uLane.offsetTop - 3) + 'px'); ph.style.setProperty('--ph', (cLane.offsetTop + cLane.offsetHeight - uLane.offsetTop + 6) + 'px'); };
+  if ('ResizeObserver' in window) new ResizeObserver(() => { geo = null; }).observe(frame); else addEventListener('resize', () => { geo = null; });
   function phAt(el, f) {
-    const ln = el.parentElement; ph.style.setProperty('--px', (ln.parentElement.offsetLeft + f * ln.offsetWidth).toFixed(1) + 'px');
-    ph.style.setProperty('--pt', (uLane.offsetTop - 3) + 'px'); ph.style.setProperty('--ph', (cLane.offsetTop + cLane.offsetHeight - uLane.offsetTop + 6) + 'px');
+    if (!geo) measure(); const px = (geo.x + f * geo.w).toFixed(1) + 'px';
+    if (px !== lastPx) { lastPx = px; ph.style.setProperty('--px', px); }
   }
   function tick() {
     const t = Math.min(pv.currentTime || 0, TOTAL - .001);
