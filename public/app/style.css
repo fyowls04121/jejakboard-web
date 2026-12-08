@@ -589,6 +589,19 @@ footer.status .saved{min-width:96px;text-align:right}
 .cl-l{flex:none;color:var(--muted);font-size:11px}
 .cl-top .chip{flex:none;cursor:pointer;font-size:11px;padding:1px 7px}
 .cl-top .chip.off{cursor:default;opacity:.6}
+.cl-ug{display:flex;align-items:center;gap:8px;margin:8px 0 3px;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px;border:1px solid color-mix(in srgb,var(--lc) 55%,transparent);background:color-mix(in srgb,var(--lc) 14%,transparent)}
+.cl-ug:hover{background:color-mix(in srgb,var(--lc) 24%,transparent)}
+.cl-ug.sel{box-shadow:0 0 0 1.5px var(--accent)}
+.cl-ug.none{cursor:default;border-style:dashed;border-color:var(--line);background:none;color:var(--dim)}
+.cl-um{color:var(--muted)}
+.cl-un{color:var(--muted);font-size:11px}
+.cl-un.bad{color:var(--bad)}
+.cl-st{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.cl-st .dot{background:var(--sc)}
+.cl-go{margin-left:auto;font-size:11px;color:var(--dim)}
+.cl-ug:hover .cl-go{color:var(--fg)}
+.cl-r.inu{margin-left:12px}
+.ubar{display:flex;align-items:center;gap:8px;padding:0 2px}
 .cl-x{margin-top:3px;font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* 패널 공통: 한 줄 설명 · 접는 도움말 · 빈 상태 · 탭 머리 안내 */
 .psub{margin:-3px 0 10px;font-size:12px;line-height:1.5;color:var(--muted)}

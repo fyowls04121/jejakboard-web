@@ -593,7 +593,8 @@ $('sceneChips').addEventListener('dblclick', e => { const b = e.target.closest('
 
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => setTab(t.dataset.tab));
-function setTab(t) { tab = t; saveView(); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); for (const k of TABS) $('pane-' + k).hidden = k !== t; renderPane(); }
+const tabBtnOf = t => t === 'unit' ? 'list' : t; // 생성 단위 상세는 '컷 목록' 탭 안에서 열림
+function setTab(t) { tab = t; saveView(); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tabBtnOf(t))); for (const k of TABS) $('pane-' + k).hidden = k !== t; renderPane(); }
 const TABS = ['list', 'cut', 'unit', 'lib', 'set'];
 /* 오른쪽 탭 세로 스크롤 유지 — 컷·단위를 바꾸거나 재생 중 넘어가도 보던 위치 그대로 (탭마다 따로 기억) */
 const paneWant = {}; let paneHold = 0;
@@ -614,16 +615,22 @@ function renderPane() { if (tab === 'list') renderListPane(); else if (tab === '
 function renderListPane() { return paneKeep('list', renderListPane0); }
 function renderListPane0() {
   const pane = $('pane-list'), N = C().length, uOf = {}; for (const u of P.units) for (const i of unitCuts(u)) (uOf[i] = uOf[i] || []).push(u);
-  const covered = C().filter((c, i) => uOf[i]).length; let sc = null, rows = '';
+  for (const k in uOf) uOf[k].sort((x, y) => unitRange(x)[0] - unitRange(y)[0]);
+  const covered = C().filter((c, i) => uOf[i]).length; let sc = null, gu, rows = '';
+  const uHead = u => { const [a0, b0] = unitRange(u), pr = preset(u), st = u.status || '대기', n = unitCuts(u).length, bad = unitIssues(u).some(x => x[0] === 'bad');
+    return `<div class="cl-ug${u.id === selUnit ? ' sel' : ''}" data-gounit="${u.id}" style="--lc:${labelUnit(u)}" title="${u.id} 자세히 — 모델 · 레퍼런스 · 프롬프트 · 생성 영상"><b>${u.id}</b><span class="cl-um">${esc(pr ? pr.name : '모델 없음')}</span><span class="cl-un${bad ? ' bad' : ''}">${n}컷 · ${fs2(b0 - a0)}s</span><span class="cl-st" style="--sc:${STC[st] || 'var(--dim)'}"><i class="dot"></i>${esc(st)}</span><span class="cl-go">자세히 ›</span></div>`; };
   C().forEach((c, i) => {
-    if (c.scene !== sc) { sc = c.scene; const s = P.scenes.find(x => x.id === sc) || {}, n = C().filter(x => x.scene === sc).length; rows += `<div class="cl-sc"><b>${esc(sc || '씬 없음')}</b> ${esc(s.title || '')} <span class="note">${n}컷</span></div>`; }
-    const us = uOf[i] || [], meta = [c.shot, c.loc, (c.cast || []).length ? castOf(c).join(', ') : ''].filter(Boolean).map(esc).join(' · ');
-    rows += `<div data-ci="${i}" class="cl-r${i === cur ? ' sel' : ''}" style="--lc:${labelCut(c)}" title="누르면 이 컷으로 이동 · 두 번 누르면 컷 탭에서 자세히"><div class="cl-top"><b class="mono">${esc(c.id.replace(/^S\d+_/, ''))}</b><span class="cl-m">${meta}</span><span class="mono cl-l">${fs2(len(i))}s</span>${us.length ? us.map(u => `<span class="chip" data-gounit="${u.id}" title="${u.id} 생성 단위 열기">${u.id}</span>`).join('') : '<span class="chip off" title="아직 이 컷을 담은 생성 단위가 없습니다">단위 없음</span>'}</div><div class="cl-x">${esc(c.desc || '—')}</div></div>`;
+    if (c.scene !== sc) { sc = c.scene; gu = undefined; const s = P.scenes.find(x => x.id === sc) || {}, n = C().filter(x => x.scene === sc).length; rows += `<div class="cl-sc"><b>${esc(sc || '씬 없음')}</b> ${esc(s.title || '')} <span class="note">${n}컷</span></div>`; }
+    const us = uOf[i] || [], g = us[0] || null;
+    if (g !== gu) { gu = g; rows += g ? uHead(g) : `<div class="cl-ug none">생성 단위에 안 묶인 컷</div>`; }
+    const meta = [c.shot, c.loc, (c.cast || []).length ? castOf(c).join(', ') : ''].filter(Boolean).map(esc).join(' · ');
+    rows += `<div data-ci="${i}" class="cl-r${g ? ' inu' : ''}${i === cur ? ' sel' : ''}" style="--lc:${labelCut(c)}" title="누르면 이 컷으로 이동 · 두 번 누르면 컷 정보"><div class="cl-top"><b class="mono">${esc(c.id.replace(/^S\d+_/, ''))}</b><span class="cl-m">${meta}</span><span class="mono cl-l">${fs2(len(i))}s</span>${us.slice(1).map(u => `<span class="chip" data-gounit="${u.id}" title="이 컷은 ${u.id}에도 걸쳐 있습니다">+${u.id}</span>`).join('')}</div><div class="cl-x">${esc(c.desc || '—')}</div></div>`;
   });
-  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개</h3><p class="note cl-sum">편집 길이 ${fmt(EDUR)} · 생성 단위에 들어간 컷 ${covered}/${N}</p>${rows}</section>`;
+  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개 <span class="cnt">· 생성 단위 ${P.units.length}개</span><span class="spacer"></span><button class="btn sm" type="button" data-lnew="uNewCut" title="지금 고른 컷 하나로 생성 단위를 만듭니다">＋ 지금 컷으로 단위</button><button class="btn sm" type="button" data-lnew="uNewScene" title="지금 컷이 있는 씬 전체를 한 단위로">＋ 씬 전체로</button><button class="btn sm" type="button" data-lnew="uAutoSplit" title="지금 씬을 모델 길이 제한에 맞게 여러 단위로 자동으로 나눕니다">씬 자동 나누기</button></h3>
+    ${psub(`컷이 생성 단위로 어떻게 묶였는지 봅니다 (묶인 컷 ${covered}/${N} · 편집 길이 ${fmt(EDUR)}). 단위 줄을 누르면 모델·프롬프트·생성 영상을 고칩니다.`)}${rows}</section>`;
 }
-function markList() { if (tab !== 'list') return; document.querySelectorAll('#pane-list .cl-r[data-ci]').forEach(r => r.classList.toggle('sel', +r.dataset.ci === cur)); const r = document.querySelector('#pane-list .cl-r.sel'); if (r && playing) r.scrollIntoView({ block: 'nearest' }); }
-$('pane-list').addEventListener('click', e => { const g = e.target.closest('[data-gounit]'); if (g) { selUnit = g.dataset.gounit; setTab('unit'); renderTimeline(); return; } const r = e.target.closest('.cl-r[data-ci]'); if (r) setCut(+r.dataset.ci, { seek: true }); });
+function markList() { if (tab !== 'list') return; document.querySelectorAll('#pane-list .cl-ug[data-gounit]').forEach(r => r.classList.toggle('sel', r.dataset.gounit === selUnit)); document.querySelectorAll('#pane-list .cl-r[data-ci]').forEach(r => r.classList.toggle('sel', +r.dataset.ci === cur)); const r = document.querySelector('#pane-list .cl-r.sel'); if (r && playing) r.scrollIntoView({ block: 'nearest' }); }
+$('pane-list').addEventListener('click', e => { const nb = e.target.closest('[data-lnew]'); if (nb) { setTab('unit'); const b = $(nb.dataset.lnew); if (b) b.click(); return; } const g = e.target.closest('[data-gounit]'); if (g) { selUnit = g.dataset.gounit; const u = P.units.find(x => x.id === selUnit); setTab('unit'); renderTimeline(); if (u) seekE(unitRange(u)[0]); return; } const r = e.target.closest('.cl-r[data-ci]'); if (r) setCut(+r.dataset.ci, { seek: true }); });
 $('pane-list').addEventListener('dblclick', e => { const r = e.target.closest('.cl-r[data-ci]'); if (r) { setCut(+r.dataset.ci, { seek: true }); setTab('cut'); } });
 let listRT = null; const listLater = () => { if (tab !== 'list') return; clearTimeout(listRT); listRT = setTimeout(() => { if (tab === 'list') renderListPane(); }, 150); };
 
@@ -644,7 +651,7 @@ function renderCutPane0() {
   const pane = $('pane-cut');
   pane.innerHTML = `
 ${scenLocked() ? `  <section class="panel">
-    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip">${esc(c.shot || '—')}</span><span class="chip">${esc(c.loc || '—')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm lockbtn" type="button" id="cScenLock" title="시나리오(장면 설명·대사·등장·의상) 편집 잠금 풀기">${LOCK_ON} 시나리오 잠김</button></div>
+    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip">${esc(c.shot || '—')}</span><span class="chip">${esc(c.loc || '—')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm lockbtn" type="button" id="cScenLock" title="장면 설명·대사·등장·의상을 고치려면 누르세요">${LOCK_ON} 잠김 · 눌러서 고치기</button></div>
     <p class="desc">${esc(c.desc)}</p>
     ${(() => { const ds = dlgSorted().filter(d => { const a = dlgRange(d)[0]; return a >= ES[i] - 1e-3 && (a < ES[i] + L - 1e-3 || (i === C().length - 1 && a <= ES[i] + L)); }) /* 대사는 시작하는 컷에만 보임 (여러 컷에 걸쳐도 한 번만) */, miss = dlgMissing(i);
       const one = d => { const [a, b] = dlgRange(d); return `<div class="dl-row${d.key === selDlg ? ' sel' : ''}"><span class="who" data-who="${esc(d.who)}" style="color:${whoColor(d.who)}">${esc(d.who)}</span>${isInner(d.text) ? `<span class="tagi">속마음</span><span class="inner">${esc(innerText(d.text))}</span>` : esc(d.text)}<span class="dl-t mono" title="편집 타임라인 기준 대사 위치">${fs2(a)}–${fs2(b)}초 · ${fs2(b - a)}초</span><button class="btn sm ghostbtn" type="button" data-dsel="${d.key}" title="타임라인에서 이 대사 고르기">고르기</button><button class="btn sm danger ghostbtn" type="button" data-ddel="${d.key}" title="이 대사 지우기 (Ctrl+Z로 되돌리기)">지우기</button>${dlgTrHtmlD(d)}</div>`; };
@@ -655,18 +662,18 @@ ${scenLocked() ? `  <section class="panel">
       ${subsOf(c.desc).length ? `<dt>편집 자막</dt><dd>${subsOf(c.desc).map(t => `<span class="chip sub" title="영상 편집 때 넣을 이름 자막 — AI 생성에서는 무시">${esc(t)}</span>`).join(' ')}</dd>` : ''}
       ${c.costume ? `<dt>의상 (시트)</dt><dd>${c.costume.split('\n').map(l => { const n = charNames0().find(x => l.includes(x)); return `<span class="chip"${n ? ` data-who="${esc(n)}"` : ''} style="color:${whoColor(n)};border-color:${whoColor(n)}">${esc(l)}</span>`; }).join(' ')}</dd>` : sc.costume ? `<dt>씬 의상 메모</dt><dd style="white-space:pre-line">${esc(sc.costume)}</dd>` : ''}
       ${c.snd ? `<dt>노래·효과음</dt><dd>${esc(c.snd)}</dd>` : ''}
-      <dt>생성 단위</dt><dd>${units.length ? units.map(u => `<button class="btn sm" type="button" data-gounit="${u.id}">${u.id}</button>`).join(' ') : '<span class="note">아직 없음 — 타임라인 ‘생성 단위’ 줄에서 우클릭해 추가</span>'}</dd>
+      <dt>생성 단위</dt><dd>${units.length ? units.map(u => `<button class="btn sm" type="button" data-gounit="${u.id}">${u.id}</button>`).join(' ') : '<span class="note">아직 없음 — ‘컷 목록’ 탭에서 만들 수 있습니다</span>'}</dd>
     </dl>
   </section>
 ` : `  <section class="panel scen-edit">
-    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm lockbtn on" type="button" id="cScenLock" title="고친 내용은 바로 저장됩니다 — 눌러서 다시 잠그기">${LOCK_OFF} 편집 중 · 저장하고 잠그기</button></div>
+    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm lockbtn on" type="button" id="cScenLock" title="고친 내용은 바로 저장됩니다 — 다 됐으면 눌러서 잠그기">${LOCK_OFF} 고치는 중 · 다 됐으면 잠그기</button></div>
     <div class="form">
       <label class="f half">카메라 (샷)<input data-cf="shot" value="${esc(c.shot || '')}"></label>
       <label class="f half">장소<input data-cf="loc" value="${esc(c.loc || '')}"></label>
-      <label class="f full">장면 설명 <span class="note">— &lt;이름 소개 폰트&gt;처럼 꺾쇠로 쓰면 편집 자막으로 분리됩니다</span><textarea data-cf="desc">${esc(c.desc || '')}</textarea></label>
-      <div class="f half"><span>등장 <span class="note">— ＋로 고르기 · 우클릭으로 빼기</span></span>${tagEditor(c, 'cast')}</div>
+      <label class="f full">장면 설명 <span class="note">— &lt;꺾쇠&gt; 안 글은 편집 자막으로 따로 빠짐</span><textarea data-cf="desc">${esc(c.desc || '')}</textarea></label>
+      <div class="f half"><span>등장 <span class="note">— ＋ 고르기 · 우클릭 빼기</span></span>${tagEditor(c, 'cast')}</div>
       <label class="f half">노래·효과음<input data-cf="snd" value="${esc(c.snd || '')}"></label>
-      <div class="f full"><span>의상 (시트) <span class="note">— ＋로 고르기 · 우클릭으로 빼기 · 목록은 설정 탭에서 관리</span></span>${tagEditor(c, 'costume')}</div>
+      <div class="f full"><span>의상 <span class="note">— ＋ 고르기 · 우클릭 빼기 (목록은 설정 탭)</span></span>${tagEditor(c, 'costume')}</div>
     </div>
     <h3 style="margin-top:10px">대사 <span class="note">(이 컷에서 시작하는 대사)</span><span class="spacer"></span><button class="btn sm" type="button" id="cDlgAdd"${isLocked('dlg') ? ' disabled title="대사 줄이 잠겨 있습니다"' : ''}>＋ 대사 추가</button></h3>
     <div class="dedit">${dlgSorted().filter(d => { const a = dlgRange(d)[0]; return a >= ES[i] - 1e-3 && (a < ES[i] + L - 1e-3 || (i === C().length - 1 && a <= ES[i] + L)); }).map(d => { const r = dlgTrD(d) || { en: '', back: '' }; return `<div class="drow" data-dek="${d.key}">
@@ -677,14 +684,14 @@ ${scenLocked() ? `  <section class="panel">
       <span class="lg">해석</span><input class="dtext" data-df="back" value="${esc(r.back || '')}" placeholder="영어를 다시 한국어로"></div>`; }).join('') || '<p class="note">이 컷에서 시작하는 대사가 없습니다.</p>'}</div>
   </section>
 `}  <section class="panel">
-    <h3>배치도 <span class="spacer"></span><button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '배치도 편집 잠금 풀기' : '눌러서 다시 잠그기 (고친 내용은 바로 저장됨)'}">${planLocked() ? LOCK_ON + ' 배치도 잠김' : LOCK_OFF + ' 편집 중 · 저장하고 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
-    <div id="mapBox"></div>
+    <h3>배치도 <span class="spacer"></span><button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '인물·카메라 위치를 고치려면 누르세요' : '고친 내용은 바로 저장됩니다 — 다 됐으면 눌러서 잠그기'}">${planLocked() ? LOCK_ON + ' 잠김 · 눌러서 고치기' : LOCK_OFF + ' 고치는 중 · 다 됐으면 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
+    ${psub('평면도 위에 인물과 카메라의 위치·방향을 표시합니다. 시간마다 저장하면 움직임이 됩니다.')}<div id="mapBox"></div>
   </section>
   <section class="panel genbox" id="cGen">${genBox('c', c)}</section>
   ${units.map(u => `<section class="panel genbox" data-gu="${u.id}">${genBox('u', u)}</section>`).join('')}
   <section class="panel">
-    <h3>레퍼런스 <span class="spacer"></span><button class="btn sm" type="button" id="cCopyRefs">목록 복사</button><button class="btn sm" type="button" id="cPickRefs">레퍼런스 고르기</button></h3>
-    ${(c.refs || []).length ? refGroups(c.refs.filter(k => P.refs[k])) : '<p class="note">고른 레퍼런스가 없습니다.</p>'}
+    <h3>레퍼런스 <span class="spacer"></span><button class="btn sm" type="button" id="cCopyRefs" title="이 컷 레퍼런스 이름 목록을 복사">목록 복사</button><button class="btn sm" type="button" id="cPickRefs">레퍼런스 고르기</button></h3>
+    ${psub('이 컷에 쓰는 인물·배경·소품 이미지입니다.')}${(c.refs || []).length ? refGroups(c.refs.filter(k => P.refs[k])) : '<div class="pempty">아직 없습니다 — ‘레퍼런스 고르기’로 이 컷에 쓸 이미지를 고르세요</div>'}
   </section>`;
   // events
   $('cScenLock').onclick = () => { const was = scenLocked(); P.lockScen = !was; mksCache = null; touch(true); renderCutPane(); const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; toast(was ? '시나리오 편집 잠금을 풀었습니다 — 고친 내용은 바로 저장됩니다' : '저장하고 잠갔습니다'); };
@@ -866,40 +873,39 @@ function mapTick() { if (mapRedraw && tab === 'cut' && !mdrag && $('map')) { map
 const mkName = k => (MKS().find(x => x[0] === k) || [])[1] || k;
 const mkCol = k => k === 'cam' ? CAM_COLOR : whoColor(mkName(k));
 function mapHelp(c, m) {
-  const tool = mapTool === 'e' ? '<b>E 회전</b>' : '<b>W 이동</b>';
-  if (!mapSel || !m[mapSel.k]) return `지금 도구: ${tool} — 인물이나 카메라를 눌러 고른 뒤 <b>W</b> 이동 · <b>E</b> 회전으로 고치고 <b>S</b>를 누르면 그 시간에 위치·방향 키가 들어갑니다.`;
+  if (planLocked()) return '';
+  if (!mapSel || !m[mapSel.k]) return `<b>①</b> 인물이나 카메라를 누르고 → <b>②</b> 끌어서 옮기거나 돌리고 → <b>③</b> <b>S</b>로 지금 시간에 저장`;
   const nm = mkName(mapSel.k), p = m[mapSel.k], pd = pendFor(c, mapSel.k);
-  return `<b>${esc(nm)}</b> 선택 · 지금 도구: ${tool} · 키 ${hasKeys(p) ? p.keys.length + '개' : '없음'}`
-    + (pd ? ' · <span class="bad">바뀐 자세가 아직 키로 저장되지 않음 — S를 누르세요 (시간을 옮기면 사라짐)</span>' : '')
-    + ` — <b>S</b> 키 넣기 · 키 막대의 깃발을 누르면 그 키로 이동, Shift+끌기로 시간 옮기기, 고른 뒤 <b>Delete</b>로 지우기`;
+  return `<b>${esc(nm)}</b> 고름 · 저장된 자세 ${hasKeys(p) ? p.keys.length + '개' : '없음'}`
+    + (pd ? ' · <span class="bad">바뀐 자세를 아직 저장 안 함 — S를 누르세요</span>' : ' — 끌어서 고친 뒤 <b>S</b>로 저장');
 }
 function renderMap() {
   const box = $('mapBox'); if (!box) { mapRedraw = keyBarTick = null; return; } const c = C()[cur];
   if (mapSel && mapSel.cut !== c.id) mapSel = null;
   if (mapPend && mapPend.cut !== c.id) mapPend = null;
-  if (!c.plan || !P.refs[c.plan]) { mapRedraw = keyBarTick = null; box.innerHTML = '<p class="note">이 컷에 쓸 배치도(평면도 이미지)를 위에서 고르세요.</p>'; return; }
+  if (!c.plan || !P.refs[c.plan]) { mapRedraw = keyBarTick = null; box.innerHTML = '<div class="pempty">위 오른쪽에서 이 컷의 평면도를 고르세요 — 목록은 레퍼런스 탭 ‘배경’에 넣은 이미지입니다</div>'; return; }
   const m = c.marks || (c.marks = {});
   const lanes = MKS().filter(([k]) => m[k]);
   box.innerHTML = `<div class="map" id="map" tabindex="0"><img id="mapImg" src="${urlOf(P.refs[c.plan].file)}" alt=""></div>
-   <div class="keybar" id="keyBar" title="끌어서 시간 이동 · 깃발: 그 키로 이동 · Shift+깃발 끌기: 키 시간 옮기기">
+   <div class="keybar" id="keyBar" title="끌어서 시간 이동 · 깃발(저장한 자세)을 누르면 그 시간으로 · Shift+깃발 끌기: 저장 시간 옮기기">
      <div class="kb-ruler" id="kbRuler"></div>
      ${lanes.map(([k, l, col]) => `<div class="kb-lane${mapSel && mapSel.k === k ? ' sel' : ''}" data-lane="${k}"><span class="kb-name" data-who="${esc(k === 'cam' ? 'cam' : l)}" style="color:${k === 'cam' ? 'var(--fg)' : col}">${esc(k === 'cam' ? '카메라' : l)}</span><div class="kb-track" data-k="${k}"></div></div>`).join('')}
      <i class="kb-ph" id="kbPh"></i>
    </div>
    <div class="row keybtns">
-     ${planLocked() ? '<span class="note">' + LOCK_ON + ' 잠김 — 보기·재생만 됩니다. 위 ‘배치도 잠김’을 눌러 풀면 고칠 수 있습니다.</span>' : ''}
-     <button class="btn sm${mapTool === 'w' ? ' on' : ''}" type="button" id="tW" title="이동 (W)"${planLocked() ? ' hidden' : ''}>W 이동</button>
-     <button class="btn sm${mapTool === 'e' ? ' on' : ''}" type="button" id="tE" title="회전 (E)"${planLocked() ? ' hidden' : ''}>E 회전</button>
-     <button class="btn sm primary" type="button" id="kSet" title="지금 시간에 위치·방향 키 (S)"${mapSel && !planLocked() ? '' : ' disabled'}${planLocked() ? ' hidden' : ''}>◆ 키 넣기 (S)</button>
-     <button class="btn sm" type="button" id="kPrev"${mapSel ? '' : ' disabled'}>◀ 이전 키</button><button class="btn sm" type="button" id="kNext"${mapSel ? '' : ' disabled'}>다음 키 ▶</button>
-     <button class="btn sm" type="button" id="kDel"${mapSel && mapSel.ki != null && !planLocked() ? '' : ' disabled'}${planLocked() ? ' hidden' : ''}>고른 키 지우기</button>
+     ${planLocked() ? '<span class="note">' + LOCK_ON + ' 보기만 됩니다 — 고치려면 위 ‘잠김 · 눌러서 고치기’</span>' : ''}
+     <button class="btn sm${mapTool === 'w' ? ' on' : ''}" type="button" id="tW" title="끌어서 옮기기 (W)"${planLocked() ? ' hidden' : ''}>이동 W</button>
+     <button class="btn sm${mapTool === 'e' ? ' on' : ''}" type="button" id="tE" title="끌어서 방향 돌리기 (E)"${planLocked() ? ' hidden' : ''}>회전 E</button>
+     <button class="btn sm primary" type="button" id="kSet" title="지금 시간에 이 위치·방향을 저장 (S)"${mapSel && !planLocked() ? '' : ' disabled'}${planLocked() ? ' hidden' : ''}>◆ 지금 자세 저장 S</button>
+     <button class="btn sm" type="button" id="kPrev" title="앞에 저장한 자세로"${mapSel ? '' : ' disabled'}>◀ 이전</button><button class="btn sm" type="button" id="kNext" title="다음에 저장한 자세로"${mapSel ? '' : ' disabled'}>다음 ▶</button>
+     <button class="btn sm" type="button" id="kDel"${mapSel && mapSel.ki != null && !planLocked() ? '' : ' disabled'}${planLocked() ? ' hidden' : ''} title="고른 깃발(저장한 자세) 지우기 (Delete)">이 자세 지우기</button>
      <span class="spacer"></span><span class="mono ks-t" id="ksT"></span>
    </div>
-   <p class="note maphelp" id="mapHelp">${mapHelp(c, m)}</p>
+   <p class="note maphelp" id="mapHelp">${mapHelp(c, m)}</p>${planLocked() ? '' : phint('<ul><li><b>W</b> 옮기기 · <b>E</b> 돌리기 · <b>S</b> 지금 시간에 저장 · <b>Delete</b> 고른 자세 지우기 · <b>Esc</b> 고르기 풀기</li><li>아래 막대의 깃발이 저장한 자세입니다. 누르면 그 시간으로 가고, Shift+끌기로 시간을 옮깁니다.</li><li>저장한 자세 사이는 자연스럽게 이어져 움직임이 됩니다. 시간을 옮기면 저장 안 한 변경은 사라집니다.</li></ul>', '단축키 · 깃발')}
    <div class="legend">${MKS().filter(([k]) => m[k] || mkAllowed(k, c)).map(([k, l, col]) => `<span data-who="${esc(k === 'cam' ? 'cam' : l)}" title="${k === 'cam' ? '카메라 (검정 고정)' : '우클릭: 색 바꾸기'}"><i class="dot" style="background:${col}${k === 'cam' ? ';box-shadow:0 0 0 1px var(--fg)' : ''}"></i> ${l}</span>`).join(' ')}<span class="spacer"></span>
-   ${mapSel && hasKeys(m[mapSel.k]) && !planLocked() ? '<button class="btn sm" type="button" id="kClear">이 표시의 키 모두 지우기</button>' : ''}
+   ${mapSel && hasKeys(m[mapSel.k]) && !planLocked() ? '<button class="btn sm" type="button" id="kClear">이 표시의 저장 모두 지우기</button>' : ''}
    ${planLocked() ? '' : MKS().filter(([k]) => !m[k] && mkAllowed(k, c)).map(([k, l]) => `<button class="btn sm" type="button" data-add="${k}">＋ ${l}</button>`).join('')}
-   ${Object.keys(m).length && !planLocked() ? `<select class="sel" id="mkDel"><option value="">빼기…</option>${MKS().filter(([k]) => m[k]).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>` : ''}</div>`;
+   ${Object.keys(m).length && !planLocked() ? `<select class="sel" id="mkDel"><option value="">표시 빼기…</option>${MKS().filter(([k]) => m[k]).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>` : ''}</div>`;
   const img = $('mapImg'), map = $('map');
   const WH = () => [img.naturalWidth || 1600, img.naturalHeight || 1000];
   const asp = () => { const [W, H] = WH(); return H / W; };
@@ -1024,7 +1030,7 @@ function mapKey(key) {
   }
   if (key === 'escape') { if (mapPend) mapPend = null; else mapSel = null; re(); return true; }
   if (key === 'delete' || key === 'backspace') {
-    if (!hasKeys(p)) { toast('키가 없습니다. 표시를 빼려면 ‘빼기…’를 쓰세요', 3000); return true; }
+    if (!hasKeys(p)) { toast('저장한 자세가 없습니다. 표시를 빼려면 ‘표시 빼기…’를 쓰세요', 3000); return true; }
     if (mapSel.ki == null) { const i = keyAt(p, u); if (i < 0) { toast('지울 키를 키 막대에서 고르세요', 3000); return true; } mapSel.ki = i; }
     histBefore(`${c.id} ${mkName(mapSel.k)} 키 지우기`); const q = p.keys[mapSel.ki]; p.keys.splice(mapSel.ki, 1);
     if (!p.keys.length) { delete p.keys; p.x = q.x; p.y = q.y; p.a = q.a; } else syncBase(p);
@@ -1132,9 +1138,10 @@ function renderUnitPane0() {
       <div class="takes"${isImg(pr) ? ' hidden' : ''}>${(u.takes || []).map(t => `<span class="take${t.file === u.pick ? ' sel' : ''}"><button type="button" data-pick="${esc(t.file)}">${t.file === u.pick ? '● ' : ''}${esc(t.name)}</button><button class="x" type="button" data-unpick="${esc(t.file)}" title="목록에서 빼기 (파일은 남음)">✕</button></span>`).join('') || '<p class="note">생성형 AI 모델로 만든 영상을 가져오면 생성영상\\' + u.id + ' 폴더로 복사되고, 프리비즈와 함께 재생됩니다.</p>'}</div>
     </section>`;
   }
-  pane.innerHTML = `<section class="panel"><h3>생성 단위 ${P.units.length}개<span class="spacer"></span><button class="btn sm" type="button" id="uNewCut">현재 컷으로 만들기</button><button class="btn sm" type="button" id="uNewScene">현재 씬 전체로 만들기</button><button class="btn sm" type="button" id="uAutoSplit" title="현재 씬을 컷 경계에서 끊어, 고른 모델의 최대 길이 안으로 자동으로 나눕니다">현재 씬 자동 나누기</button></h3>
+  pane.innerHTML = `<div class="ubar"><button class="btn sm" type="button" id="uBack">‹ 컷 목록</button><span class="note">생성 단위 — 모델 · 레퍼런스 · 프롬프트 · 생성 영상</span></div><section class="panel"><h3>생성 단위 ${P.units.length}개<span class="spacer"></span><button class="btn sm" type="button" id="uNewCut">현재 컷으로 만들기</button><button class="btn sm" type="button" id="uNewScene">현재 씬 전체로 만들기</button><button class="btn sm" type="button" id="uAutoSplit" title="현재 씬을 컷 경계에서 끊어, 고른 모델의 최대 길이 안으로 자동으로 나눕니다">현재 씬 자동 나누기</button></h3>
     ${psub('AI 모델에 한 번에 넣을 구간입니다. 컷 몇 개를 묶어 만들고, 줄을 누르면 아래에서 자세히 봅니다.')}
     ${P.units.length ? `<div style="overflow:auto"><table class="ul"><thead><tr><th>단위</th><th>구간</th><th>길이</th><th>모델</th><th>컷</th><th>상태</th><th>테이크</th><th>점검</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">아래 타임라인의 ‘생성 단위’ 줄에서 원하는 구간을 끌면 만들어집니다. 예: 0초부터 15초까지 끌면 생성형 AI 모델에 한 번에 넣을 묶음이 됩니다.</p>'}</section>${det}`;
+  $('uBack').onclick = () => setTab('list');
   pane.querySelectorAll('tr[data-u]').forEach(tr => tr.onclick = () => { selUnit = tr.dataset.u; renderUnitPane(); renderTimeline(); const [a] = unitRange(P.units.find(x => x.id === selUnit)); seekE(a); scrollTo(a); });
   $('uNewCut').onclick = () => createUnit(ES[cur], ES[cur] + len(cur));
   $('uNewScene').onclick = () => { const sc = C()[cur].scene, idx = C().map((c, k) => c.scene === sc ? k : -1).filter(k => k >= 0); createUnit(ES[idx[0]], ES[idx[idx.length - 1]] + len(idx[idx.length - 1])); };
@@ -2765,7 +2772,7 @@ function boot2() {
   pps = V.pps > 0 ? Math.max(2, Math.min(PPSMAX, V.pps)) : Math.max(4, Math.min(40, ($('tl').clientWidth - 110) / 60));
   const c0 = Math.max(0, Math.min(C().length - 1, V.cur | 0)), t0 = Math.max(ES[c0], Math.min(ES[c0] + len(c0) - FR * .5, +V.et || 0));
   cur = c0; et = t0;
-  if (V.tab && TABS.includes(V.tab)) { tab = V.tab; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); for (const k of TABS) $('pane-' + k).hidden = k !== tab; }
+  if (V.tab && TABS.includes(V.tab)) { tab = V.tab; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tabBtnOf(tab))); for (const k of TABS) $('pane-' + k).hidden = k !== tab; }
   renderTimeline(); setCut(c0, { force: true, scroll: false }); renderPane(); seekE(t0, true);
   requestAnimationFrame(() => { if (V.sl != null) $('tl').scrollLeft = V.sl; if (V.st != null) $('tl').scrollTop = V.st; });
   lenUndo = []; lenRedo = []; histSync();
