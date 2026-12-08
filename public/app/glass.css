@@ -3,19 +3,19 @@
 
 /* --- 색: 단단한 면(타임라인 블록·고정 라벨용) + 유리 면 --- */
 :root,:root[data-theme="dark"]{
-  --bg:#101820; --panel:#16212b; --card:#1c2834; --panel2:#1c2834; --line:#283848; --fg:#f0f5f7; --muted:#a9bccb; --dim:#7394ac;
-  --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#9fc0d6; --accent-hi:#d4e4ee; --accent-ink:#101820;
+  --bg:#070b0f; --panel:#0c1218; --card:#121a22; --panel2:#121a22; --line:#1f2b37; --fg:#eef3f6; --muted:#a3b6c5; --dim:#6f8aa0;
+  --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#8fb8d6; --accent-hi:#cfe2ef; --accent-ink:#070b0f;
   --info:#8fb6d3; --ok:#8fd0a2; --warn:#e8c872; --bad:#f2937f; --rev:#b9b0ee;
-  --glass:rgba(240,245,247,.035); --glass-2:rgba(240,245,247,.085); --gline:rgba(240,245,247,.13);
-  --ghi:inset 0 1px 0 rgba(255,255,255,.14);
-  --gshadow:0 20px 44px -22px rgba(0,0,0,.75);
-  --blob1:#101820; --blob2:#7394ac; --blob3:#354b60;
+  --glass:rgba(240,245,247,.03); --glass-2:rgba(240,245,247,.07); --gline:rgba(240,245,247,.11);
+  --ghi:inset 0 1px 0 rgba(255,255,255,.11);
+  --gshadow:0 20px 44px -22px rgba(0,0,0,.85);
+  --blob1:#070b0f; --blob2:#4f6f88; --blob3:#22364a;
   color-scheme:dark;
 }
 :root[data-theme="gray"]{
   --bg:#2b3946; --panel:#334453; --card:#3b4d5e; --panel2:#3b4d5e; --line:#4a5e71; --fg:#f0f5f7; --muted:#c3d3de; --dim:#94abbd;
   --hover:#46596b; --line2:#566b7f;
-  --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#b8d0de; --accent-hi:#e3eef4; --accent-ink:#101820;
+  --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#a9cbe2; --accent-hi:#e3eef4; --accent-ink:#101820;
   --info:#a6c7de; --ok:#9fd8ae; --warn:#f0cf6e; --bad:#ff9a87; --rev:#cdc4f5;
   --glass:rgba(240,245,247,.06); --glass-2:rgba(240,245,247,.13); --gline:rgba(240,245,247,.2);
   --ghi:inset 0 1px 0 rgba(255,255,255,.22);
@@ -42,7 +42,7 @@ body{--f-mono:"JetBrains Mono",Consolas,"Cascadia Mono",monospace;font-family:"P
 body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
   background:radial-gradient(55% 70% at 4% 96%,var(--blob2),transparent 68%),radial-gradient(60% 70% at 22% 70%,var(--blob3),transparent 72%),radial-gradient(45% 50% at 92% 6%,var(--blob1),transparent 70%);
   filter:blur(40px)}
-:root[data-theme="dark"] body::before,:root:not([data-theme]) body::before{opacity:.75}
+:root[data-theme="dark"] body::before,:root:not([data-theme]) body::before{opacity:.6}
 .app{position:relative;z-index:0;gap:0;padding:8px;row-gap:0}
 
 /* --- 유리 면 --- */
@@ -98,7 +98,7 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 /* ===== 타임라인 색 배치 (네이비 · 스틸 블루 · 오프화이트) =====
    줄마다 고유 색: 생성 단위·생성 영상 = 블루 / 프리비즈 = 회색 / 오디오 = 하늘 / 상태 = 뜻 색.
    색만으로 알리지 않도록 라벨 앞 막대 + 글자를 함께 씀. */
-:root,:root[data-theme="dark"]{--tk-gen:#9fc0d6;--tk-pv:#7f8b96;--tk-au:#b8d0de;--tk-dl:#a9a2e6;--tk-st:#7f8b96;
+:root,:root[data-theme="dark"]{--tk-gen:#8fb8d6;--tk-pv:#7f8b96;--tk-au:#b8d0de;--tk-dl:#a9a2e6;--tk-st:#7f8b96;
   --st-wait:#6d7f8f;--st-gen:#e8c872;--st-rev:#b9b0ee;--st-done:#8fd0a2;--lane-alt:rgba(240,245,247,.018)}
 :root[data-theme="gray"]{--tk-gen:#b8d0de;--tk-pv:#a3b0bb;--tk-au:#cfe0ea;--tk-dl:#c3bcf3;--tk-st:#c3d3de;
   --st-wait:#94abbd;--st-gen:#f0cf6e;--st-rev:#cdc4f5;--st-done:#9fd8ae;--lane-alt:rgba(240,245,247,.03)}
@@ -120,21 +120,25 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 .trk.stl .lane,.trk.dlgs .lane{background:var(--lane-alt)}
 .trk.scn .blk.sc{background:color-mix(in srgb,var(--fg) 5%,var(--card));border-color:var(--line);border-radius:6px}
 
+/* 레이블 색 섞는 정도: 라이트는 옅게, 그레이·다크는 진하게 (어두운 바탕에서 색이 묻히지 않게) */
+:root{--mx-un:26%;--mx-gv:24%;--mx-th:22%}
+:root[data-theme="gray"]{--mx-un:40%;--mx-gv:38%;--mx-th:32%}
+:root[data-theme="dark"],:root:not([data-theme]){--mx-un:42%;--mx-gv:40%;--mx-th:34%}
 /* 블록 공통: 둥근 모서리 */
 .blk{border-radius:6px}
 
 /* 생성 단위: 옅은 블루 면 + 왼쪽 진한 막대, 글자는 본문 색 */
-.blk.un{background:color-mix(in srgb,var(--lc) 26%,var(--card));border:1px solid color-mix(in srgb,var(--lc) 55%,transparent);
+.blk.un{background:color-mix(in srgb,var(--lc) var(--mx-un),var(--card));border:1px solid color-mix(in srgb,var(--lc) 55%,transparent);
   box-shadow:inset 3px 0 0 var(--lc);color:var(--fg);padding-left:8px}
-.blk.un .ln b{color:color-mix(in srgb,var(--lc) 45%,var(--fg))}
+.blk.un .ln b{color:var(--fg)}
 .blk.un .ln.note{color:var(--muted)}
 .blk.un.cur{box-shadow:inset 3px 0 0 var(--lc),inset 0 0 0 2px var(--accent);border-color:var(--accent)}
 .blk.un.bad{box-shadow:inset 3px 0 0 var(--bad),inset 0 0 0 1px var(--bad)}
 
 /* 생성 영상: 블루 테두리 클립 / 아직 없으면 점선 */
-.blk.gv.clip{background:color-mix(in srgb,var(--lc) 24%,var(--card));border-color:color-mix(in srgb,var(--lc) 75%,transparent);box-shadow:inset 0 -3px 0 var(--lc)}
+.blk.gv.clip{background:color-mix(in srgb,var(--lc) var(--mx-gv),var(--card));border-color:color-mix(in srgb,var(--lc) 75%,transparent);box-shadow:inset 0 -3px 0 var(--lc)}
 .blk.gv.clip .cnm{color:var(--fg);text-shadow:none}
-.blk.th.clip{background:color-mix(in srgb,var(--lc) 22%,var(--card))}
+.blk.th.clip{background:color-mix(in srgb,var(--lc) var(--mx-th),var(--card))}
 .blk.gempty{border:1px dashed color-mix(in srgb,var(--tk-gen) 45%,var(--line));background:color-mix(in srgb,var(--tk-gen) 5%,transparent);color:color-mix(in srgb,var(--tk-gen) 55%,var(--muted));border-radius:6px}
 
 /* 프리비즈: 회색 테두리 */
