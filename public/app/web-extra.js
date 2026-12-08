@@ -46,7 +46,7 @@ st.textContent += `
 .tour-dim{position:fixed;z-index:1000;background:rgba(6,9,13,.46);-webkit-backdrop-filter:blur(6px) saturate(.85);backdrop-filter:blur(6px) saturate(.85);
   transition:left 440ms cubic-bezier(.22,1,.36,1),top 440ms cubic-bezier(.22,1,.36,1),width 440ms cubic-bezier(.22,1,.36,1),height 440ms cubic-bezier(.22,1,.36,1)}
 :root[data-theme="light"] .tour-dim{background:rgba(40,44,52,.3)}
-.tour-ring{position:fixed;z-index:1001;pointer-events:none;border-radius:12px;box-shadow:0 0 0 2px var(--accent-hi),0 0 0 6px color-mix(in srgb,var(--accent-hi) 28%,transparent),0 0 34px color-mix(in srgb,var(--accent-hi) 45%,transparent);
+.tour-ring{position:fixed;z-index:1001;pointer-events:auto;cursor:default;border-radius:12px;box-shadow:0 0 0 2px var(--accent-hi),0 0 0 6px color-mix(in srgb,var(--accent-hi) 28%,transparent),0 0 34px color-mix(in srgb,var(--accent-hi) 45%,transparent);
   transition:left 440ms cubic-bezier(.22,1,.36,1),top 440ms cubic-bezier(.22,1,.36,1),width 440ms cubic-bezier(.22,1,.36,1),height 440ms cubic-bezier(.22,1,.36,1),opacity .2s ease}
 .tour-arrow{position:fixed;z-index:1003;width:36px;height:36px;pointer-events:none;color:#f2f5f8;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent-hi) 70%,transparent)) drop-shadow(0 2px 3px rgba(0,0,0,.35));
   transform:rotate(var(--rot,0deg));animation:tourBob 1.1s ease-in-out infinite;opacity:1}
@@ -97,32 +97,25 @@ st.textContent += `
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const $q = s => document.querySelector(s);
   const cutsTo = async (how, step) => {
-    if ((w.P.units || []).length && !confirm('컷을 새로 나누면 지금 컷과 생성 단위가 바뀝니다. 계속할까요?')) return;
+    if (((w.P.units || []).length || (w.P.cuts || []).length > 1) && !confirm('컷을 새로 나누면 지금 컷과 생성 단위가 새로 만들어집니다. (실행 취소로 되돌릴 수 있어요) 계속할까요?')) return;
     try { await w.saveNow(); try { sessionStorage.setItem('jb-undo-carry', JSON.stringify({ pid: localStorage.getItem('jb-web-pid'), s: w.snap(), label: '컷 나누기' })); } catch {} const k = await window.board.webCuts(how, step); if (k) location.reload(); else sessionStorage.removeItem('jb-undo-carry'); }
     catch (e) { alert(e.message); }
   };
+  window.__cutsTo = cutsTo;
   // 도트 화살표 (아래를 가리키는 9×9 점, 첫 화면 숫자 판과 같은 둥근 점)
   const AR = ['...###...', '...###...', '...###...', '...###...', '#########', '.#######.', '..#####..', '...###...', '....#....'];
   const ARROW = `<svg viewBox="0 0 9 9" width="36" height="36" aria-hidden="true">${AR.flatMap((r, y) => [...r].map((c, x) => c === '#' ? `<circle cx="${x + .5}" cy="${y + .5}" r=".36" fill="currentColor"/>` : '')).join('')}</svg>`;
   const TRI = d => `<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="${d === 'l' ? 'M7 1.5 2.5 5 7 8.5z' : 'M3 1.5 7.5 5 3 8.5z'}" fill="currentColor"/></svg>`;
 
   const STEPS = [
-    { t: ['.homelink', '#projTitle', '#bProjects'], h: '프로젝트 이름', b: () => `<p>맨 위 왼쪽이 지금 프로젝트 이름입니다.</p><p class="tnote">새 프로젝트는 이름을 정해 <b>저장</b>해야 프로젝트 목록에 남습니다.</p>`,
-      act: () => isSample() ? '' : `<input type="text" id="tName" value="${esc(w.P.title)}" style="flex:1;min-width:160px"><button class="btn sm primary" type="button" id="tNameOk">이름 저장</button>`,
-      bind: c => { const ok = c.querySelector('#tNameOk'); if (!ok) return; const inp = c.querySelector('#tName');
-        inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); };
-        ok.onclick = async () => { const v = inp.value.trim(); if (!v) return; w.P.title = v; const t = document.getElementById('projTitle'); if (t) t.textContent = v; document.title = document.title.replace(/^.*? — /, v + ' — '); await w.saveNow('manual'); w.toast('저장했습니다 — 프로젝트 목록에 남습니다'); }; } },
+    { t: ['.homelink', '#projTitle', '#bProjects'], h: '프로젝트 이름', b: () => `<p>맨 위 왼쪽이 지금 프로젝트 이름입니다.</p><p class="tnote">새 프로젝트는 이름을 정해 <b>저장</b>해야 프로젝트 목록에 남습니다.</p>` },
     { t: ['#bSave', '#lastSave'], h: '저장', b: () => `<p>고치면 <b>자동으로 이 브라우저에 저장</b>됩니다. 5분마다 사본도 따로 남습니다.</p><p class="tnote">바로 저장하려면 이 버튼이나 Ctrl+S. 마지막으로 저장한 시간이 옆에 보입니다.</p>` },
-    { t: '#themeSeg', h: '화면 색', b: () => `<p>라이트 · 그레이 · 다크 중에 고르세요.</p><p class="tnote">누르거나, 누른 채 옆으로 끌어서 바꿀 수 있습니다. 지금 바로 눌러 봐도 됩니다.</p>`, live: true },
+    { t: '#themeSeg', h: '화면 색', b: () => `<p>라이트 · 그레이 · 다크 중에 고르세요.</p><p class="tnote">누르거나, 누른 채 옆으로 끌어서 바꿀 수 있습니다.</p>`, live: true },
     { t: '[aria-label="팀 공유"]', h: '팀 공유', b: () => `<p>내 작업을 <b>공유 파일</b>로 보내고, 팀원이 보낸 파일을 가져옵니다.</p><p class="tnote">씬 · 항목을 골라 필요한 부분만 주고받을 수 있습니다.</p>` },
     { t: '[aria-label="내보내기"]', h: '내보내기', b: () => `<p><b>프로젝트 ZIP 받기</b> 다른 컴퓨터에서 이어서 작업<br><b>프리미어 XML</b> 편집 프로그램으로 가져가기<br><b>생성 패키지 만들기</b> 단위마다 프롬프트 · 참조 이미지 · 프리비즈를 폴더로 묶기</p>` },
     { t: '#mb', h: '미디어 브라우저', b: () => `<p>내 PC 폴더를 연결하거나 이 프로젝트에 넣은 파일을 둘러봅니다.</p><p class="tnote">영상 · 이미지 · 소리를 타임라인으로 끌어다 놓으면 들어갑니다. (크롬 · 엣지)</p>` },
-    { t: '#leftMon', h: '프리비즈와 생성 영상', b: () => `<p>왼쪽은 <b>3D 프리비즈</b>(릴), 오른쪽은 AI로 만든 <b>생성 영상</b>입니다. 같은 시간으로 함께 재생해 비교합니다.</p><p class="tnote">아래 버튼으로 위아래 · 양옆 · 작은 화면 띄우기로 보는 방식을 바꿉니다.</p>`,
-      act: () => isSample() ? '' : `<button class="btn sm${w.P.previs ? '' : ' primary'}" type="button" id="tPv">${w.P.previs ? '다른 프리비즈 영상으로 바꾸기' : '프리비즈 영상 고르기'}</button>`,
-      bind: c => { const b = c.querySelector('#tPv'); if (b) b.onclick = () => { w.setTab('set'); const s = document.getElementById('sPrevis'); if (s) s.click(); }; } },
-    { t: '.trk.thumbs', h: '컷 나누기', b: () => `<p>프리비즈 줄의 블록 하나가 <b>컷</b>입니다.</p><p class="tnote">장면이 바뀌는 곳을 자동으로 찾거나, 장면구성표 CSV, 일정한 간격으로 나눌 수 있습니다. 나중에 설정 탭에서도 할 수 있어요.</p>`,
-      act: () => isSample() ? '' : `<button class="btn sm${w.P.previs && (w.P.cuts || []).length <= 1 ? ' primary' : ''}" type="button" id="tDet"${w.P.previs ? '' : ' disabled title="프리비즈 영상을 먼저 넣으세요"'}>장면 바뀌는 곳 자동으로 찾기</button><button class="btn sm" type="button" id="tCsv">장면구성표 CSV로</button><a class="tnote" href="/sample/장면구성표_예시.csv" download>예시 CSV</a><span style="display:inline-flex;gap:4px;align-items:center"><input type="number" id="tStep" value="3" min="0.5" step="0.5" style="width:60px"><span class="tnote">초마다</span><button class="btn sm" type="button" id="tEven">일정하게 나누기</button></span>`,
-      bind: c => { const g = id => c.querySelector('#' + id); if (!g('tDet')) return; g('tDet').onclick = () => cutsTo('detect'); g('tCsv').onclick = () => cutsTo('csv'); g('tEven').onclick = () => cutsTo('even', +g('tStep').value); g('tStep').onkeydown = e => e.stopPropagation(); } },
+    { t: '#leftMon', h: '프리비즈와 생성 영상', b: () => `<p>왼쪽은 <b>3D 프리비즈</b>(릴), 오른쪽은 AI로 만든 <b>생성 영상</b>입니다. 같은 시간으로 함께 재생해 비교합니다.</p><p class="tnote">아래 버튼으로 위아래 · 양옆 · 작은 화면 띄우기로 보는 방식을 바꿉니다.</p><p class="tnote">프리비즈 영상은 나중에 넣어도 됩니다. 설정 탭 <b>3D 릴 영상</b>에서 고르거나, 파일을 타임라인 ‘프리비즈’ 줄에 끌어다 놓으세요.</p>` },
+    { t: '.trk.thumbs', h: '컷 나누기', b: () => `<p>프리비즈 줄의 블록 하나가 <b>컷</b>입니다.</p><p class="tnote">장면이 바뀌는 곳을 자동으로 찾거나, 장면구성표 CSV, 일정한 간격으로 나눌 수 있습니다. 프리비즈 영상을 넣은 뒤 설정 탭 <b>3D 릴 영상 → 컷 새로 나누기</b>에서 합니다.</p>` },
     { t: '.trk.units', h: '생성 단위 만들기', b: () => `<p><b>생성 단위</b>는 AI로 한 번에 만들 영상 구간입니다. 이 줄에서 원하는 구간을 끌면 하나가 생깁니다.</p><p class="tnote">위 ‘새 생성 단위 모델’에서 모델을 먼저 고르세요. 모델마다 만들 수 있는 길이가 달라서 거기에 맞춰집니다.</p>` },
     { t: '#tl', h: '레이블 색 바꾸기', b: () => `<p>클립을 <b>마우스 오른쪽 버튼</b>으로 누르면 레이블 색을 바꿀 수 있습니다.</p><p class="tnote">여러 개를 골라 한 번에 바꿀 수도 있어요. 줄 이름 옆 눈 · 자물쇠로 숨기거나 잠급니다.</p>` },
     { t: '#vu', h: '소리', b: () => `<p>A1~A3 줄에 소리를 넣을 수 있고, 재생하면 여기 게이지가 <b>소리 크기</b>를 보여 줍니다.</p><p class="tnote">왼쪽 경계선을 끌면 넓어집니다.</p>` },
@@ -138,8 +131,8 @@ st.textContent += `
     els.ring = document.createElement('div'); els.ring.className = 'tour-ring'; document.body.appendChild(els.ring);
     els.arrow = document.createElement('div'); els.arrow.className = 'tour-arrow'; els.arrow.innerHTML = ARROW; document.body.appendChild(els.arrow);
     els.card = document.createElement('div'); els.card.className = 'tour-card'; els.card.setAttribute('role', 'dialog'); els.card.setAttribute('aria-modal', 'true'); document.body.appendChild(els.card);
-    // 흐린 바깥을 누르면 아무 일도 없음 (뚫린 곳은 실제 화면이라 눌러 볼 수 있음)
-    els.dims.forEach(d => d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); }));
+    // 안내 중에는 화면을 눌러도 아무 일도 없음 (설명만, 만지는 건 안내를 닫은 뒤)
+    els.dims.concat(els.ring).forEach(d => d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); }));
   }
   // 짚을 곳: 선택자 하나 또는 여러 개(합친 범위) → 화면 위 사각형
   const vis = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
