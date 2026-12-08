@@ -259,11 +259,6 @@ async function newProjectId() { return 'p' + Date.now().toString(36) + Math.rand
 
 /* 컷 목록 만들기 (새 프로젝트) */
 function blankCut(id, scene, a, b) { return { id, scene, desc: '', shot: '', loc: '', snd: '', dialog: [], cast: [], srcIn: +a.toFixed(4), srcOut: +b.toFixed(4), len: null, fit: 'speed', status: '대기', tool: '', prompt: '', notes: '', refs: [], plan: '', marks: {}, costume: '' }; }
-function cutsFromBounds(bounds, total, perScene) {
-  const pts = [0, ...bounds.filter(t => t > 0.3 && t < total - 0.3), total].sort((x, y) => x - y).filter((t, i, a) => i === 0 || t - a[i - 1] >= 0.5);
-  const cuts = []; for (let i = 0; i + 1 < pts.length; i++) { const sn = 'S' + String(Math.floor(i / perScene) + 1).padStart(2, '0'); cuts.push(blankCut(`${sn}_C${String((i % perScene + 1) * 10).padStart(4, '0')}`, sn, pts[i], pts[i + 1])); }
-  return cuts;
-}
 // 원래 작품 전용 자동 고침(배치도·3D 프리비즈 교체)은 새 프로젝트·가져온 프로젝트에 돌지 않게 표시
 const DONE_MIG = { modelsV3: 1, modelsV4: 1, placeV1: 1, placeS01v2: 1, placeS01v3: 1, reelV2: 1, reelV3: 1 };
 function projectFrom(title, cuts, previs, on) {
@@ -387,43 +382,6 @@ async function createBlank() {
   localStorage.setItem('jb-guide-' + PID, '1');
   return openProject(PID);
 }
-/* 컷 경계 찾기: 프레임마다 장면 변화 점수(0~1)를 받아서
-   ① 아주 큰 변화(th 이상)는 무조건 경계
-   ② 작아도 앞뒤 프레임들보다 툭 튀는 변화(주변 보통 값의 여러 배)면 경계 — 같은 세트·비슷한 구도로 넘어가는 컷도 잡음
-   카메라가 계속 움직이는 구간(주변 값이 다 높음)은 튀지 않으므로 잘못 나누지 않음 */
-async function detectScores(blob) {
-  const r = await runFF(['-i', '/in/v', '-vf', "scale=320:-2,select='gte(scene,0)',metadata=print:key=lavfi.scene_score", '-an', '-f', 'null', '-'], { v: blob }, [], { allowFail: true });
-  const pts = []; let t = null;
-  for (const l of r.logs) {
-    const m = /pts_time:([0-9.]+)/.exec(l); if (m) { t = +m[1]; continue; }
-    const k = /lavfi\.scene_score=([0-9.]+)/.exec(l); if (k && t != null) { pts.push([t, +k[1]]); t = null; }
-  }
-  return pts;
-}
-function pickCuts(pts, th) {
-  const S = pts.map(p => p[1]), n = S.length, out = []; if (n < 3) return out;
-  const W = 12, MIN = 0.012, K = 4, GAP = 6;
-  const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
-  let last = -1e9;
-  for (let i = 1; i < n; i++) {
-    const s = S[i]; if (s < MIN) continue;
-    let peak = true; for (let j = Math.max(0, i - 3); j <= Math.min(n - 1, i + 3); j++) if (j !== i && S[j] > s) { peak = false; break; }
-    if (!peak) continue;
-    const around = []; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) if (Math.abs(j - i) > 1) around.push(S[j]);
-    const base = Math.max(med(around), 0.003);
-    if (s >= th || s >= base * K) { if (i - last < GAP) { if (S[last] < s) out[out.length - 1] = pts[i][0]; else continue; } else out.push(pts[i][0]); last = i; }
-  }
-  return out;
-}
-async function detect(blob, th) {
-  const pts = await detectScores(blob);
-  if (pts.length) return pickCuts(pts, Math.max(th || 0.3, 0.2));
-  // 점수를 못 받으면 예전 방식
-  const r = await runFF(['-i', '/in/v', '-vf', `scale=256:-2,select='gt(scene,${th || 0.1})',showinfo`, '-an', '-f', 'null', '-'], { v: blob }, [], { allowFail: true });
-  const out = []; for (const l of r.logs) { const m = /pts_time:([0-9.]+)/.exec(l); if (m && l.includes('showinfo')) out.push(+m[1]); }
-  return out;
-}
-
 /* 프로젝트 ZIP 받기 · 열기 */
 const SKIP_DIR = /^\.(cache|backup)(\/|$)/;
 async function projectZip(prefix) {
@@ -528,22 +486,6 @@ B.choosePrevis = async () => {
   const f = fs[0], rel = await uniqueRel('프리비즈/' + sanitize(f.name)); await VFS.put(rel, f); thumbCacheClear();
   return { rel, url: fresh(vfsUrl(rel)), path: DIR + '/' + rel };
 };
-// 처음 시작하기: 컷을 새로 나눔 (지금 컷·생성 단위는 바뀜) — 저장된 프로젝트를 고친 뒤 화면을 다시 불러옴
-B.webCuts = async (how, step) => {
-  await saveChain.catch(() => {});
-  const data = await kvGet('proj:' + PID); let cuts, total = 0;
-  const pb = data.previs ? await VFS.blob(data.previs) : null;
-  if (pb) { try { const v = await loadVideo(pb); total = v.duration; freeVideo(v); } catch {} }
-  if (how === 'detect') {
-    if (!pb) throw new Error('먼저 3D 프리비즈를 넣어 주세요');
-    busy('장면이 바뀌는 곳을 찾는 중… (처음에는 영상 처리 도구 30MB를 받습니다)');
-    try { cuts = cutsFromBounds(await detect(pb, 0.12), total || 10, 10); } finally { busy(null); }
-  } else { const st = Math.max(0.5, +step || 3), T = total || st * 10, b = []; for (let t = st; t < T - 0.25; t += st) b.push(t); cuts = cutsFromBounds(b, T, 10); }
-  if (!cuts || !cuts.length) throw new Error('컷을 만들지 못했습니다');
-  const old = new Map((data.scenes || []).map(x => [x.id, x]));
-  data.cuts = cuts; data.scenes = [...new Set(cuts.map(c => c.scene))].map(id => old.get(id) || { id, title: '', costume: '' }); data.units = []; data.nextUnit = 1;
-  await kvSet('proj:' + PID, data); DATA = data; return cuts.length;
-};
 // 직접 추가한 생성형 AI 모델 — 이 브라우저의 모든 프로젝트에서 씀
 /* ================= PC 프로젝트 폴더 (크롬·엣지): 내보낸 파일을 ZIP 대신 맞는 폴더에 바로 저장 =================
    설정 탭에서 폴더를 한 번 고르면 그 안에 프로젝트 폴더 구조를 만들고, 생성 패키지·프리미어 XML·공유 파일을 같은 경로로 씀 */
@@ -591,8 +533,6 @@ B.outForget = async () => { await kvSet(outKey(), null); return true; };
 B.outSave = outSave;
 B.myModels = async () => (await kvGet('myModels')) || {};
 B.saveMyModel = async (k, p) => { const m = (await kvGet('myModels')) || {}; if (p) m[k] = { ...p, off: undefined, custom: true }; else delete m[k]; await kvSet('myModels', m); };
-B.detectCuts = async (rel, th) => { const b = await VFS.blob(rel); if (!b) throw new Error('3D 프리비즈 파일이 없습니다'); return detect(b, th); };
-B.detectScores = async rel => { const b = await VFS.blob(rel); return b ? detectScores(b) : []; };
 B.addRef = async group => {
   const fs = checkSize(await pickFiles(ACC_IMAGE, true)); if (!fs.length) return [];
   if (!(await checkProjectRoom(fs.reduce((a, f) => a + f.size, 0)))) return [];

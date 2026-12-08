@@ -96,12 +96,6 @@ st.textContent += `
   const pid = localStorage.getItem('jb-web-pid'), newKey = 'jb-guide-' + pid, isSample = () => /^샘플( — |$)/.test(w.P.title || '');
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const $q = s => document.querySelector(s);
-  const cutsTo = async (how, step) => {
-    if (((w.P.units || []).length || (w.P.cuts || []).length > 1) && !(await uiConfirm('컷을 새로 나누면 지금 컷과 생성 단위가 새로 만들어집니다. 실행 취소로 되돌릴 수 있어요.', { title: '컷을 새로 나눌까요?', ok: '새로 나누기' }))) return;
-    try { await w.saveNow(); try { sessionStorage.setItem('jb-undo-carry', JSON.stringify({ pid: localStorage.getItem('jb-web-pid'), s: w.snap(), label: '컷 나누기' })); } catch {} const k = await window.board.webCuts(how, step); if (k) location.reload(); else sessionStorage.removeItem('jb-undo-carry'); }
-    catch (e) { uiAlert(e.message); }
-  };
-  window.__cutsTo = cutsTo;
   // 도트 화살표 (아래를 가리키는 9×9 점, 첫 화면 숫자 판과 같은 둥근 점)
   const AR = ['...###...', '...###...', '...###...', '...###...', '#########', '.#######.', '..#####..', '...###...', '....#....'];
   const ARROW = `<svg viewBox="0 0 9 9" width="36" height="36" aria-hidden="true">${AR.flatMap((r, y) => [...r].map((c, x) => c === '#' ? `<circle cx="${x + .5}" cy="${y + .5}" r=".36" fill="currentColor"/>` : '')).join('')}</svg>`;

@@ -1295,8 +1295,7 @@ function renderSetPane() {
     ${phint('파일은 서버로 올라가지 않습니다. 브라우저의 사이트 데이터를 지우면 프로젝트도 함께 지워지니, 다른 컴퓨터로 옮기거나 보관할 때는 ‘프로젝트 ZIP으로 받기’를 쓰세요.')}</section>
   <section class="panel"><h3>3D 프리비즈</h3>${psub('프리비즈 영상 한 개를 컷마다 구간으로 나눠 씁니다.')}<p class="mono" style="margin:0 0 8px;word-break:break-all">${esc(P.previs || '')} ${INFO.previsUrl ? '' : '<span class="bad">— 파일이 없습니다</span>'}</p>
     <div class="row"><button class="btn sm" type="button" id="sPrevis">3D 프리비즈 파일 고르기</button></div>
-    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><span class="note" style="white-space:nowrap">컷 새로 나누기</span><span style="display:inline-flex;gap:4px;align-items:center"><input class="tgin" type="number" id="sRecutStep" value="3" min="0.5" step="0.5" style="width:64px"><span class="note">초마다</span><button class="btn sm" type="button" data-recut="even">일정하게 나누기</button></span></div>
-    ${phint('<ul><li><b>컷 새로 나누기</b>는 지금 컷과 생성 단위를 새로 만듭니다. Ctrl+Z로 되돌릴 수 있습니다.</li><li>3D 프리비즈만 다른 파일로 바꾸면 컷 구간은 그대로 남습니다. 타임라인 ‘프리비즈’ 줄에 영상을 끌어다 놓아도 바뀝니다.</li></ul>')}</section>
+    ${phint('<ul><li>3D 프리비즈만 다른 파일로 바꾸면 컷 구간은 그대로 남습니다. 타임라인 ‘프리비즈’ 줄에 영상을 끌어다 놓아도 바뀝니다.</li></ul>')}</section>
   <section class="panel" id="sModels"><h3>생성형 AI 모델</h3>${psub('눌러서 켜고 끕니다. 켠 모델만 생성 단위에서 고를 수 있습니다.')}
     ${[['video', '영상 모델']].map(([kind, lab]) => `<div class="mrow"><span class="mlab">${lab}</span>${Object.entries(P.presets).filter(([, p]) => kindOf(p) === kind).map(([k, p]) => `<button type="button" class="mchip tog${p.off ? '' : ' on'}" data-mon="${k}" title="${esc(p.note || '')}">${p.custom ? '★ ' : ''}${esc(p.name)}<small>${p.off ? '꺼짐' : '켜짐'} · ${esc(lenTxt(p))}</small></button>`).join('')}<button type="button" class="mchip madd" data-addm="${kind}">＋ 직접 추가<small>${kind === 'video' ? '영상 모델' : '이미지 모델'}</small></button></div>${addKind === kind ? `<div class="maddf"><input id="maName" placeholder="모델 이름 (예: ${kind === 'video' ? 'Runway Gen-4.5' : 'Midjourney V8'})">${kind === 'video' ? '<label>최소<input id="maMin" type="number" value="4" min="0.5" step="0.5">초</label><label>최대<input id="maMax" type="number" value="10" min="1" step="0.5">초</label>' : ''}<label>참조 이미지<input id="maImg" type="number" value="${kind === 'video' ? 4 : 10}" min="0">장</label><button class="btn sm primary" type="button" id="maOk">추가하고 저장</button><button class="btn sm" type="button" id="maNo">취소</button></div>` : ''}`).join('')}
     <p class="note" style="margin:8px 0 0">목록에 없는 모델은 ‘＋ 직접 추가’ — 이 브라우저에 저장되어 다음 프로젝트에도 나옵니다.</p>
@@ -1334,9 +1333,6 @@ function renderSetPane() {
   $('sLog').onclick = async () => { const r = await api.openLog(); $('sLogMsg').textContent = r === 'none' ? '기록된 오류가 없습니다' : ''; };
   $('sChange').onclick = async () => { const r = await api.changeDir(); if (r) { INFO = r; P = r.data; boot2(); } };
   $('sPrevis').onclick = async () => { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('3D 프리비즈를 연결했습니다 (Ctrl+Z로 되돌리기)'); };
-  pane.querySelectorAll('[data-recut]').forEach(b => b.onclick = () => window.__cutsTo && window.__cutsTo(b.dataset.recut, +$('sRecutStep').value));
-  $('sRecutStep').onkeydown = e => e.stopPropagation();
-  if ($('sDetect')) $('sDetect').onclick = async () => { if (!INFO.previsUrl) return toast('3D 프리비즈 파일이 없습니다'); $('sDetMsg').textContent = '찾는 중… (몇십 초 걸립니다)'; try { detected = (await api.detectCuts(P.previs, 0.05)).map(snapF); $('sDetMsg').textContent = '찾은 경계 ' + detected.length + '개'; } catch (e) { $('sDetMsg').textContent = '실패: ' + e.message; } };
   pane.querySelectorAll('[data-pk]').forEach(inp => inp.onchange = () => { const p = P.presets[inp.dataset.pk], f = inp.dataset.pf; let v = inp.value; if (f === 'fixed') v = v.split(/[,\s]+/).map(Number).filter(n => n > 0); else if (f !== 'name' && f !== 'note') v = +v; p[f] = v; touch(); renderTimeline(); if (p.custom && api.saveMyModel) api.saveMyModel(inp.dataset.pk, p); });
   pane.querySelectorAll('[data-addm]').forEach(bt => bt.onclick = () => { addKind = addKind === bt.dataset.addm ? null : bt.dataset.addm; renderSetPane(); if ($('maName')) $('maName').focus(); });
   if ($('maNo')) $('maNo').onclick = () => { addKind = null; renderSetPane(); };
@@ -2869,7 +2865,6 @@ function boot2() {
   requestAnimationFrame(() => { if (V.sl != null) $('tl').scrollLeft = V.sl; if (V.st != null) $('tl').scrollTop = V.st; });
   lenUndo = []; lenRedo = []; histSync();
   // 페이지를 다시 여는 작업(컷 나누기 등) 전 상태를 이어 받아 되돌리기에 넣음
-  try { const cy = JSON.parse(sessionStorage.getItem('jb-undo-carry') || 'null'); sessionStorage.removeItem('jb-undo-carry'); if (cy && cy.pid === localStorage.getItem('jb-web-pid') && cy.s && cy.s !== snapState()) lenUndo.push({ s: cy.s, label: cy.label || '편집' }); } catch {}
   updHistBtns();
   requestThumbs();
 }
