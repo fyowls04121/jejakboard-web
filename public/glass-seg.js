@@ -58,9 +58,11 @@
   transition:transform 300ms cubic-bezier(.23,1,.32,1),opacity 220ms ease}
 .gseg.sliding .glens,.gseg.moving .glens{opacity:1}
 .gseg.sliding > .gthumb,.gseg.moving > .gthumb{opacity:0!important;transition-duration:300ms,300ms,300ms,140ms}
-[data-theme="light"] .gseg .glens{background:radial-gradient(120% 80% at 30% 2%,rgba(255,255,255,.7),rgba(255,255,255,0) 48%),radial-gradient(90% 60% at 70% 105%,rgba(255,255,255,.5),rgba(255,255,255,0) 60%),rgba(255,255,255,.08);
-  box-shadow:inset 0 2px 1px #fff,inset 0 -2px 3px rgba(255,255,255,.95),inset 0 0 0 1.5px rgba(255,255,255,.7),inset 10px 0 14px -10px #fff,inset -10px 0 14px -10px rgba(255,255,255,.8),
-    0 0 0 1px rgba(30,34,40,.08),0 0 22px rgba(255,255,255,.75),0 18px 32px -12px rgba(20,24,30,.42),0 3px 8px rgba(20,24,30,.12)}
+[data-theme="light"] .gseg .glens{background:radial-gradient(120% 80% at 30% 2%,rgba(255,255,255,.85),rgba(255,255,255,0) 46%),linear-gradient(180deg,rgba(255,255,255,0) 55%,rgba(150,158,168,.18)),rgba(214,219,225,.16);
+  -webkit-backdrop-filter:blur(.5px) saturate(1.6) brightness(1.04) contrast(1.06);backdrop-filter:blur(.5px) saturate(1.6) brightness(1.04) contrast(1.06);
+  box-shadow:inset 0 2px 1px #fff,inset 0 -3px 4px rgba(255,255,255,.95),inset 0 0 0 1.5px rgba(255,255,255,.9),inset 0 0 0 2.5px rgba(70,78,88,.16),
+    inset 12px 0 14px -10px #fff,inset -12px 0 14px -10px rgba(255,255,255,.9),inset 0 -8px 12px -8px rgba(90,98,108,.22),
+    0 0 0 1px rgba(40,46,54,.22),0 0 16px rgba(255,255,255,.9),0 20px 34px -12px rgba(20,24,30,.5),0 4px 10px rgba(20,24,30,.18)}
 @media (prefers-reduced-motion:reduce){.gseg .glens{display:none}.gseg.sliding > .gthumb,.gseg.moving > .gthumb{opacity:1!important}}`;
   document.head.appendChild(st);
 
