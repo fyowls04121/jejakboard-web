@@ -509,7 +509,7 @@ B.open = async rel => { // 폴더 열기 → ZIP으로 받기 · 파일 → 새 
 };
 B.choosePrevis = async () => {
   const fs = checkSize(await pickFiles(ACC_VIDEO, false)); if (!fs.length) return null;
-  const f = fs[0], rel = '프리비즈/' + sanitize(f.name); await VFS.put(rel, f); thumbCacheClear();
+  const f = fs[0], rel = await uniqueRel('프리비즈/' + sanitize(f.name)); await VFS.put(rel, f); thumbCacheClear();
   return { rel, url: fresh(vfsUrl(rel)), path: DIR + '/' + rel };
 };
 // 처음 시작하기: 컷을 새로 나눔 (지금 컷·생성 단위는 바뀜) — 저장된 프로젝트를 고친 뒤 화면을 다시 불러옴
@@ -912,6 +912,33 @@ B.mbImport = async (paths, destDir) => {
 };
 B.mbPick = async () => (await pickFiles(ACC_MEDIA, true)).map(pathOf);
 B.mbMkdir = async (dir, name) => { const rel = relOfPath(dir); if (rel == null) throw new Error('프로젝트 안에만 폴더를 만들 수 있습니다'); const r = (rel ? rel + '/' : '') + sanitize(name); await dirsAdd(r); return DIR + '/' + r; };
+/* 프로젝트 안 파일 지우기·옮기기 (되돌리기용으로 지운 내용을 돌려줌) */
+const fsRel = p => { const r = relOfPath(p); if (r == null || r === '' || /^\.(cache|backup)/.test(r)) throw new Error('프로젝트 안 파일만 고칠 수 있습니다'); return r; };
+B.fsRel = p => relOfPath(p);
+B.fsKind = async p => { const r = relOfPath(p); if (r == null) return null; if (await VFS.exists(r)) return 'file'; if ((await VFS.keys(r)).length || (await dirsAll()).has(r)) return 'dir'; return null; };
+B.fsRemove = async paths => {
+  const t = { files: [], dirs: [] };
+  for (const p of paths) { const r = fsRel(p);
+    if (await VFS.exists(r)) { t.files.push({ rel: r, blob: await VFS.blob(r) }); await VFS.del(r); continue; }
+    for (const k of await VFS.keys(r)) t.files.push({ rel: k, blob: await VFS.blob(k) });
+    for (const d of await dirsAll()) if (d === r || d.startsWith(r + '/')) t.dirs.push(d);
+    await VFS.rm(r); }
+  mbThumbMem.clear(); return t;
+};
+B.fsRestore = async t => { for (const f of t.files) if (f.blob) await VFS.put(f.rel, f.blob); for (const d of t.dirs) await dirsAdd(d); for (const f of t.files) if (f.rel.includes('/')) await dirsAdd(f.rel.slice(0, f.rel.lastIndexOf('/'))); mbThumbMem.clear(); return true; };
+B.fsDelete = async rels => { for (const r of rels) { if (await VFS.exists(r)) await VFS.del(r); else await VFS.rm(r); } mbThumbMem.clear(); };
+// pairs: [{from, to}] 프로젝트 안 상대 경로 · 파일이나 폴더 · 이미 있는 이름이면 멈춤
+B.fsMove = async pairs => {
+  for (const { from, to } of pairs) { if (!from || !to || from === to) continue;
+    if (to.startsWith(from + '/')) throw new Error('폴더를 자기 안으로 옮길 수 없습니다');
+    if (await VFS.exists(to) || (await VFS.keys(to)).length) throw new Error(`‘${to}’ 이름이 이미 있습니다`); }
+  for (const { from, to } of pairs) { if (!from || !to || from === to) continue;
+    if (await VFS.exists(from)) { await VFS.move(from, to); }
+    else { for (const k of await VFS.keys(from)) await VFS.move(k, to + k.slice(from.length));
+      const ds = [...(await dirsAll())].filter(d => d === from || d.startsWith(from + '/')); await dirsDel(from); for (const d of ds) await dirsAdd(to + d.slice(from.length)); await dirsAdd(to); }
+    if (to.includes('/')) await dirsAdd(to.slice(0, to.lastIndexOf('/'))); }
+  mbThumbMem.clear(); return true;
+};
 B.mbReveal = async p => { const rel = relOfPath(p); if (rel == null) { const x = await fileAt(p); if (x) download(x.blob, x.name); return true; } return B.open(rel); };
 
 B._zip = { makeZip, readZip, zipEntry }; // 점검용

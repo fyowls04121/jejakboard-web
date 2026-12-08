@@ -302,7 +302,7 @@ function deleteSelection() {
   if (!n) return;
   const put = v => { for (const [k, x] of Object.entries(v)) { const u = P.units.find(y => y.key === k); if (u) { u.takes = clone(x.takes); u.pick = x.pick; } } };
   const cutsA = cutN ? clone(C()) : null, hasG = Object.keys(genB).length;
-  histBefore(cutN ? `${cutN === 1 && n === 1 ? cutsB.find(c => !cutsA.some(x => x.id === c.id)).id + ' 컷 삭제' : `선택한 ${n}개 지우기`}` : `선택한 ${n}개 지우기`, pre, hasG || cutN ? { undo: () => { if (cutN) { P.cuts = clone(cutsB); layout(); } if (hasG) put(genB); }, redo: () => { if (cutN) { P.cuts = clone(cutsA); layout(); } if (hasG) put(genA); } } : undefined);
+  histBefore(cutN ? `${cutN === 1 && n === 1 ? cutsB.find(c => !cutsA.some(x => x.id === c.id)).id + ' 컷 삭제' : `선택한 ${n}개 지우기`}` : `선택한 ${n}개 지우기`, pre, hasG ? { undo: () => put(genB), redo: () => put(genA) } : undefined);
   msClear(); selDlg = selReel = selTake = null; refreshAfterFx(); relayout(); if (tab === 'cut') renderCutPane();
   toast(`${n}개를 지웠습니다${cutN ? ` (프리비즈 컷 ${cutN}개 — 뒤가 당겨짐)` : ''} (생성 영상 파일은 폴더에 남음 · Ctrl+Z로 되돌리기)`, 3500);
 }
@@ -1118,7 +1118,6 @@ function renderUnitPane0() {
   pane.querySelectorAll('[data-model]').forEach(bt => bt.onclick = () => { if (bt.dataset.model === u.tool) return; histBefore(`${u.id} 모델 바꾸기`); u.tool = bt.dataset.model; P.lastTool = u.tool; syncToolSel(); const ch = fitUnit(u, 'a'); upd(); if (ch) { const { mn, mx, pr } = limOf(u.tool); toast(`${pr.name} 제한(${mn}~${mx}초)에 맞춰 길이를 ${fs2(unitRange(u)[1] - unitRange(u)[0])}초로 바꿨습니다`, 3500); } });
   pane.querySelectorAll('[data-gomodels]').forEach(bt => bt.onclick = () => { setTab('set'); setTimeout(() => { const s = $('sModels'); if (s) s.scrollIntoView({ block: 'start' }); }, 30); });
   if ($('uImgRef')) $('uImgRef').onclick = () => $('uAddRef').click();
-  if ($('uTool')) $('uTool').onchange = e => { histBefore(`${u.id} 도구 바꾸기`); u.tool = e.target.value; P.lastTool = u.tool; syncToolSel(); const ch = fitUnit(u, 'a'); upd(); if (ch) { const { mn, mx, pr } = limOf(u.tool); toast(`${pr.name} 제한(${mn}~${mx}초)에 맞춰 길이를 ${fs2(unitRange(u)[1] - unitRange(u)[0])}초로 바꿨습니다`, 3500); } };
   if ($('uFit')) $('uFit').onclick = () => { histBefore(`${u.id} 제한에 맞추기`); fitUnit(u, 'a'); upd(); };
   $('uStatus').onchange = e => { histBefore(`${u.id} 상태 → ${e.target.value}`); setUnitSt(u, e.target.value); touch(); renderTimeline(); };
   $('uA').onchange = e => { histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), b = unitRange(u)[1]; const v = snapF(Math.max(0, Math.min(b - mn, Math.max(b - mx, +e.target.value)))); u.a = posToAnchor(v); fitUnit(u, 'b'); upd(); };
@@ -1226,7 +1225,6 @@ function renderSetPane() {
     </details>
   </section>
   <section class="panel"><h3>앱 정보</h3><p class="mono" style="margin:0 0 8px">제작보드 ${esc(INFO.version || '')}</p>
-    <div class="row" hidden><button class="btn sm primary" type="button" id="sUpdate">업데이트</button><span class="note" id="sUpdMsg"></span></div>
     <p class="note">웹 버전은 접속할 때마다 자동으로 최신 버전이 됩니다. 웹 버전 제한: 파일 하나 500MB · 프로젝트 하나 2GB 권장 · 영상 처리는 브라우저 안에서 해서 데스크톱 앱보다 느립니다.</p>
     <div class="row"><button class="btn sm" type="button" id="sLog">오류 기록 보기</button><span class="note" id="sLogMsg"></span></div>
     <p class="note">이상하게 동작했다면 ‘오류 기록 보기’로 받은 app_errors.log를 같이 보내주세요.</p></section>
@@ -1243,10 +1241,6 @@ function renderSetPane() {
   for (const id of ['sRefImg', 'sRefVid']) { $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }; $(id).onchange = () => setRef($('sRefImg').value.trim() || REF_FMT0.img, $('sRefVid').value.trim() || REF_FMT0.vid); }
   pane.querySelectorAll('[data-reffmt]').forEach(b => b.onclick = () => { const [i, v] = b.dataset.reffmt.split('|'); setRef(i, v); });
   $('sRename').onclick = doRename; $('sProjName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') doRename(); };
-  $('sUpdate').onclick = async () => { await saveNow(); $('sUpdMsg').textContent = '업데이트 파일을 고르세요…';
-    try { const r = await api.appUpdate(); if (!r) { $('sUpdMsg').textContent = '취소했습니다'; return; }
-      $('sUpdMsg').textContent = `${r.from} → ${r.to} 업데이트 완료 (${r.files}개 파일). 앱을 다시 켭니다…`; toast(`제작보드 ${r.to}로 업데이트했습니다 — 다시 켭니다`, 4000); setTimeout(() => api.relaunch(), 1500); }
-    catch (e) { $('sUpdMsg').textContent = '업데이트 실패: ' + e.message; } };
   $('sLog').onclick = async () => { const r = await api.openLog(); $('sLogMsg').textContent = r === 'none' ? '기록된 오류가 없습니다' : ''; };
   $('sChange').onclick = async () => { const r = await api.changeDir(); if (r) { INFO = r; P = r.data; boot2(); } };
   pane.querySelectorAll('[data-tgdel]').forEach(b => b.onclick = () => { const k = b.dataset.tgdel, v = b.dataset.v, n = tagUse(k, v); if (n && !b.dataset.c) { b.dataset.c = 1; b.textContent = `${n}컷에서도 빠짐 — 삭제?`; b.classList.add('confirm'); return; } tagDelCat(k, v); renderSetPane(); });
@@ -1256,7 +1250,7 @@ function renderSetPane() {
   pane.querySelectorAll('[data-cch]').forEach(b => b.onclick = () => setCharColor(b.dataset.ccn, b.dataset.cch));
   pane.querySelectorAll('[data-ccc]').forEach(i => i.onchange = () => setCharColor(i.dataset.ccc, i.value));
   pane.querySelectorAll('[data-ccr]').forEach(b => b.onclick = () => setCharColor(b.dataset.ccr, null));
-  $('sPrevis').onclick = async () => { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } P.previs = r.rel; INFO.previsUrl = r.url; pv.src = r.url; touch(true); thumbs = {}; requestThumbs(); renderSetPane(); toast('3D 릴을 연결했습니다'); };
+  $('sPrevis').onclick = async () => { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('3D 릴을 연결했습니다 (Ctrl+Z로 되돌리기)'); };
   pane.querySelectorAll('[data-recut]').forEach(b => b.onclick = () => window.__cutsTo && window.__cutsTo(b.dataset.recut, +$('sRecutStep').value));
   $('sRecutStep').onkeydown = e => e.stopPropagation();
   $('sDetect').onclick = async () => { if (!INFO.previsUrl) return toast('3D 릴 파일이 없습니다'); $('sDetMsg').textContent = '찾는 중… (몇십 초 걸립니다)'; try { detected = (await api.detectCuts(P.previs, 0.05)).map(snapF); $('sDetMsg').textContent = '찾은 경계 ' + detected.length + '개'; } catch (e) { $('sDetMsg').textContent = '실패: ' + e.message; } };
@@ -1269,10 +1263,10 @@ function renderSetPane() {
     if (Object.values(P.presets).some(p => p.name === name)) return toast('같은 이름의 모델이 이미 있습니다');
     const img = addKind === 'image', mn = Math.max(0.5, +($('maMin') || {}).value || 4), mx = Math.max(mn, +($('maMax') || {}).value || 10);
     const k = 'my_' + Date.now().toString(36), p = img ? { kind: 'image', name, minSec: 0, maxSec: 0, fixed: [], maxImages: Math.max(0, +$('maImg').value || 0), maxVideos: 0, maxAudio: 0, note: '직접 추가한 모델', custom: true } : { kind: 'video', name, minSec: mn, maxSec: mx, fixed: [], maxImages: Math.max(0, +$('maImg').value || 0), maxVideos: 0, maxAudio: 0, note: '직접 추가한 모델', custom: true };
-    histBefore(name + ' 모델 추가'); P.presets[k] = p; addKind = null; touch(); renderSetPane(); syncToolSel();
+    histBefore(name + ' 모델 추가', null, myModelFx(k, null, p)); P.presets[k] = p; addKind = null; touch(); renderSetPane(); syncToolSel();
     try { if (api.saveMyModel) await api.saveMyModel(k, p); toast(name + ' — 추가하고 저장했습니다 (다음 프로젝트에도 나옵니다)', 3500); } catch { toast(name + ' — 이 프로젝트에 추가했습니다'); }
   };
-  pane.querySelectorAll('[data-mdel]').forEach(bt => bt.onclick = async () => { const k = bt.dataset.mdel, p = P.presets[k]; const n = P.units.filter(u => u.tool === k).length; if (n) return toast(`${p.name}을(를) 쓰는 생성 단위가 ${n}개 있습니다 — 먼저 다른 모델로 바꿔 주세요`, 3500); if (!bt.dataset.c) { bt.dataset.c = 1; bt.textContent = '정말 지우기 (새 프로젝트에도 더는 안 나옴)'; return; } histBefore(p.name + ' 모델 지우기'); delete P.presets[k]; touch(); renderSetPane(); syncToolSel(); if (api.saveMyModel) await api.saveMyModel(k, null); toast(p.name + ' 모델을 지웠습니다'); });
+  pane.querySelectorAll('[data-mdel]').forEach(bt => bt.onclick = async () => { const k = bt.dataset.mdel, p = P.presets[k]; const n = P.units.filter(u => u.tool === k).length; if (n) return toast(`${p.name}을(를) 쓰는 생성 단위가 ${n}개 있습니다 — 먼저 다른 모델로 바꿔 주세요`, 3500); if (!bt.dataset.c) { bt.dataset.c = 1; bt.textContent = '정말 지우기 (새 프로젝트에도 더는 안 나옴)'; return; } histBefore(p.name + ' 모델 지우기', null, myModelFx(k, p, null)); delete P.presets[k]; touch(); renderSetPane(); syncToolSel(); if (api.saveMyModel) await api.saveMyModel(k, null); toast(p.name + ' 모델을 지웠습니다'); });
   pane.querySelectorAll('[data-mon]').forEach(bt => bt.onclick = () => { const p = P.presets[bt.dataset.mon]; if (!p.off && Object.values(P.presets).filter(x => !x.off).length < 2) return toast('모델은 하나 이상 켜 두어야 합니다'); if (p.off) delete p.off; else p.off = true; touch(); const y = $('sModels') && $('sModels').getBoundingClientRect().top; renderSetPane(); syncToolSel(); renderTimeline(); if (tab === 'unit') renderUnitPane(); void y; });
   { const d = pane.querySelector('.mdet'); if (d) d.ontoggle = () => { modelDetOpen = d.open; }; }
 }
@@ -1415,7 +1409,7 @@ let dropHi = null;
 const clearDropHi = () => { if (dropHi) dropHi.classList.remove('drop-hi'); dropHi = null; };
 document.addEventListener('dragover', e => {
   if (!hasFiles(e)) return; e.preventDefault();
-  if (e.target.closest('#mb')) { const ok = !fromMB(e); e.dataTransfer.dropEffect = ok ? 'copy' : 'none'; const g = $('mbGrid'); if (ok && g !== dropHi) { clearDropHi(); g.classList.add('drop-hi'); dropHi = g; } else if (!ok) clearDropHi(); return; }
+  if (e.target.closest('#mb')) { if (fromMB(e)) { const t = mbMoveTarget(e); e.dataTransfer.dropEffect = t ? 'move' : 'none'; const el = t && t.el; if (el !== dropHi) { clearDropHi(); if (el) { el.classList.add('drop-hi'); dropHi = el; } } return; } e.dataTransfer.dropEffect = 'copy'; const g = $('mbGrid'); if (g !== dropHi) { clearDropHi(); g.classList.add('drop-hi'); dropHi = g; } return; }
   const d = dropTarget(e); e.dataTransfer.dropEffect = d && d.kind !== 'none' ? 'copy' : 'none';
   const hi = d && d.kind === 'take' ? (tlEl.querySelector(`.trk.gen [data-u="${d.u.id}"]`) || e.target.closest('.screen')) : d && d.kind === 'reel' ? (e.target.closest('.screen') || tlEl.querySelector('.trk.thumbs .lane')) : null;
   if (hi !== dropHi) { clearDropHi(); if (hi) { hi.classList.add('drop-hi'); dropHi = hi; } }
@@ -1423,7 +1417,7 @@ document.addEventListener('dragover', e => {
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) clearDropHi(); });
 document.addEventListener('drop', async e => {
   if (!hasFiles(e)) return; e.preventDefault(); clearDropHi();
-  if (e.target.closest('#mb')) { if (!fromMB(e)) mbDrop(e); return; }
+  if (e.target.closest('#mb')) { if (!fromMB(e)) mbDrop(e); else { const t = mbMoveTarget(e); if (t) { let ps = []; try { ps = JSON.parse(e.dataTransfer.getData('application/x-jb-paths') || '[]'); } catch {} mbMoveTo(ps, t.dir); } } return; }
   const d = dropTarget(e), files = dropFiles(e);
   if (!d) return;
   if (d.kind === 'none') return toast(d.msg, 3000);
@@ -1446,14 +1440,20 @@ document.addEventListener('drop', async e => {
     if (!confirm(`3D 릴을 이 영상으로 바꿀까요?\n${f.p.split(/[\\/]/).pop()}\n\n컷마다 지정한 구간(시작·끝 시간)은 그대로 쓰입니다.`)) return;
     toast('3D 릴을 복사하는 중…', 20000);
     let r; try { r = await api.setPrevisPath(f.p); } catch (err) { return toast('바꾸지 못했습니다: ' + err.message, 5000); }
-    const before = { rel: P.previs, url: INFO.previsUrl }, after = { rel: r.rel, url: r.url };
-    const put = v => { P.previs = v.rel; INFO.previsUrl = v.url; if (v.url) pv.src = v.url; else pv.removeAttribute('src'); thumbs = {}; requestThumbs(); if (tab === 'set') renderSetPane(); };
-    histBefore('3D 릴 바꾸기', null, { undo: () => put(before), redo: () => put(after) });
-    put(after); touch(true); applyVideo(true);
+    setPrevisUndoable(r);
     toast('3D 릴을 ' + r.rel + '(으)로 바꿨습니다 (Ctrl+Z로 되돌리기)', 3500);
   }
 });
 
+// 직접 추가한 모델은 다른 프로젝트에도 쓰이게 브라우저에 따로 저장됨 → 되돌리기·다시 실행 때 그 저장도 맞춤
+const myModelFx = (k, before, after) => ({ undo: () => { if (api.saveMyModel) api.saveMyModel(k, before).catch(() => {}); if (tab === 'set') renderSetPane(); syncToolSel(); }, redo: () => { if (api.saveMyModel) api.saveMyModel(k, after).catch(() => {}); if (tab === 'set') renderSetPane(); syncToolSel(); } });
+// 3D 릴 바꾸기 (설정 탭에서 고르기 · 화면에 끌어다 놓기) — 되돌리면 영상·썸네일도 이전 것으로
+function setPrevisUndoable(r) {
+  const before = { rel: P.previs, url: INFO.previsUrl }, after = { rel: r.rel, url: r.url };
+  const put = v => { P.previs = v.rel; INFO.previsUrl = v.url; if (v.url) pv.src = v.url; else pv.removeAttribute('src'); thumbs = {}; requestThumbs(); if (tab === 'set') renderSetPane(); };
+  histBefore('3D 릴 바꾸기', null, { undo: () => put(before), redo: () => put(after) });
+  put(after); touch(true); applyVideo(true);
+}
 // 오디오 파일을 A2·A3 줄에 놓기: 프로젝트 ‘미디어’ 폴더로 복사(이미 프로젝트 안이면 그대로) → 놓은 위치부터 차례로
 const AUDIO_RE = /\.(mp3|wav|m4a|aac|ogg|flac|mp4|mov|m4v|webm)$/i;
 async function dropAudio(e, d) {
@@ -1471,7 +1471,7 @@ async function dropAudio(e, d) {
     (P.audio = P.audio || []).push(x); added.push(x); t += dur;
   }
   if (!added.length) return toast('넣을 수 있는 파일이 없습니다', 2500);
-  histBefore(`오디오 ${added.length}개 넣기`, pre); touch(); msClear(); for (const x of added) MS.auds.add(x.key);
+  const newRels = got.filter(g => g.rel).map(g => g.rel); histBefore(`오디오 ${added.length}개 넣기`, pre, newRels.length ? fsFx(newRels) : undefined); touch(); msClear(); for (const x of added) MS.auds.add(x.key);
   const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep;
   toast(`A${d.tr}에 오디오 ${added.length}개를 넣었습니다${added.some(x => WAVES[x.file] && WAVES[x.file].none) ? ' — 소리가 없는 파일이 있습니다' : ''} (Ctrl+Z로 되돌리기)`, 3500);
 }
@@ -1585,14 +1585,14 @@ function cutRemoveCore(i) { // 기록 없이 컷 하나 빼고 뒤를 당김
 function removeCut(i) { const c = C()[i]; msClear(); MS.cuts.add(c.id); deleteSelection(); }
 // Alt+끌기로 프리비즈 컷 복사: 놓은 컷 경계(k번째)에 끼워 넣고 뒤를 밈
 function dupCutAt(i, k, pre) {
-  const c = C()[i], L = len(i), T = k < ES.length ? ES[k] : EDUR, cutsB = clone(C()), uPos = P.units.map(x => unitRange(x));
+  const c = C()[i], L = len(i), T = k < ES.length ? ES[k] : EDUR, uPos = P.units.map(x => unitRange(x));
   const nb = clone(c); let n = 99, id = c.id + 'c'; while (C().some(x => x.id === id)) id = c.id + String.fromCharCode(++n); nb.id = id; nb.dialog = [];
   C().splice(k, 0, nb); layout();
   const sh = t => t >= T - 1e-4 ? t + L : t;
   P.units.forEach((x, q) => { x.a = posToAnchor(sh(uPos[q][0])); x.b = posToAnchor(sh(uPos[q][1])); });
   for (const d of P.dlg || []) { const [a, b] = dlgRange(d); if (a >= T - 1e-4) { d.t0 = r4(a + L); d.t1 = r4(b + L); } }
   for (const x of P.audio || []) if (x.t0 >= T - 1e-4) { x.t0 = r4(x.t0 + L); x.t1 = r4(x.t1 + L); }
-  const cutsA = clone(C()); histBefore(`${c.id} 컷 복사 → ${id}`, pre, { undo: () => { P.cuts = clone(cutsB); layout(); }, redo: () => { P.cuts = clone(cutsA); layout(); } });
+  histBefore(`${c.id} 컷 복사 → ${id}`, pre);
   msClear(); MS.cuts.add(id); touch(); relayout(); if (tab === 'cut') renderCutPane();
   toast(`${c.id}을(를) ${id}(으)로 복사해 ${fs2(T)}초에 끼워 넣었습니다 — 뒤가 ${fs2(L)}초 밀림 (Ctrl+Z로 되돌리기)`, 4000);
 }
@@ -1603,7 +1603,7 @@ function razorAt(e) {
   const t = razorT(e), all = e.shiftKey, trk = e.target.closest('.trk'); if (!trk && !all) return;
   const kind = all ? 'all' : trk.classList.contains('thumbs') || trk.classList.contains('stl') ? 'previs' : trk.classList.contains('gen') || trk.classList.contains('units') || trk.classList.contains('aud1') ? 'unit' : trk.classList.contains('dlgs') ? 'dlg' : trk.classList.contains('aud2') ? 'a2' : trk.classList.contains('aud3') ? 'a3' : null;
   if (!kind) return;
-  const pre = snapState(), cutsB = clone(C()); let n = 0, cutDone = false; const skipped = new Set();
+  const pre = snapState(); let n = 0, cutDone = false; const skipped = new Set();
   const can = tk => { if (isLocked(tk)) { skipped.add(tk); return false; } return true; };
   if ((kind === 'previs' || kind === 'all') && can('previs')) { const i = cutAtE(t); if (splitCutAt(i, t)) { n++; cutDone = true; } }
   if ((kind === 'unit' || kind === 'all') && can('units')) { const u = P.units.find(x => { const [a, b] = unitRange(x); return t > a + FR && t < b - FR; }); if (u && splitUnitAt(u, t)) { n++; renumberUnits(); } }
@@ -1611,8 +1611,7 @@ function razorAt(e) {
   for (const tr of [2, 3]) if ((kind === 'a' + tr || kind === 'all') && can('a' + tr)) { const el = e.target.closest('.blk.au[data-ak]'); const list = all ? (P.audio || []).filter(x => x.tr === tr) : el ? [(P.audio || []).find(x => x.key === el.dataset.ak)].filter(Boolean) : []; for (const x of list) if (splitAudAt(x, t)) n++; }
   if (skipped.size) toast(`잠긴 줄은 건너뜀: ${[...skipped].map(k => TRNAME[k]).join(', ')}`, 2500);
   if (!n) { if (!skipped.size) toast('자를 클립이 없습니다 (클립 안쪽을 누르세요)', 1500); return; }
-  const cutsA = cutDone ? clone(C()) : null;
-  histBefore(`자르기 ${n}개 (${fs2(t)}초)`, pre, cutDone ? { undo: () => { P.cuts = clone(cutsB); layout(); }, redo: () => { P.cuts = clone(cutsA); layout(); } } : undefined);
+  histBefore(`자르기 ${n}개 (${fs2(t)}초)`, pre);
   touch(); relayout(); if (tab === 'cut') renderCutPane(); if (tab === 'unit') renderUnitPane(); applyVideo(true);
   toast(`${fs2(t)}초에서 ${n}개를 잘랐습니다 (Ctrl+Z로 되돌리기)`, 2200);
 }
@@ -1979,14 +1978,19 @@ function placePip() {
   sec.style.top = (prim.offsetTop + m + (ph - h - 2 * m) * Math.max(0, Math.min(1, MON.fy))) + 'px';
   const rs = sec.querySelector('.pip-rs'); if (rs) rs.className = 'pip-rs ' + (MON.fy > .5 ? 't' : 'b') + (MON.fx > .5 ? 'l' : 'r');
 }
-document.querySelectorAll('.monctl [data-mon]').forEach(b => b.onclick = () => { MON.mode = b.dataset.mon; saveMon(); applyMon(); });
-$('bMonSwap').onclick = () => { MON.swap = !MON.swap; saveMon(); applyMon(); };
+// 화면 배치·작은 화면 위치/크기·확대 배율도 Ctrl+Z로 되돌리기 (프로젝트 데이터와 따로, 기록에만 남김)
+const monSnap = () => JSON.stringify({ M: MON, Z: typeof MZ !== 'undefined' ? MZ : null });
+function monSet(j) { const o = JSON.parse(j); Object.assign(MON, o.M); saveMon(); applyMon(); if (o.Z) for (const id of Object.keys(MZ)) { MZ[id] = { ...o.Z[id] }; applyMZ(id); } }
+function monHist(label, before) { const after = monSnap(); if (after === before) return; histBefore(label, null, { undo: () => monSet(before), redo: () => monSet(after) }); }
+const monDo = (label, fn) => { const b = monSnap(); fn(); monHist(label, b); };
+document.querySelectorAll('.monctl [data-mon]').forEach(b => b.onclick = () => monDo('보기 방식 바꾸기', () => { MON.mode = b.dataset.mon; saveMon(); applyMon(); }));
+$('bMonSwap').onclick = () => monDo('화면 위치 바꾸기', () => { MON.swap = !MON.swap; saveMon(); applyMon(); });
 new ResizeObserver(() => placePip()).observe($('leftMon'));
 let pipD = null;
 $('leftMon').addEventListener('pointerdown', e => {
   if (MON.mode !== 'pip' || e.button !== 0) return; const { prim, sec } = monEls(); if (!sec.contains(e.target)) return;
   e.preventDefault(); e.stopPropagation(); const rs = e.target.closest('.pip-rs');
-  pipD = { rs: rs ? rs.className : null, x0: e.clientX, y0: e.clientY, l: sec.offsetLeft, t: sec.offsetTop, w: sec.offsetWidth, pw: prim.offsetWidth, ph: prim.offsetHeight, pl: prim.offsetLeft, pt: prim.offsetTop, moved: false };
+  pipD = { b0: monSnap(), rs: rs ? rs.className : null, x0: e.clientX, y0: e.clientY, l: sec.offsetLeft, t: sec.offsetTop, w: sec.offsetWidth, pw: prim.offsetWidth, ph: prim.offsetHeight, pl: prim.offsetLeft, pt: prim.offsetTop, moved: false };
   sec.setPointerCapture(e.pointerId); sec.classList.add('dragging');
 }, true);
 $('leftMon').addEventListener('pointermove', e => {
@@ -1995,17 +1999,18 @@ $('leftMon').addEventListener('pointermove', e => {
   const w = pipD.w, h = w * 9 / 16, ax = pipD.pw - w - 2 * m, ay = pipD.ph - h - 2 * m;
   MON.fx = ax > 0 ? (pipD.l + dx - pipD.pl - m) / ax : 1; MON.fy = ay > 0 ? (pipD.t + dy - pipD.pt - m) / ay : 1; MON.fx = Math.max(0, Math.min(1, MON.fx)); MON.fy = Math.max(0, Math.min(1, MON.fy)); placePip();
 });
-const pipEnd = () => { if (!pipD) return; const { sec } = monEls(); sec.classList.remove('dragging'); pipD = null; saveMon(); };
+const pipEnd = () => { if (!pipD) return; const { sec } = monEls(); sec.classList.remove('dragging'); const d = pipD; pipD = null; saveMon(); if (d.moved) monHist(d.rs ? '작은 화면 크기 조절' : '작은 화면 옮기기', d.b0); };
 $('leftMon').addEventListener('pointerup', pipEnd); $('leftMon').addEventListener('pointercancel', pipEnd);
-$('leftMon').addEventListener('dblclick', e => { if (MON.mode === 'pip' && monEls().sec.contains(e.target)) { MON.swap = !MON.swap; saveMon(); applyMon(); } });
+$('leftMon').addEventListener('dblclick', e => { if (MON.mode === 'pip' && monEls().sec.contains(e.target)) monDo('화면 위치 바꾸기', () => { MON.swap = !MON.swap; saveMon(); applyMon(); }); });
 applyMon();
 /* 모니터 확대/축소: 화면 위에서 휠 · 확대한 화면은 끌어서 이동 · 100% 버튼으로 원래대로 */
 const MZ = { pvScreen: { s: 1, x: 0, y: 0 }, gvScreen: { s: 1, x: 0, y: 0 } };
+let wzB = null, wzT = null;
 function applyMZ(id) { const z = MZ[id], el = $(id); for (const v of el.querySelectorAll('video,.slate')) { v.style.transformOrigin = '0 0'; v.style.transform = z.s === 1 && !z.x && !z.y ? '' : `translate(${z.x}px,${z.y}px) scale(${z.s})`; } el.classList.toggle('zoomed', z.s !== 1 || !!z.x || !!z.y); syncMZ(); }
 function syncMZ() { const id = monEls().prim.id, z = MZ[id], b = $('bMonZoom'); if (!b) return; const any = Object.values(MZ).some(q => q.s !== 1 || q.x || q.y); b.textContent = Math.round(z.s * 100) + '%'; b.classList.toggle('on', any); b.title = any ? '눌러서 두 화면 모두 원래 배율(100%)로' : '모니터 위에서 휠: 확대/축소 · 확대한 화면은 끌어서 이동'; }
 for (const id of Object.keys(MZ)) {
   const el = $(id);
-  el.addEventListener('wheel', e => { if (e.ctrlKey && false) return; e.preventDefault(); const z = MZ[id], r = el.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, cx = (px - z.x) / z.s, cy = (py - z.y) / z.s;
+  el.addEventListener('wheel', e => { e.preventDefault(); if (!wzB) wzB = monSnap(); clearTimeout(wzT); wzT = setTimeout(() => { const b = wzB; wzB = null; monHist('화면 확대/축소', b); }, 450); const z = MZ[id], r = el.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, cx = (px - z.x) / z.s, cy = (py - z.y) / z.s;
     let ns = Math.max(.25, Math.min(8, z.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); if (Math.abs(ns - 1) < .04) ns = 1; z.s = ns;
     if (ns === 1 && Math.abs(z.x) < 1 && Math.abs(z.y) < 1) { z.x = 0; z.y = 0; } else { z.x = px - cx * ns; z.y = py - cy * ns; } applyMZ(id); }, { passive: false });
   let pan = null;
@@ -2013,9 +2018,10 @@ for (const id of Object.keys(MZ)) {
   el.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
   el.addEventListener('pointerdown', e => { const z = MZ[id]; const mid = e.button === 1; if (!mid && (e.button !== 0 || !el.classList.contains('zoomed') || (MON.mode === 'pip' && el.classList.contains('sec')) || e.target.closest('.pip-rs'))) return; e.preventDefault(); e.stopPropagation(); pan = { x0: e.clientX, y0: e.clientY, x: z.x, y: z.y }; el.setPointerCapture(e.pointerId); el.classList.add('panning'); });
   el.addEventListener('pointermove', e => { if (!pan) return; const z = MZ[id]; z.x = pan.x + e.clientX - pan.x0; z.y = pan.y + e.clientY - pan.y0; applyMZ(id); });
-  const pe = () => { pan = null; el.classList.remove('panning'); }; el.addEventListener('pointerup', pe); el.addEventListener('pointercancel', pe);
+  el.addEventListener('pointerdown', () => { if (pan && !pan.b0) pan.b0 = monSnap(); });
+  const pe = () => { const b = pan && pan.b0; pan = null; el.classList.remove('panning'); if (b) monHist('확대 화면 옮기기', b); }; el.addEventListener('pointerup', pe); el.addEventListener('pointercancel', pe);
 }
-$('bMonZoom').onclick = () => { for (const id of Object.keys(MZ)) { MZ[id] = { s: 1, x: 0, y: 0 }; applyMZ(id); } };
+$('bMonZoom').onclick = () => monDo('배율 원래대로', () => { for (const id of Object.keys(MZ)) { MZ[id] = { s: 1, x: 0, y: 0 }; applyMZ(id); } });
 syncMZ();
 const syncSnapBtn = () => { const b = $('bSnap'); if (!b) return; b.classList.toggle('on', SNAP); b.setAttribute('aria-pressed', SNAP ? 'true' : 'false'); b.title = SNAP ? '스냅 켜짐 — 옮기거나 길이를 바꿀 때 컷 경계·재생 선·다른 막대 끝에 착 붙습니다 (누르면 끄기)' : '스냅 꺼짐 — 누르면 켜기'; };
 $('bSnap').onclick = () => { SNAP = !SNAP; try { localStorage.setItem('jb-snap', SNAP ? '1' : '0'); } catch {} syncSnapBtn(); toast(SNAP ? '스냅 켬' : '스냅 끔', 1200); };
@@ -2177,7 +2183,6 @@ function genSettingsDoc(kind, o, g, m, part) {
 }
 
 /* ---------- 정리 (export) ---------- */
-function piecesFor(u) { const [A, B] = unitRange(u); return piecesRange(A, B); }
 function piecesRange(A, B) {
   const out = [];
   for (let i = 0; i < C().length; i++) { if (ES[i] + len(i) <= A + 1e-4 || ES[i] >= B - 1e-4) continue;
@@ -2787,12 +2792,63 @@ function mbRenderGrid() {
 function mbMarkSel() { $('mbGrid').querySelectorAll('.mbi:not(.dir)').forEach(el => el.classList.toggle('on', MB.sel.has(mbKey(el.dataset.path)))); if (MB.list) { const nf = MB.list.files.length, nd = MB.list.dirs.length; $('mbInfo').textContent = `폴더 ${nd} · 파일 ${nf}${MB.sel.size ? ` · ${MB.sel.size}개 고름` : ''}`; } }
 const mbSelPaths = () => (MB.list ? MB.list.files : []).filter(f => MB.sel.has(mbKey(f.path))).map(f => f.path);
 function mbPreview(el) { const k = el.dataset.kind, u = el.dataset.url; $('lbT').textContent = el.dataset.path; $('lbB').innerHTML = k === 'image' ? `<img src="${u}" alt="">` : k === 'video' ? `<video src="${u}" controls autoplay></video>` : `<audio src="${u}" controls autoplay></audio>`; $('lb').hidden = false; }
+// 프로젝트 탭 파일 고치기 — 지우기 · 이름 바꾸기 · 폴더로 옮기기 · 가져오기 (모두 Ctrl+Z로 되돌리기)
+function mbAfterFs() { MB.kids = {}; MB.hasSub = {}; MB.thumbs = {}; MB.sel.clear(); if (MB.roots) mbGo(mbCur(), { push: false }); }
+let fsQ = Promise.resolve();
+const fsRun = fn => (fsQ = fsQ.then(fn).catch(err => toast('파일을 고치지 못했습니다: ' + err.message, 5000)).then(() => { mbAfterFs(); refreshAfterFx(); }));
+// 가져오기·새 폴더: 되돌리면 지우고(내용은 기억), 다시 실행하면 되살림
+function fsFx(rels) { let tok = null; return { undo: () => fsRun(async () => { tok = await api.fsRemove(rels.map(r => INFO.dir + '/' + r)); }), redo: () => fsRun(async () => { if (tok) await api.fsRestore(tok); }) }; }
+const fsHist = (label, pre, rels) => histBefore(label, pre, fsFx(rels));
+const jsonPre = s => JSON.stringify(s).slice(0, -1); // "경로  (닫는 따옴표 뺌)
+const usesOf = rel => { const j = snapState(), F = jsonPre(rel); return j.split(F + '"').length - 1 + j.split(F + '/').length - 1; };
+function relRewrite(pairs) { let j = snapState(); for (const { from, to } of pairs) { const F = jsonPre(from), T = jsonPre(to); j = j.split(F + '"').join(T + '"').split(F + '/').join(T + '/'); } return j; }
+const isPrevis = r => P.previs && (P.previs === r || P.previs.startsWith(r + '/'));
+const prevGuard = rels => { if (rels.some(isPrevis)) { toast('3D 릴로 쓰는 파일(또는 그 폴더)은 여기서 옮기거나 지울 수 없습니다 — 설정 탭에서 다른 3D 릴로 바꾼 뒤 해 주세요', 5000); return true; } return false; };
+async function mbMovePairs(pairs, label) {
+  pairs = pairs.filter(x => x.from && x.to && x.from !== x.to); if (!pairs.length) return;
+  if (prevGuard(pairs.map(x => x.from))) return;
+  histFlush(); const pre = snapState();
+  try { await api.fsMove(pairs); } catch (err) { return toast(err.message, 4000); }
+  const nj = relRewrite(pairs); if (nj !== pre) applyState(nj);
+  const back = pairs.map(x => ({ from: x.to, to: x.from }));
+  histBefore(label, pre, { undo: () => fsRun(() => api.fsMove(back)), redo: () => fsRun(() => api.fsMove(pairs)) });
+  mbAfterFs(); refreshAfterFx(); toast(`${label} — 끝 (Ctrl+Z로 되돌리기)`, 2500);
+}
+function mbMoveTarget(e) {
+  if (MBS.tab !== 'project' || !MB.roots) return null;
+  const el = e.target.closest('.mbi.dir, .tn'); if (!el) return null;
+  const dir = el.dataset.path || el.dataset.p; if (!dir || !mbUnder(dir, MB.roots.project)) return null;
+  return { el, dir };
+}
+function mbMoveTo(paths, dir) {
+  const d = api.fsRel(dir); if (d == null) return;
+  const pairs = paths.map(p => api.fsRel(p)).filter(r => r && r.split('/').slice(0, -1).join('/') !== d).map(r => ({ from: r, to: (d ? d + '/' : '') + r.split('/').pop() }));
+  if (!pairs.length) return;
+  mbMovePairs(pairs, `${pairs.length > 1 ? pairs.length + '개' : '‘' + pairs[0].to.split('/').pop() + '’'} ‘${d || '프로젝트'}’로 옮기기`);
+}
+async function mbRename(p, isDir) {
+  const r = api.fsRel(p); if (!r) return; const old = r.split('/').pop(), ext = isDir ? '' : (old.match(/\.[^.]+$/) || [''])[0];
+  let n = prompt('새 이름', old); if (n == null) return; n = n.replace(/[\\/:*?"<>|]/g, '_').trim(); if (!n || n === old) return;
+  if (ext && !/\.[^.]+$/.test(n)) n += ext;
+  mbMovePairs([{ from: r, to: r.split('/').slice(0, -1).concat(n).join('/') }], `이름 바꾸기 → ${n}`);
+}
+async function mbRemove(ps, isDir) {
+  const rels = ps.map(p => api.fsRel(p)).filter(Boolean); if (!rels.length || prevGuard(rels)) return;
+  const used = rels.reduce((s, r) => s + usesOf(r), 0);
+  if (!confirm(`${rels.length > 1 ? rels.length + '개 항목' : '‘' + rels[0].split('/').pop() + '’' + (isDir ? ' 폴더와 그 안 파일' : ' 파일')}을 프로젝트에서 지울까요?${used ? `\n\n타임라인·생성 단위에서 ${used}곳이 이 파일을 쓰고 있습니다. 지우면 그 자리는 ‘파일 없음’으로 보입니다.` : ''}\n\nCtrl+Z로 되돌릴 수 있습니다 (이 창을 닫기 전까지).`)) return;
+  histFlush(); let tok = null;
+  try { tok = await api.fsRemove(ps); } catch (err) { return toast(err.message, 4000); }
+  histBefore(`${rels.length > 1 ? rels.length + '개' : '‘' + rels[0].split('/').pop() + '’'} 지우기`, null, { undo: () => fsRun(() => api.fsRestore(tok)), redo: () => fsRun(async () => { tok = await api.fsRemove(ps); }) });
+  mbAfterFs(); refreshAfterFx(); toast('지웠습니다 (Ctrl+Z로 되돌리기)', 2500);
+}
+const mbEditItems = (ps, isDir) => MBS.tab !== 'project' ? [] : [{ sep: 1 }, ...(ps.length === 1 ? [{ label: '이름 바꾸기', fn: () => mbRename(ps[0], isDir) }] : []), { label: isDir ? '폴더 지우기' : `지우기${ps.length > 1 ? ` (${ps.length}개)` : ''}`, fn: () => mbRemove(ps, isDir) }, { label: '옮기기: 폴더 위로 끌어다 놓기', dis: true }];
 async function mbImport(paths) {
   if (!paths.length) return toast('가져올 파일을 먼저 고르세요', 2000);
   const dest = MBS.tab === 'project' ? mbCur() : null; toast(`${paths.length}개를 프로젝트로 복사하는 중…`, 20000);
   let r = []; try { r = await api.mbImport(paths, dest); } catch (err) { return toast('가져오지 못했습니다: ' + err.message, 5000); }
   const n = r.filter(x => !x.same).length, same = r.length - n; const where = r.find(x => x.rel) ? r.find(x => x.rel).rel.split('/').slice(0, -1).join('/') : '';
   toast(`${n}개를 프로젝트${where ? ' ‘' + where + '’' : ''} 폴더로 가져왔습니다${same ? ` (이미 프로젝트 안에 있는 ${same}개는 그대로)` : ''}`, 3500);
+  const rels = r.filter(x => x.rel).map(x => x.rel); if (rels.length) fsHist(`파일 ${rels.length}개 가져오기`, null, rels);
   if (MBS.tab === 'project') { MB.kids = {}; mbGo(mbCur(), { push: false }); }
 }
 // 이벤트
@@ -2804,7 +2860,7 @@ $('mbRefresh').onclick = () => { MB.kids = {}; MB.hasSub = {}; MB.thumbs = {}; a
 $('mbImport').onclick = async () => { if (MBS.tab === 'browser') return mbImport(mbSelPaths()); const ps = await api.mbPick(); if (ps.length) mbImport(ps); };
 $('mbNewDir').onclick = () => { const box = $('mbGrid'); const old = box.querySelector('.mb-newdir'); if (old) return old.querySelector('input').focus();
   box.insertAdjacentHTML('afterbegin', '<div class="mb-newdir mb-empty" style="padding:4px"><input class="mb-q" style="width:100%" placeholder="새 폴더 이름 입력 후 Enter (Esc 취소)"></div>'); const inp = box.querySelector('.mb-newdir input'); inp.focus();
-  inp.onkeydown = async e => { e.stopPropagation(); if (e.key === 'Escape') inp.parentNode.remove(); if (e.key === 'Enter' && inp.value.trim()) { try { await api.mbMkdir(mbCur(), inp.value.trim()); } catch (err) { toast('폴더를 만들지 못했습니다: ' + err.message, 4000); } delete MB.kids[mbKey(mbCur())]; mbGo(mbCur(), { push: false }); } }; };
+  inp.onkeydown = async e => { e.stopPropagation(); if (e.key === 'Escape') inp.parentNode.remove(); if (e.key === 'Enter' && inp.value.trim()) { try { const nr = api.fsRel(await api.mbMkdir(mbCur(), inp.value.trim())); if (nr) fsHist('새 폴더 만들기', null, [nr]); } catch (err) { toast('폴더를 만들지 못했습니다: ' + err.message, 4000); } delete MB.kids[mbKey(mbCur())]; mbGo(mbCur(), { push: false }); } }; };
 $('mbQ').oninput = () => { MB.q = $('mbQ').value; mbRenderGrid(); };
 $('mbQ').addEventListener('keydown', e => e.stopPropagation());
 $('mbSize').value = MBS.size; $('mbSize').oninput = () => { MBS.size = +$('mbSize').value; $('mbGrid').style.setProperty('--ts', MBS.size + 'px'); mbSave(); };
@@ -2819,15 +2875,15 @@ $('mbGrid').addEventListener('click', e => { const it = e.target.closest('.mbi')
   mbMarkSel(); });
 $('mbGrid').addEventListener('dblclick', e => { const it = e.target.closest('.mbi'); if (!it) return; if (it.dataset.dir) mbGo(it.dataset.path); else mbPreview(it); });
 $('mbGrid').addEventListener('dragstart', e => { const it = e.target.closest('.mbi:not(.dir)'); if (!it) return; const k = mbKey(it.dataset.path); if (!MB.sel.has(k)) { MB.sel.clear(); MB.sel.add(k); MB.last = k; mbMarkSel(); }
-  const paths = mbSelPaths(); e.dataTransfer.setData('application/x-jb-paths', JSON.stringify(paths)); e.dataTransfer.setData('text/plain', paths.join('\n')); e.dataTransfer.effectAllowed = 'copy';
+  const paths = mbSelPaths(); e.dataTransfer.setData('application/x-jb-paths', JSON.stringify(paths)); e.dataTransfer.setData('text/plain', paths.join('\n')); e.dataTransfer.effectAllowed = 'copyMove';
   const img = it.querySelector('img'); if (img) e.dataTransfer.setDragImage(img, 20, 12); });
 $('mbGrid').addEventListener('contextmenu', e => { const it = e.target.closest('.mbi'); e.preventDefault(); if (!it) return; const p = it.dataset.path;
-  if (it.dataset.dir) return openMenu(e.clientX, e.clientY, mbBase(p), [{ label: '열기', fn: () => mbGo(p) }, { label: '내려받기', fn: () => api.mbReveal(p) }]);
+  if (it.dataset.dir) return openMenu(e.clientX, e.clientY, mbBase(p), [{ label: '열기', fn: () => mbGo(p) }, { label: '내려받기', fn: () => api.mbReveal(p) }, ...mbEditItems([p], true)]);
   const k = mbKey(p); if (!MB.sel.has(k)) { MB.sel.clear(); MB.sel.add(k); MB.last = k; mbMarkSel(); } const ps = mbSelPaths();
   openMenu(e.clientX, e.clientY, ps.length > 1 ? `${ps.length}개 고름` : mbBase(p), [{ label: '미리 보기', fn: () => mbPreview(it) },
     ...(MBS.tab === 'browser' ? [{ label: `프로젝트로 가져오기${ps.length > 1 ? ` (${ps.length}개)` : ''}`, fn: () => mbImport(ps) }] : []),
-    { label: '내려받기', fn: () => api.mbReveal(p) }, { label: '경로 복사', fn: () => { navigator.clipboard.writeText(ps.join('\n')).then(() => toast('경로를 복사했습니다', 1500)).catch(() => {}); } }]); });
-$('mbTree').addEventListener('contextmenu', e => { const tn = e.target.closest('.tn'); e.preventDefault(); if (!tn) return; const p = tn.dataset.p; openMenu(e.clientX, e.clientY, mbBase(p), [{ label: '열기', fn: () => mbGo(p) }, { label: '내려받기', fn: () => api.mbReveal(p) }]); });
+    { label: '내려받기', fn: () => api.mbReveal(p) }, { label: '경로 복사', fn: () => { navigator.clipboard.writeText(ps.join('\n')).then(() => toast('경로를 복사했습니다', 1500)).catch(() => {}); } }, ...mbEditItems(ps, false)]); });
+$('mbTree').addEventListener('contextmenu', e => { const tn = e.target.closest('.tn'); e.preventDefault(); if (!tn) return; const p = tn.dataset.p; openMenu(e.clientX, e.clientY, mbBase(p), [{ label: '열기', fn: () => mbGo(p) }, { label: '내려받기', fn: () => api.mbReveal(p) }, ...(mbKey(p) !== mbKey(MB.roots.project) ? mbEditItems([p], true) : [])]); });
 // 폴더 목록 | 미리보기 사이 넓이
 { const sp = $('mbISplit'); let d = null; const ap = () => $('mbBody').style.setProperty('--mbtw', MBS.treeW + 'px'); ap();
   sp.addEventListener('pointerdown', e => { e.preventDefault(); sp.setPointerCapture(e.pointerId); d = { x0: e.clientX, w0: MBS.treeW }; sp.classList.add('on'); document.body.classList.add('col-resize'); });

@@ -24,14 +24,12 @@ button{cursor:pointer}
 .app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) 6px var(--tlh,300px);grid-template-columns:minmax(0,1fr)}
 .main,.tl-wrap,header.top{min-width:0}
 header.top{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
-.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;color:var(--muted)}
 h1{margin:0;font-size:20px;line-height:1.2}
 .meta{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
 .meta b{color:var(--accent);font-weight:600}
 .scenes{display:flex;gap:4px;flex-wrap:wrap}
 .scene-chip{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:3px 8px;font-size:12px}
 .scene-chip.cur{border-color:var(--accent);color:var(--accent)}
-.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
 .saved{font-size:11px;color:var(--dim)}
 
 .btn{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:5px 11px;font-size:13px;line-height:1.25;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -46,8 +44,7 @@ h1{margin:0;font-size:20px;line-height:1.2}
 .main{display:grid;grid-template-columns:minmax(0,var(--bw,280px)) 6px minmax(0,var(--lw,40%)) 6px minmax(0,1fr);min-height:0}
 .left{padding:12px 16px;overflow:auto;min-width:0}
 .right{display:flex;flex-direction:column;min-height:0}
-.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 6px}
-.sec-h h2,.tl-bar h2{margin:0;font-size:13px;font-weight:700}
+.tl-bar h2{margin:0;font-size:13px;font-weight:700}
 .tag{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
 
 .screen{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:16/9}
@@ -131,7 +128,6 @@ table.ul tr{cursor:pointer}
 
 /* timeline */
 .tl-wrap{border-top:1px solid var(--line);display:flex;flex-direction:column;min-height:0;position:relative}
-.tl-resize{position:absolute;top:-4px;left:0;right:0;height:8px;cursor:ns-resize;z-index:6}
 .tl-bar{display:flex;align-items:center;gap:10px;padding:6px 16px}
 .tl{flex:1;overflow:auto;background:var(--panel);min-height:0}
 .tl-inner{position:relative;width:max-content;min-width:100%}
@@ -230,12 +226,6 @@ body.col-resize video,body.row-resize video{pointer-events:none}
 .shitems .cnt{font-size:11.5px;color:var(--accent);margin-left:6px}
 
 /* keyframes */
-.keyrow{display:flex;align-items:center;gap:8px;margin-top:8px}
-.keyrow .kname{font-size:12px;font-weight:700;min-width:44px}
-.keystrip{position:relative;flex:1;height:22px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;touch-action:none}
-.keystrip .ks-ph{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--accent);pointer-events:none}
-.keystrip .kdm{position:absolute;top:50%;width:11px;height:11px;margin:-6px 0 0 -6px;transform:rotate(45deg);background:#e9d27a;border:1px solid #0b0f12;cursor:grab}
-.keystrip .kdm.on{background:#fff;box-shadow:0 0 0 2px var(--accent)}
 .ks-t{font-size:11px;color:var(--muted);min-width:92px;text-align:right}
 .keybtns{margin-top:6px;gap:6px}
 .map .kd{cursor:grab}
@@ -275,7 +265,6 @@ body.col-resize video,body.row-resize video{pointer-events:none}
 header.top{flex-wrap:nowrap;gap:14px;padding:6px 12px;background:var(--panel)}
 .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
 .brand .logo{font-weight:800;font-size:14px;letter-spacing:.02em}
-.brand .eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw;letter-spacing:0}
 .tgroup{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
 .tgroup .glabel{font-size:11px;color:var(--dim);margin-right:2px;white-space:nowrap}
 .ibtn{min-width:28px;height:26px;padding:0 7px;border:1px solid transparent;border-radius:4px;background:none;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;color:var(--fg)}
@@ -622,10 +611,6 @@ footer.status .saved{min-width:96px;text-align:right}
 .grf{display:grid;grid-template-columns:44px 64px 1fr;gap:6px;align-items:center}
 .grf img{width:44px;height:44px;object-fit:cover;border-radius:4px;background:#222}
 .gmiss{width:44px;height:44px;display:grid;place-items:center;font-size:10px;color:var(--bad);border:1px dashed var(--bad);border-radius:4px}
-.gvid{font-size:11px;padding:4px 6px;background:rgba(255,255,255,.05);border-radius:4px;white-space:normal}
-.gset{border-collapse:collapse;width:100%}
-.gset td{border-top:1px solid rgba(255,255,255,.08);padding:3px 4px;vertical-align:top}
-.gset td:first-child{white-space:nowrap;opacity:.75}
 .gko{margin-top:8px;font-size:12px}
 .gko summary{cursor:pointer;font-weight:700}
 .gko-row{padding:6px 0;border-top:1px solid rgba(255,255,255,.07)}

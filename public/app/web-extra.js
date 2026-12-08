@@ -178,7 +178,7 @@ st.textContent += `
       c.querySelector('#tOff').onclick = () => { try { localStorage.setItem('jb-tour-off', '1'); } catch {} finish(); w.toast('다음부터 자동으로 띄우지 않습니다 — 타임라인 오른쪽 아래 ‘안내 보기’로 다시 볼 수 있어요', 4500); };
       c.querySelector('#tPrev').onclick = () => go(i - 1);
       c.querySelector('#tNext').onclick = () => go(i + 1);
-      const g = c.querySelector('#tGo'), d = c.querySelector('#tDone'); if (g) g.onclick = () => go(i + 1); if (d) d.onclick = () => finish();
+      const d = c.querySelector('#tDone'); if (d) d.onclick = () => finish();
       if (s.bind) s.bind(c);
       setTimeout(() => { const f = c.querySelector('#tDone,#tNext:not(:disabled)'); if (f && !c.contains(document.activeElement)) f.focus({ preventScroll: true }); }, 30);
     }
