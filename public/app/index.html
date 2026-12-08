@@ -38,11 +38,8 @@
   </header>
 
   <main class="main">
-  <section class="mb" id="mb" aria-label="미디어 브라우저 · 프로젝트">
-    <div class="mb-tabs" role="tablist">
-      <button class="mbt on" type="button" role="tab" data-mbt="browser" title="연결한 PC 폴더를 둘러보고 영상을 타임라인으로 끌어다 놓습니다 (크롬·엣지)">미디어 브라우저</button>
-      <button class="mbt" type="button" role="tab" data-mbt="project" title="이 프로젝트에 저장된 파일 (브라우저 안 · 가져온 파일은 ‘미디어’ 폴더에 들어감)">프로젝트</button>
-    </div>
+  <section class="mb" id="mb" aria-label="파일 — 이 프로젝트와 연결한 PC 폴더">
+    <div class="mb-head"><b>파일</b><span>이 프로젝트 · 연결한 PC 폴더</span></div>
     <div class="mb-bar">
       <button class="ibtn" type="button" id="mbBack" title="뒤로">‹</button><button class="ibtn" type="button" id="mbFwd" title="앞으로">›</button><button class="ibtn" type="button" id="mbUp" title="상위 폴더">↑</button>
       <span class="mb-path" id="mbPath" title=""></span>
@@ -54,7 +51,7 @@
     <div class="mb-body" id="mbBody"><div class="mb-tree" id="mbTree" role="tree"></div><div class="mb-isplit" id="mbISplit" title="끌어서 폴더 목록 넓이 조절"></div><div class="mb-grid" id="mbGrid"></div></div>
     <div class="mb-foot"><span id="mbInfo"></span><span class="spacer"></span><input type="range" id="mbSize" min="72" max="240" step="4" aria-label="미리보기 크기" title="미리보기 크기"></div>
   </section>
-  <div class="split v" id="splitB" role="separator" aria-orientation="vertical" title="끌어서 미디어 브라우저 넓이 조절 (두 번 누르면 기본 크기)"></div>
+  <div class="split v" id="splitB" role="separator" aria-orientation="vertical" title="끌어서 파일 패널 넓이 조절 (두 번 누르면 기본 크기)"></div>
     <section class="left" id="leftMon">
       <div class="mon-h pvh"><span class="mon-t">프로그램: <b>프리비즈 (3D 릴)</b></span><span class="tag" id="pvTag">편집 길이 기준 재생</span></div>
       <div class="screen mon-pv" id="pvScreen">

@@ -113,7 +113,7 @@ st.textContent += `
     { t: '#themeSeg', h: '화면 색', b: () => `<p>라이트 · 그레이 · 다크 중에 고르세요.</p><p class="tnote">누르거나, 누른 채 옆으로 끌어서 바꿀 수 있습니다.</p>`, live: true },
     { t: '[aria-label="팀 공유"]', h: '팀 공유', b: () => `<p>내 작업을 <b>공유 파일</b>로 보내고, 팀원이 보낸 파일을 가져옵니다.</p><p class="tnote">씬 · 항목을 골라 필요한 부분만 주고받을 수 있습니다.</p>` },
     { t: '[aria-label="내보내기"]', h: '내보내기', b: () => `<p><b>프로젝트 ZIP 받기</b> 다른 컴퓨터에서 이어서 작업<br><b>프리미어 XML</b> 편집 프로그램으로 가져가기<br><b>생성 패키지 만들기</b> 단위마다 프롬프트 · 참조 이미지 · 프리비즈를 폴더로 묶기</p><p class="tnote">설정 탭에서 <b>PC 프로젝트 폴더</b>를 연결하면 ZIP 대신 그 폴더 안 맞는 자리에 바로 정리됩니다. (크롬 · 엣지)</p>` },
-    { t: '#mb', h: '미디어 브라우저', b: () => `<p>내 PC 폴더를 연결하거나 이 프로젝트에 넣은 파일을 둘러봅니다.</p><p class="tnote">영상 · 이미지 · 소리를 타임라인으로 끌어다 놓으면 들어갑니다. (크롬 · 엣지)</p>` },
+    { t: '#mb', h: '파일', b: () => `<p>이 프로젝트에 넣은 파일이 폴더별로 보입니다. 아래 ‘PC 폴더 연결’로 내 PC 폴더도 함께 둘러볼 수 있습니다. (크롬 · 엣지)</p><p class="tnote">영상 · 이미지 · 소리를 타임라인으로 끌어다 놓으면 들어가고, 탐색기에서 이 칸으로 끌어다 놓으면 프로젝트로 복사됩니다.</p>` },
     { t: '#leftMon', h: '프리비즈와 생성 영상', b: () => `<p>왼쪽은 <b>3D 프리비즈</b>(릴), 오른쪽은 AI로 만든 <b>생성 영상</b>입니다. 같은 시간으로 함께 재생해 비교합니다.</p><p class="tnote">아래 버튼으로 위아래 · 양옆 · 작은 화면 띄우기로 보는 방식을 바꿉니다.</p><p class="tnote">프리비즈 영상은 나중에 넣어도 됩니다. 설정 탭 <b>3D 릴 영상</b>에서 고르거나, 파일을 타임라인 ‘프리비즈’ 줄에 끌어다 놓으세요.</p>` },
     { t: '.trk.thumbs', h: '컷 나누기', b: () => `<p>프리비즈 줄의 블록 하나가 <b>컷</b>입니다.</p><p class="tnote">장면이 바뀌는 곳을 자동으로 찾거나, 장면구성표 CSV, 일정한 간격으로 나눌 수 있습니다. 프리비즈 영상을 넣은 뒤 설정 탭 <b>3D 릴 영상 → 컷 새로 나누기</b>에서 합니다.</p>` },
     { t: '.trk.units', h: '생성 단위 만들기', b: () => `<p><b>생성 단위</b>는 AI로 한 번에 만들 영상 구간입니다. 이 줄에서 원하는 구간을 끌면 하나가 생깁니다.</p><p class="tnote">위 ‘새 생성 단위 모델’에서 모델을 먼저 고르세요. 모델마다 만들 수 있는 길이가 달라서 거기에 맞춰집니다.</p>` },
@@ -257,12 +257,11 @@ new MutationObserver(async () => {
 }).observe(document.getElementById('pane-set'), { childList: true });
 })();
 
-// 유리 알약 고르기 (누르기 + 끌어서 미끄러지며 고르기): 오른쪽 탭 · 모니터 보기 · 타임라인 도구 · 미디어 브라우저 탭
+// 유리 알약 고르기 (누르기 + 끌어서 미끄러지며 고르기): 오른쪽 탭 · 모니터 보기 · 타임라인 도구 · 파일 패널
 (function gsegs(n = 0) {
   if (!window.glassSeg || !document.querySelector('.tabs .tab')) { if (n < 100) setTimeout(() => gsegs(n + 1), 100); return; }
   glassSeg(document.querySelector('.tabs'), '.tab');
   glassSeg(document.querySelector('.monctl'), '[data-mon]');
   glassSeg(document.querySelector('.tgroup.tools'), '[data-tool]');
-  glassSeg(document.querySelector('.mb-tabs'), '.mbt');
   glassSeg(document.getElementById('themeSeg'), '[data-theme-set]');
 })();

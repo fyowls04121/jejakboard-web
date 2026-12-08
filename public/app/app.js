@@ -1702,7 +1702,7 @@ $('tlInner').addEventListener('contextmenu', e => {
     const a1b = e.target.closest('.blk.a1[data-u]'), ab = e.target.closest('.blk.au[data-ak]');
     if (a1b) { const u = P.units.find(x => x.id === a1b.dataset.u); if (!u) return; return openMenu(X, Y, `${u.id} 생성 영상 소리`, [...(MS.a1.has(u.key) && msSize() > 1 ? delIt('a1', u.key, '') : []), ...(u.noAudio ? [{ label: '🔈 소리 다시 넣기', fn: () => { if (lockGuard('a1')) return; histBefore(`${u.id} 소리 다시 넣기`); delete u.noAudio; touch(); re(); applyVideo(true); } }] : [{ label: '소리 빼기', fn: () => { if (lockGuard('a1')) return; histBefore(`${u.id} 소리 빼기`); u.noAudio = true; touch(); re(); applyVideo(true); } }]), { sep: 1 }, ...pal(labelA1(u), 'a1', u), { sep: 1 }, muteIt, lockIt]); }
     if (ab) { const x = (P.audio || []).find(y => y.key === ab.dataset.ak); if (!x) return; return openMenu(X, Y, x.name, [...delIt('aud', x.key, '오디오 삭제'), { label: '내려받기', fn: () => api.mbReveal(INFO.dir + (mbSep ? mbSep() : '\\') + x.file.split('/').join(mbSep ? mbSep() : '\\')) }, { sep: 1 }, ...pal(labelAud(x), 'aud', x), { sep: 1 }, muteIt, lockIt]); }
-    return openMenu(X, Y, TRNAME[tk], [muteIt, lockIt, ...(tk !== 'a1' ? [{ sep: 1 }, { label: '오디오는 미디어 브라우저나 탐색기에서 여기로 끌어다 놓으세요', dis: true }] : [])]);
+    return openMenu(X, Y, TRNAME[tk], [muteIt, lockIt, ...(tk !== 'a1' ? [{ sep: 1 }, { label: '오디오는 왼쪽 파일 패널이나 탐색기에서 여기로 끌어다 놓으세요', dis: true }] : [])]);
   }
   const db = e.target.closest('.blk.dl[data-dk]');
   if (db) { const d = (P.dlg || []).find(x => x.key === db.dataset.dk); if (!d) return; const items = pal(labelDlg(d), 'dlg', d); items[1].palette.resetLabel = '인물 색으로'; return openMenu(X, Y, `${d.who} 대사`, [...delIt('dlg', d.key, '대사 삭제'), ...items, { sep: 1 }, lockIt]); }
@@ -2718,9 +2718,10 @@ function boot2() {
   updHistBtns();
   requestThumbs();
 }
-/* ---------- 미디어 브라우저 · 프로젝트 패널 (타임라인 왼쪽) ---------- */
-const MBS = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('jb-mb') || '{}') || {}; } catch {} return { tab: o.tab === 'project' ? 'project' : 'browser', cur: o.cur || {}, exp: new Set(o.exp || []), size: o.size || 110, treeW: o.treeW || 130 }; })();
-const MB = { roots: null, kids: {}, hasSub: {}, list: null, sel: new Set(), last: null, hist: { browser: [], project: [] }, fut: { browser: [], project: [] }, thumbs: {}, q: '' };
+/* ---------- 파일 패널: 이 프로젝트 + 연결한 PC 폴더 (타임라인 왼쪽) ---------- */
+const MBS = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('jb-mb') || '{}') || {}; } catch {} return { tab: o.tab === 'browser' ? 'browser' : 'project', cur: o.cur || {}, exp: new Set(o.exp || []), size: o.size || 110, treeW: o.treeW || 130 }; })();
+const MB = { roots: null, kids: {}, hasSub: {}, list: null, sel: new Set(), last: null, hist: {}, fut: {}, thumbs: {}, q: '' };
+MB.hist.browser = MB.hist.project = []; MB.fut.browser = MB.fut.project = []; // 한 패널이라 뒤로·앞으로 기록도 하나
 const mbSave = () => { try { localStorage.setItem('jb-mb', JSON.stringify({ tab: MBS.tab, cur: MBS.cur, exp: [...MBS.exp].slice(-300), size: MBS.size, treeW: MBS.treeW })); } catch {} };
 const FOLD = '<svg class="fold" viewBox="0 0 16 13" aria-hidden="true"><path fill="currentColor" d="M0 1.5A1.5 1.5 0 0 1 1.5 0h4l1.6 1.6h7.4A1.5 1.5 0 0 1 16 3.1v8.4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 11.5z"/></svg>';
 const mbSep = () => (MB.roots && MB.roots.sep) || '\\';
@@ -2728,14 +2729,15 @@ const mbNorm = p => { const s = mbSep(); let x = String(p || ''); if (x.length >
 const mbParent = p => { p = mbNorm(p); const i = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/')); if (i < 0) return null; let q = p.slice(0, i); if (/^[A-Za-z]:$/.test(q)) q += '\\'; if (q === '') q = '/'; return q === p ? null : q; };
 const mbKey = p => mbSep() === '\\' ? mbNorm(p).toLowerCase() : mbNorm(p);
 const mbBase = p => { const n = mbNorm(p); if (/^[A-Za-z]:\\?$/.test(n)) return n.slice(0, 2); return n.split(/[\\/]/).pop() || n; };
-const mbRootList = () => { if (!MB.roots) return []; if (MBS.tab === 'project') return [{ name: '이 프로젝트 · ' + mbBase(MB.roots.project), path: MB.roots.project }]; return [...MB.roots.quick, ...MB.roots.drives.map(d => ({ name: d.name.startsWith('(') ? '로컬 디스크 ' + d.name : d.name, path: d.path, drive: true }))]; };
+const mbPcOk = () => !!window.showDirectoryPicker;
+const mbRootList = () => { if (!MB.roots) return []; return [{ name: '이 프로젝트', path: MB.roots.project, proj: true }, ...(mbPcOk() ? MB.roots.quick.map(q => ({ ...q, name: q.path === '/pc/+' ? '＋ PC 폴더 연결' : q.name })) : [])]; };
 const mbUnder = (p, root) => { const a = mbKey(p), b = mbKey(root); return a === b || a.startsWith(b.endsWith('\\') || b.endsWith('/') ? b : b + mbSep()); };
 function mbDefaultCur() { if (MBS.tab === 'project') return MB.roots.project; return (MB.roots.quick.find(q => q.name === '바탕 화면') || MB.roots.quick[0] || MB.roots.drives[0] || MB.roots.home).path; }
 function mbCur() { const c = MBS.cur[MBS.tab]; if (MBS.tab === 'project' && (!c || !mbUnder(c, MB.roots.project))) return MB.roots.project; return c || mbDefaultCur(); }
 async function mbKids(p) { const k = mbKey(p); if (MB.kids[k]) return MB.kids[k]; const r = await api.mbList(p); MB.kids[k] = r.dirs || []; if (r.dirs && r.dirs.length) api.mbHasSub(r.dirs.map(d => d.path)).then(h => { for (const [pp, v] of Object.entries(h)) MB.hasSub[mbKey(pp)] = v; mbRenderTree(); }).catch(() => {}); else MB.hasSub[k] = false; return MB.kids[k]; }
 function mbExpandTo(p) { const roots = mbRootList(); const root = roots.filter(r => mbUnder(p, r.path)).sort((a, b) => b.path.length - a.path.length)[0]; if (!root) return; let q = mbParent(p); while (q && mbUnder(q, root.path)) { MBS.exp.add(mbKey(q)); if (mbKey(q) === mbKey(root.path)) break; q = mbParent(q); } MBS.exp.add(mbKey(root.path)); }
 async function mbGo(p, { push = true } = {}) {
-  p = mbNorm(p); const prev = mbCur();
+  p = mbNorm(p); const prev = mbCur(); MBS.tab = MB.roots && mbUnder(p, MB.roots.project) ? 'project' : 'browser';
   if (push && prev && mbKey(prev) !== mbKey(p)) { MB.hist[MBS.tab].push(prev); MB.fut[MBS.tab] = []; }
   MBS.cur[MBS.tab] = p; MB.sel.clear(); MB.last = null; MB.q = ''; $('mbQ').value = ''; mbExpandTo(p); mbSave();
   MB.list = null; mbRenderGrid(); mbRenderTree(); mbBar();
@@ -2755,20 +2757,19 @@ function mbLabel(p) {
 function mbBar() {
   const p = mbCur(), lb = mbLabel(p); $('mbPath').textContent = '‎' + lb; $('mbPath').title = lb;
   $('mbBack').disabled = !MB.hist[MBS.tab].length; $('mbFwd').disabled = !MB.fut[MBS.tab].length;
-  const par = mbParent(p); $('mbUp').disabled = !par || (MBS.tab === 'project' && !mbUnder(par, MB.roots.project));
+  const par = mbParent(p); $('mbUp').disabled = !par || !mbRootList().some(r => mbUnder(par, r.path));
   const proj = MBS.tab === 'project'; $('mbNewDir').hidden = !proj;
   $('mbImport').title = proj ? '내 PC에서 파일 골라 가져오기 — 지금 폴더로' : '고른 파일을 프로젝트로 가져오기 (프로젝트의 ‘미디어’ 폴더로)';
-  document.querySelectorAll('.mbt').forEach(b => b.classList.toggle('on', b.dataset.mbt === MBS.tab));
 }
 let mbTreeBusy = false;
 function mbRenderTree() {
   const out = [], need = [], curK = mbKey(mbCur());
-  const node = (n, d) => { const k = mbKey(n.path), open = MBS.exp.has(k), kids = MB.kids[k], none = (kids && !kids.length) || MB.hasSub[k] === false;
+  const node = (n, d) => { const k = mbKey(n.path), open = MBS.exp.has(k), kids = MB.kids[k], none = n.path === '/pc/+' || (kids && !kids.length) || MB.hasSub[k] === false;
     out.push(`<div class="tn${k === curK ? ' on' : ''}" role="treeitem" data-p="${esc(n.path)}" style="--d:${d}" title="${esc(n.path)}"><span class="tw${open && !none ? ' open' : ''}${none ? ' none' : ''}" data-tw="1">▶</span>${FOLD}<span class="nm">${esc(n.name)}</span></div>`);
     if (open && !none) { if (kids) for (const c of kids) node(c, d + 1); else need.push(n.path); } };
   const roots = mbRootList();
-  if (MBS.tab === 'browser' && MB.roots) { out.push('<div class="mb-sec">자주 쓰는 폴더</div>'); for (const r of roots.filter(x => !x.drive)) node(r, 0); out.push('<div class="mb-sec">이 PC</div>'); for (const r of roots.filter(x => x.drive)) node(r, 0); }
-  else for (const r of roots) node(r, 0);
+  for (const r of roots.filter(x => x.proj)) node(r, 0);
+  const pcs = roots.filter(x => !x.proj); if (pcs.length) { out.push('<div class="mb-sec" title="여기 파일을 타임라인이나 위 프로젝트 폴더로 끌어다 놓으면 프로젝트로 복사됩니다">내 PC 폴더</div>'); for (const r of pcs) node(r, 0); }
   const tr = $('mbTree'), st = tr.scrollTop, sl = tr.scrollLeft; tr.innerHTML = out.join(''); tr.scrollTop = st; tr.scrollLeft = sl;
   if (need.length && !mbTreeBusy) { mbTreeBusy = true; Promise.all(need.map(p => mbKids(p).catch(() => []))).then(() => { mbTreeBusy = false; mbRenderTree(); }); }
 }
@@ -2784,7 +2785,7 @@ function mbRenderGrid() {
   g.innerHTML = items.length ? items.map(x => x.dir
     ? `<button type="button" class="mbi dir" data-path="${esc(x.path)}" data-dir="1" title="${esc(x.name)} — 두 번 눌러 열기"><span class="th">${FOLD}</span><span class="nm">${esc(x.name)}</span></button>`
     : `<button type="button" class="mbi${MB.sel.has(mbKey(x.path)) ? ' on' : ''}" draggable="true" data-path="${esc(x.path)}" data-kind="${x.kind}" data-url="${esc(x.url)}" title="${esc(x.name)}&#10;${(x.size / 1048576).toFixed(1)} MB&#10;두 번 누르면 미리 보기${x.kind === 'video' ? ' · 타임라인 ‘생성 영상’·‘프리비즈’ 줄로 끌어다 놓기' : ''}"><span class="th">${x.kind === 'image' ? `<img src="${esc(x.url)}" alt="" loading="lazy" draggable="false">` : `<span class="kind">${x.kind === 'audio' ? '♪ 오디오' : '영상'}</span>`}</span><span class="nm">${esc(x.name)}</span></button>`).join('')
-    : `<div class="mb-empty">${MB.q ? '찾는 이름이 없습니다' : MBS.tab === 'project' ? '비어 있습니다 — 미디어 브라우저에서 끌어다 놓거나 ＋로 가져오세요' : '영상·이미지·오디오 파일이 없습니다'}</div>`;
+    : `<div class="mb-empty">${MB.q ? '찾는 이름이 없습니다' : MBS.tab === 'project' ? '비어 있습니다 — 탐색기나 아래 PC 폴더에서 끌어다 놓거나 ＋로 가져오세요' : '영상·이미지·오디오 파일이 없습니다'}</div>`;
   const nf = MB.list.files.length, nd = MB.list.dirs.length; $('mbInfo').textContent = `폴더 ${nd} · 파일 ${nf}${MB.sel.size ? ` · ${MB.sel.size}개 고름` : ''}`;
   if (mbIO) mbIO.disconnect(); mbIO = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { mbIO.unobserve(e.target); if (MB.thumbs[mbKey(e.target.dataset.path)]) mbFillThumb(e.target); else { mbQueue.push(e.target); mbPump(); } } }, { root: g, rootMargin: '120px' });
   g.querySelectorAll('.mbi[data-kind="video"]').forEach(el => mbIO.observe(el));
@@ -2815,13 +2816,15 @@ async function mbMovePairs(pairs, label) {
   mbAfterFs(); refreshAfterFx(); toast(`${label} — 끝 (Ctrl+Z로 되돌리기)`, 2500);
 }
 function mbMoveTarget(e) {
-  if (MBS.tab !== 'project' || !MB.roots) return null;
+  if (!MB.roots) return null;
   const el = e.target.closest('.mbi.dir, .tn'); if (!el) return null;
   const dir = el.dataset.path || el.dataset.p; if (!dir || !mbUnder(dir, MB.roots.project)) return null;
   return { el, dir };
 }
 function mbMoveTo(paths, dir) {
   const d = api.fsRel(dir); if (d == null) return;
+  const outside = paths.filter(p => api.fsRel(p) == null); if (outside.length) mbImport(outside, dir);
+  paths = paths.filter(p => api.fsRel(p) != null);
   const pairs = paths.map(p => api.fsRel(p)).filter(r => r && r.split('/').slice(0, -1).join('/') !== d).map(r => ({ from: r, to: (d ? d + '/' : '') + r.split('/').pop() }));
   if (!pairs.length) return;
   mbMovePairs(pairs, `${pairs.length > 1 ? pairs.length + '개' : '‘' + pairs[0].to.split('/').pop() + '’'} ‘${d || '프로젝트'}’로 옮기기`);
@@ -2842,9 +2845,9 @@ async function mbRemove(ps, isDir) {
   mbAfterFs(); refreshAfterFx(); toast('지웠습니다 (Ctrl+Z로 되돌리기)', 2500);
 }
 const mbEditItems = (ps, isDir) => MBS.tab !== 'project' ? [] : [{ sep: 1 }, ...(ps.length === 1 ? [{ label: '이름 바꾸기', fn: () => mbRename(ps[0], isDir) }] : []), { label: isDir ? '폴더 지우기' : `지우기${ps.length > 1 ? ` (${ps.length}개)` : ''}`, fn: () => mbRemove(ps, isDir) }, { label: '옮기기: 폴더 위로 끌어다 놓기', dis: true }];
-async function mbImport(paths) {
+async function mbImport(paths, to) {
   if (!paths.length) return toast('가져올 파일을 먼저 고르세요', 2000);
-  const dest = MBS.tab === 'project' ? mbCur() : null; toast(`${paths.length}개를 프로젝트로 복사하는 중…`, 20000);
+  const dest = to || (MBS.tab === 'project' ? mbCur() : null); toast(`${paths.length}개를 프로젝트로 복사하는 중…`, 20000);
   let r = []; try { r = await api.mbImport(paths, dest); } catch (err) { return toast('가져오지 못했습니다: ' + err.message, 5000); }
   const n = r.filter(x => !x.same).length, same = r.length - n; const where = r.find(x => x.rel) ? r.find(x => x.rel).rel.split('/').slice(0, -1).join('/') : '';
   toast(`${n}개를 프로젝트${where ? ' ‘' + where + '’' : ''} 폴더로 가져왔습니다${same ? ` (이미 프로젝트 안에 있는 ${same}개는 그대로)` : ''}`, 3500);
@@ -2852,7 +2855,6 @@ async function mbImport(paths) {
   if (MBS.tab === 'project') { MB.kids = {}; mbGo(mbCur(), { push: false }); }
 }
 // 이벤트
-document.querySelectorAll('.mbt').forEach(b => b.onclick = () => { if (MBS.tab === b.dataset.mbt) return; MBS.tab = b.dataset.mbt; mbSave(); mbGo(mbCur(), { push: false }); });
 $('mbBack').onclick = () => { const h = MB.hist[MBS.tab]; if (!h.length) return; MB.fut[MBS.tab].push(mbCur()); mbGo(h.pop(), { push: false }); };
 $('mbFwd').onclick = () => { const f = MB.fut[MBS.tab]; if (!f.length) return; MB.hist[MBS.tab].push(mbCur()); mbGo(f.pop(), { push: false }); };
 $('mbUp').onclick = () => { const p = mbParent(mbCur()); if (p) mbGo(p); };

@@ -209,11 +209,9 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 .gseg.sliding{cursor:grabbing}
 .gseg.sliding .gthumb{filter:brightness(1.08)}
 /* 알약이 깔리므로 고른 항목 자체의 배경은 비움 */
-.gseg .tab.on,.gseg .ibtn.on,.gseg .mbt.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--fg)}
-.gseg .tab,.gseg .ibtn,.gseg .mbt{touch-action:pan-y;user-select:none}
-.gseg .tab.on,.gseg .mbt.on{font-weight:700}
-.mb-tabs.gseg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--glass);border:1px solid var(--gline);box-shadow:var(--ghi);margin:6px 8px}
-.mb-tabs.gseg .mbt{border-bottom:0;border-radius:999px;padding:4px 12px}
+.gseg .tab.on,.gseg .ibtn.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--fg)}
+.gseg .tab,.gseg .ibtn{touch-action:pan-y;user-select:none}
+.gseg .tab.on{font-weight:700}
 .monctl.gseg [data-mon],.tgroup.tools.gseg .ibtn,.themeseg .ibtn{border-radius:999px}
 .themeseg{padding:3px;gap:2px}
 .themeseg .ibtn{width:30px;height:26px;min-width:0;padding:0;display:grid;place-items:center;border-color:transparent;background:transparent;color:var(--dim)}
