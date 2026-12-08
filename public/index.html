@@ -452,9 +452,9 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
           </div>
           <div class="pane" data-v="ref">
             <div class="box ap-libbox"><h4><span>레퍼런스</span><span>8</span></h4>
-            <div class="ap-g"><h5>캐릭터 <b>5</b></h5><div class="ap-lib"><figure data-r="ch_black"><img src="/sample/files/레퍼런스/캐릭터/춘향_검은색드레스.jpg" alt="" loading="lazy"><i>춘향 · 검은색 드레스</i><small>컷 5개</small></figure><figure data-r="ch_face"><img src="/sample/files/레퍼런스/캐릭터/춘향_표정.jpg" alt="" loading="lazy"><i>춘향 · 표정</i><small>컷 5개</small></figure><figure data-r="mr_navy"><img src="/sample/files/레퍼런스/캐릭터/몽룡_네이비의복.jpg" alt="" loading="lazy"><i>몽룡 · 네이비 의복</i><small>컷 3개</small></figure><figure data-r="mr_face"><img src="/sample/files/레퍼런스/캐릭터/몽룡_표정.jpg" alt="" loading="lazy"><i>몽룡 · 표정</i><small>컷 4개</small></figure><figure data-r="mr_armor"><img src="/sample/files/레퍼런스/캐릭터/몽룡_갑옷.jpg" alt="" loading="lazy"><i>몽룡 · 갑옷</i><small>컷 1개</small></figure></div></div>
-            <div class="ap-g"><h5>배경 <b>2</b></h5><div class="ap-lib"><figure data-r="bg_living"><img src="/sample/files/레퍼런스/배경/침실_거실정면.jpg" alt="" loading="lazy"><i>침실 · 거실 정면</i><small>컷 6개</small></figure><figure data-r="bg_plan"><img src="/sample/files/레퍼런스/배경/침실_평면도.jpg" alt="" loading="lazy"><i>침실 · 평면도</i><small>컷 2개</small></figure></div></div>
-            <div class="ap-g"><h5>소품 <b>1</b></h5><div class="ap-lib"><figure data-r="prop_sword"><img src="/sample/files/레퍼런스/소품/몽룡칼.jpg" alt="" loading="lazy"><i>몽룡 칼</i><small>컷 1개</small></figure></div></div>
+            <div class="ap-g"><h5>캐릭터 <b>5</b></h5><div class="ap-lib"><figure data-r="ch_black"><img src="/sample/files/레퍼런스/캐릭터/춘향_검은색드레스.jpg?v=15" alt="" loading="lazy"><i>춘향 · 검은색 드레스</i><small>컷 5개</small></figure><figure data-r="ch_face"><img src="/sample/files/레퍼런스/캐릭터/춘향_표정.jpg?v=15" alt="" loading="lazy"><i>춘향 · 표정</i><small>컷 5개</small></figure><figure data-r="mr_navy"><img src="/sample/files/레퍼런스/캐릭터/몽룡_네이비의복.jpg?v=15" alt="" loading="lazy"><i>몽룡 · 네이비 의복</i><small>컷 3개</small></figure><figure data-r="mr_face"><img src="/sample/files/레퍼런스/캐릭터/몽룡_표정.jpg?v=15" alt="" loading="lazy"><i>몽룡 · 표정</i><small>컷 4개</small></figure><figure data-r="mr_armor"><img src="/sample/files/레퍼런스/캐릭터/몽룡_갑옷.jpg?v=15" alt="" loading="lazy"><i>몽룡 · 갑옷</i><small>컷 1개</small></figure></div></div>
+            <div class="ap-g"><h5>배경 <b>2</b></h5><div class="ap-lib"><figure data-r="bg_living"><img src="/sample/files/레퍼런스/배경/침실_거실정면.jpg?v=15" alt="" loading="lazy"><i>침실 · 거실 정면</i><small>컷 6개</small></figure><figure data-r="bg_plan"><img src="/sample/files/레퍼런스/배경/침실_평면도.jpg?v=15" alt="" loading="lazy"><i>침실 · 평면도</i><small>컷 2개</small></figure></div></div>
+            <div class="ap-g"><h5>소품 <b>1</b></h5><div class="ap-lib"><figure data-r="prop_sword"><img src="/sample/files/레퍼런스/소품/몽룡칼.jpg?v=15" alt="" loading="lazy"><i>몽룡 칼</i><small>컷 1개</small></figure></div></div>
             </div>
           </div>
         </div>
@@ -618,7 +618,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   const setTag = txt => { if (tagTxt === txt) return; tagTxt = txt; tag.classList.add('swap'); setTimeout(() => { tag.textContent = tagTxt; tag.classList.remove('swap'); }, 250); };
   const bgOf = c => c[7].includes('bg_living') ? 'bg_living' : (c[7].find(r => RF[r][2] === '배경') || c[7][0]); // 레퍼런스 화면: 그 컷의 배경(없으면 첫 레퍼런스)
   const tagFor = () => { const c = CUTS[curCut], u = UNITS[curUnit]; if (!c || !u) return; setTag(c[0] + ' · 3D 프리비즈'); /* 어느 탭에서든 위는 프리비즈, 아래는 생성 영상 */ genTag.textContent = u[0] + ' · 생성 영상'; };
-  const IMG = r => '/sample/files/레퍼런스/' + RF[r][1];
+  const IMG = r => '/sample/files/레퍼런스/' + RF[r][1] + '?v=15'; // 샘플 파일을 다시 만들면 숫자를 올림 (브라우저 캐시에 남은 옛 이미지 대신)
   function showCut(k) {
     if (k === curCut) return; curCut = k; const c = CUTS[k];
     cutEls.forEach((e, n) => e.classList.toggle('on', n === k));
