@@ -380,6 +380,7 @@ async function createBlank() {
   const L0 = await projList(); let title = '새 프로젝트', n = 2; while (L0.some(x => x.title === title)) title = '새 프로젝트 ' + n++;
   PID = await newProjectId();
   const data = projectFrom(title, [blankCut('S01_C0010', 'S01', 0, 3)], '');
+  data.lockScen = false; // 새 프로젝트는 바로 적을 수 있게
   for (const [k, p] of Object.entries((await kvGet('myModels')) || {})) if (!data.presets[k] && p.kind !== 'image') data.presets[k] = { ...p, custom: true }; // 직접 추가해 둔 모델
   for (const d of ['미디어', '프리비즈', '레퍼런스/캐릭터', '레퍼런스/배경', '레퍼런스/소품', '생성단위', '생성영상']) await dirsAdd(d);
   await kvSet('proj:' + PID, data); await projTouch(PID, title, { draft: true });
@@ -534,7 +535,7 @@ B.webCuts = async (how, step) => {
   const pb = data.previs ? await VFS.blob(data.previs) : null;
   if (pb) { try { const v = await loadVideo(pb); total = v.duration; freeVideo(v); } catch {} }
   if (how === 'detect') {
-    if (!pb) throw new Error('먼저 3D 프리비즈을 넣어 주세요');
+    if (!pb) throw new Error('먼저 3D 프리비즈를 넣어 주세요');
     busy('장면이 바뀌는 곳을 찾는 중… (처음에는 영상 처리 도구 30MB를 받습니다)');
     try { cuts = cutsFromBounds(await detect(pb, 0.12), total || 10, 10); } finally { busy(null); }
   } else { const st = Math.max(0.5, +step || 3), T = total || st * 10, b = []; for (let t = st; t < T - 0.25; t += st) b.push(t); cuts = cutsFromBounds(b, T, 10); }
