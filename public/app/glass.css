@@ -224,3 +224,10 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 :root[data-theme="light"] .gseg .gthumb{background:radial-gradient(140% 100% at 30% -10%,#fff,rgba(255,255,255,.55) 55%),linear-gradient(180deg,rgba(255,255,255,.9),rgba(240,242,244,.6));
   border-color:rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(255,255,255,.9),0 1px 2px rgba(20,24,30,.14),0 8px 18px -8px rgba(20,24,30,.35),0 0 12px rgba(255,255,255,.7)}
 :root[data-theme="gray"] .gseg,:root[data-theme="dark"] .gseg,:root:not([data-theme]) .gseg{background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.08))!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.06)!important}
+
+/* 프로젝트 목록: 세 줄 아이콘 버튼 */
+#bProjects.menubtn{flex:none;width:32px;min-width:32px;height:30px;min-height:30px;padding:0;display:inline-grid;place-items:center;border-radius:9px}
+header.top .brand{align-items:center;flex:0 1 auto;min-width:118px}
+header.top .brand .homelink{flex:none}
+header.top:has(.samplebar) #projTitle{display:none}
+header.top:has(.samplebar) .brand{min-width:0;flex:none}
