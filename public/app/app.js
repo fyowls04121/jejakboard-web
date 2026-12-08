@@ -69,6 +69,24 @@ applyTheme(theme);
 document.querySelectorAll('#themeSeg [data-theme-set]').forEach(b => b.onclick = () => { const t = b.dataset.themeSet; if (t === theme) return; theme = t; applyTheme(theme); try { sessionStorage.setItem('jb-theme3', theme); } catch {} if (typeof mapRedraw === 'function' && mapRedraw) mapRedraw(); });
 function fmt(t) { t = Math.max(0, t + 1e-6); const f = Math.floor((t % 1) * 24), s = Math.floor(t) % 60, m = Math.floor(t / 60); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ':' + String(f).padStart(2, '0'); }
 const fs2 = t => (Math.round(t * 100) / 100).toFixed(2);
+// PC 프로젝트 폴더 (크롬·엣지): 연결하면 내보낸 파일이 ZIP 대신 그 폴더의 맞는 자리에 바로 저장됨
+async function renderOutRow() {
+  const row = $('sOutRow'); if (!row || !api.outInfo) return;
+  if (!api.outSupported()) { row.innerHTML = '<span class="note">PC 폴더에 바로 저장하기는 크롬·엣지에서만 됩니다. 지금은 내보낸 파일을 ZIP으로 받습니다.</span>'; return; }
+  const o = await api.outInfo();
+  row.innerHTML = o
+    ? `<span class="note" style="white-space:nowrap">PC 프로젝트 폴더</span><b class="mono">${esc(o.name)}</b>${o.granted ? '' : '<span class="warn">— 다음에 저장할 때 허용을 한 번 묻습니다</span>'}<button class="btn sm" type="button" id="sOutPick">다른 폴더로</button><button class="btn sm" type="button" id="sOutOff">연결 끊기</button><span class="note" style="flex-basis:100%">생성 패키지 · 프리미어 XML · 공유 파일이 이 폴더의 생성단위 / 편집_프리미어 / 공유 폴더에 바로 저장됩니다.</span>`
+    : `<span class="note" style="white-space:nowrap">PC 프로젝트 폴더</span><button class="btn sm primary" type="button" id="sOutPick">PC 폴더 연결</button><span class="note" style="flex-basis:100%">연결하면 내보낸 파일이 ZIP 대신 그 폴더 안 맞는 자리(생성단위 · 편집_프리미어 · 공유 …)에 바로 정리됩니다. 프로젝트용 폴더를 고르거나 새로 만들어 고르세요.</span>`;
+  $('sOutPick').onclick = async () => { const r = await api.outConnect(); if (r) { toast(`PC 폴더 ‘${r.name}’에 프로젝트 폴더를 만들었습니다`, 4000); renderOutRow(); } };
+  if ($('sOutOff')) $('sOutOff').onclick = async () => { await api.outForget(); toast('PC 폴더 연결을 끊었습니다 — 이제 ZIP으로 받습니다'); renderOutRow(); };
+}
+// 내보낸 뒤: PC 폴더가 연결되어 있으면 바로 저장하고, 아니면 ZIP 받기 버튼
+async function afterExport(rel, statusEl, zipLabel, lead) {
+  const bid = 'outAgain-' + statusEl.id; let r = null; try { r = api.outSave ? await api.outSave(rel, false) : null; } catch (e) { statusEl.innerHTML = `${lead} <span class="bad">${esc(e.message)}</span>`; return; }
+  if (r && r.ok) { statusEl.innerHTML = `${lead} PC 폴더 <b class="mono">${esc(r.name)}/${esc(rel)}</b>에 저장했습니다. <button class="btn sm" type="button" id="${bid}">다시 저장</button>`; $(bid).onclick = () => api.open(rel); return; }
+  if (r && r.denied) { statusEl.innerHTML = `${lead} <button class="btn sm primary" type="button" id="${bid}">PC 폴더 ‘${esc(r.name)}’에 저장</button> <span class="note">(저장할 때 허용을 한 번 묻습니다)</span>`; $(bid).onclick = async () => { await api.open(rel); afterExport(rel, statusEl, zipLabel, lead); }; return; }
+  statusEl.innerHTML = `${lead} <button class="btn sm" type="button" id="${bid}">${zipLabel}</button>`; $(bid).onclick = () => api.open(rel);
+}
 function toast(msg, ms = 2400) { const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, ms); }
 const urlOf = rel => new URL(rel.split('/').map(encodeURIComponent).join('/'), INFO.dirUrl).href + (/\.(png|jpe?g|webp|gif)$/i.test(rel) ? '?v=' + BOOTV : '');
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('복사했습니다'); } catch { toast('복사하지 못했습니다'); } }
@@ -1044,7 +1062,7 @@ function renderUnitPane0() {
     const iss = unitIssues(u), pr = preset(u);
     det = `<section class="panel">
       <h3><span class="mono" style="color:var(--accent);font-size:16px">${u.id}</span><span class="spacer"></span>
-        <button class="btn sm" type="button" id="uPlay">▶ 이 구간 재생</button><button class="btn sm" type="button" id="uExport" title="이 생성 단위의 생성 패키지(폴더)만 만들기">이 단위 패키지 만들기</button><button class="btn sm" type="button" id="uOpen">ZIP으로 받기</button><button class="btn sm danger" type="button" id="uDel">삭제</button></h3>
+        <button class="btn sm" type="button" id="uPlay">▶ 이 구간 재생</button><button class="btn sm" type="button" id="uExport" title="이 생성 단위의 생성 패키지(폴더)만 만들기">이 단위 패키지 만들기</button><button class="btn sm" type="button" id="uOpen">PC 폴더 · ZIP으로 받기</button><button class="btn sm danger" type="button" id="uDel">삭제</button></h3>
       <div class="form">
         <div class="f full mpick"><span>생성형 AI 모델</span><div class="mchips">${modelChips(u.tool)}</div></div>
         <label class="f">상태<select id="uStatus">${STATUS.map(s => `<option${s === (u.status || '대기') ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
@@ -1175,7 +1193,7 @@ function renderSetPane() {
     <div class="row" style="margin-bottom:6px"><label class="note" for="sProjName" style="white-space:nowrap">프로젝트 이름</label><input class="tgin" id="sProjName" value="${esc(projName())}"><button class="btn sm primary" type="button" id="sRename">이름 바꾸기</button></div>
     <div class="row" style="margin-bottom:4px;flex-wrap:wrap;gap:6px"><span class="note" style="white-space:nowrap">프롬프트 속 참조 표기</span><input class="tgin" id="sRefImg" style="width:120px" value="${esc(refFmt().img)}" title="이미지 표기 — {n} 자리에 번호"><input class="tgin" id="sRefVid" style="width:120px" value="${esc(refFmt().vid)}" title="영상 표기 — {n} 자리에 번호"><button class="btn sm" type="button" data-reffmt="image {n}|video {n}">기본 (image 1)</button><button class="btn sm" type="button" data-reffmt="@Image{n}|@Video{n}">@ 태그 (@Image1)</button></div>
     <p class="note" style="margin:0 0 8px">특정 사이트·도구 규칙을 따르지 않습니다. 쓰는 도구에 맞게 바꾸면 자동 프롬프트와 설정값.txt에 그 표기로 들어갑니다 ({n} = 번호). 파일 이름은 늘 번호만 붙습니다 (01_홍길동_교복.jpg).</p>
-    <p class="note" style="margin:0 0 8px" id="sWebUse">저장 공간 확인 중…</p><div class="row"><button class="btn sm" type="button" id="sOpen">프로젝트 ZIP으로 받기</button><button class="btn sm" type="button" id="sChange">프로젝트 목록 · 새 프로젝트</button></div>
+    <p class="note" style="margin:0 0 8px" id="sWebUse">저장 공간 확인 중…</p><div class="row" id="sOutRow" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"></div><div class="row"><button class="btn sm" type="button" id="sOpen">프로젝트 ZIP으로 받기</button><button class="btn sm" type="button" id="sChange">프로젝트 목록 · 새 프로젝트</button></div>
     <p class="note">파일은 서버로 올라가지 않고 이 브라우저 안에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 함께 지워지니, 중요한 작업은 ZIP으로 받아 두세요.</p></section>
   <section class="panel"><h3>3D 릴 영상</h3><p class="mono" style="margin:0 0 8px;word-break:break-all">${esc(P.previs || '')} ${INFO.previsUrl ? '' : '<span class="bad">— 파일이 없습니다</span>'}</p>
     <div class="row"><button class="btn sm" type="button" id="sPrevis">3D 릴 파일 고르기</button><button class="btn sm" type="button" id="sDetect">컷 경계 자동 찾기</button><span class="note" id="sDetMsg">${detected.length ? '찾은 경계 ' + detected.length + '개' : ''}</span></div>
@@ -1213,6 +1231,7 @@ function renderSetPane() {
     <p class="note">이상하게 동작했다면 ‘오류 기록 보기’로 받은 app_errors.log를 같이 보내주세요.</p></section>
 `;
   $('sOpen').onclick = () => api.open('');
+  renderOutRow();
   const doRename = async () => { const nm = $('sProjName').value.trim(); if (!nm || nm === projName()) return; await saveNow();
     // 영상·소리 파일을 놓아야 폴더 이름을 바꿀 수 있음
     pv.removeAttribute('src'); pv.load(); gv.removeAttribute('src'); delete gv.dataset.file; gv.load(); for (const [, el] of AUD) { el.pause(); el.removeAttribute('src'); el.load(); } AUD.clear(); gvUnit = undefined;
@@ -2317,8 +2336,7 @@ $('exGo').onclick = async () => {
     for (const r of res) { const c = $('ex-' + r.folder.split('_')[0]); if (!c) continue;
       if (r.cancelled) { c.innerHTML = `<span class="warn">취소 — ${r.untouched ? '손대지 않음' : '만들다 멈춤 (다시 만들어 주세요)'}</span>`; continue; }
       c.innerHTML = r.ok ? `<span style="color:var(--ok)">완료</span>${r.missing.length ? `<div class="warn">이미지 없음 ${r.missing.length}</div>` : ''}${r.previsErr ? `<div class="bad">프리비즈 실패: ${esc(r.previsErr)}</div>` : ''}${r.planNote ? `<div class="note">${esc(r.planNote)}</div>` : ''}${r.planCancelled ? '<div class="warn">배치도 영상 취소</div>' : ''}${r.planErr ? `<div class="bad">배치도 영상 실패: ${esc(r.planErr)}</div>` : ''}` : `<span class="bad">실패: ${esc(r.error)}</span>`; }
-    $('exStatus').innerHTML = `${jobCancelReq ? '취소했습니다. ‘완료’인 단위는 그대로 쓸 수 있고, ‘만들다 멈춤’인 단위는 다시 만들어 주세요.' : '생성 패키지를 만들었습니다.'} <button class="btn sm" type="button" id="exOpen">생성 패키지 ZIP으로 받기</button>`;
-    $('exOpen').onclick = () => api.open('생성단위');
+    await afterExport('생성단위', $('exStatus'), '생성 패키지 ZIP으로 받기', jobCancelReq ? '취소했습니다. ‘완료’인 단위는 그대로 쓸 수 있고, ‘만들다 멈춤’인 단위는 다시 만들어 주세요.' : '생성 패키지를 만들었습니다.');
   } catch (e) { $('exStatus').textContent = jobCancelReq ? '취소했습니다.' : '실패: ' + e.message; }
   });
   $('exGo').disabled = false;
@@ -2446,7 +2464,7 @@ $('shOutGo').onclick = async () => {
     $('shOutStatus').textContent = '저장하는 중…';
     const r = await api.shareExport({ name, data, files, filePath });
     if (r && r.cancelled && planVideos.length) await api.shareDropPlan(stamp);
-    $('shOutStatus').textContent = !r ? '' : r.cancelled ? '취소했습니다 — 공유 파일은 만들지 않았습니다.' : `저장했습니다 — ${fmtSize(r.size)}${r.files ? `, 파일 ${r.files}개 포함` : ''}${planVideos.length ? ` (배치도 영상 ${planVideos.length}개)` : ''}${r.missing.length ? ` (찾지 못한 파일 ${r.missing.length}개는 뺌)` : ''}. 이 파일을 팀원에게 보내세요.`;
+    $('shOutStatus').textContent = !r ? '' : r.cancelled ? '취소했습니다 — 공유 파일은 만들지 않았습니다.' : `${r.outName ? `PC 폴더 ‘${r.outName}/공유’에 ` : ''}저장했습니다 — ${fmtSize(r.size)}${r.files ? `, 파일 ${r.files}개 포함` : ''}${planVideos.length ? ` (배치도 영상 ${planVideos.length}개)` : ''}${r.missing.length ? ` (찾지 못한 파일 ${r.missing.length}개는 뺌)` : ''}. 이 파일을 팀원에게 보내세요.`;
   } catch (e) { if (jobCancelReq && withVid) await api.shareDropPlan(stamp); $('shOutStatus').textContent = jobCancelReq ? '취소했습니다 — 공유 파일은 만들지 않았습니다.' : '실패: ' + e.message; }
   });
   $('shOutGo').disabled = false;
@@ -2587,8 +2605,7 @@ $('premGo').onclick = async () => {
   if (!INFO.previsUrl) job.v1 = [];
   try {
     const r = await api.exportPremiere(job);
-    $('premStatus').innerHTML = `저장했습니다: <span class="mono">${esc(r.rel)}</span> (클립 ${r.clips}개, V2 테이크 ${job.v2.length}개)${r.missing.length ? `<br><span class="warn">없는 파일 ${r.missing.length}개는 빠졌습니다.</span>` : ''} <button class="btn sm" type="button" id="premOpen">XML + 영상 ZIP으로 받기</button>`;
-    $('premOpen').onclick = () => api.open('편집_프리미어');
+    await afterExport('편집_프리미어', $('premStatus'), 'XML + 영상 ZIP으로 받기', `XML을 만들었습니다 (클립 ${r.clips}개, V2 테이크 ${job.v2.length}개)${r.missing.length ? ` <span class="warn">없는 파일 ${r.missing.length}개는 빠졌습니다.</span>` : ''}.`);
   } catch (e) { $('premStatus').textContent = '실패: ' + e.message; }
   $('premGo').disabled = false;
 };

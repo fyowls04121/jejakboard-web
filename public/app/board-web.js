@@ -494,6 +494,7 @@ B.renameProject = async name => { name = String(name || '').trim(); if (!name) t
 B.open = async rel => { // 폴더 열기 → ZIP으로 받기 · 파일 → 새 탭
   rel = rel || '';
   if (rel && await VFS.exists(rel)) { window.open(vfsUrl(rel), '_blank'); return ''; }
+  if (rel) { try { const r = await outSave(rel, true); if (r && r.ok) { const t = window.__boardWeb && window.__boardWeb.toast; const m = `PC 폴더 ‘${r.name}’ 안 ${rel}에 저장했습니다${r.n ? ` (파일 ${r.n}개)` : ''}`; if (t) t(m, 5000); else alert(m); return ''; } } catch (e) { alert(e.message); return ''; } }
   const name = (rel ? sanitize(rel.split('/').pop()) : sanitize(DATA.title || '프로젝트')) + '.zip';
   busy('ZIP 파일로 묶는 중…');
   try {
@@ -530,6 +531,50 @@ B.webCuts = async (how, step) => {
   await kvSet('proj:' + PID, data); DATA = data; return cuts.length;
 };
 // 직접 추가한 생성형 AI 모델 — 이 브라우저의 모든 프로젝트에서 씀
+/* ================= PC 프로젝트 폴더 (크롬·엣지): 내보낸 파일을 ZIP 대신 맞는 폴더에 바로 저장 =================
+   설정 탭에서 폴더를 한 번 고르면 그 안에 프로젝트 폴더 구조를 만들고, 생성 패키지·프리미어 XML·공유 파일을 같은 경로로 씀 */
+const OUT_TREE = ['미디어', '프리비즈', '레퍼런스/캐릭터', '레퍼런스/배경', '레퍼런스/소품', '생성단위', '생성영상', '편집_프리미어', '공유'];
+const outKey = () => 'outdir:' + PID;
+async function outGet() { try { return (await kvGet(outKey())) || null; } catch { return null; } }
+async function outPerm(h, ask) {
+  if (!h.queryPermission) return true;
+  if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+  if (!ask) return false;
+  try { return (await h.requestPermission({ mode: 'readwrite' })) === 'granted'; } catch { return false; }
+}
+async function outDir(root, rel) { let h = root; for (const n of String(rel || '').split('/').filter(Boolean)) h = await h.getDirectoryHandle(n, { create: true }); return h; }
+async function outFile(root, rel, blob) {
+  const parts = rel.split('/'), name = parts.pop(), d = await outDir(root, parts.join('/'));
+  const fh = await d.getFileHandle(name, { create: true });
+  if (blob.size > 2e6) { try { const f = await fh.getFile(); if (f.size === blob.size) return false; } catch {} } // 큰 영상·이미지는 이미 같은 파일이면 건너뜀
+  const w = await fh.createWritable(); await w.write(blob); await w.close(); return true;
+}
+// rel 폴더(예: '생성단위', '편집_프리미어')의 파일을 PC 폴더의 같은 경로로 씀 → { ok, name, n } · { denied } · null(연결 안 됨)
+async function outSave(rel, ask) {
+  const o = await outGet(); if (!o || !o.h) return null;
+  if (!(await outPerm(o.h, ask))) return { denied: true, name: o.name };
+  let entries = await projectZip(rel);
+  if (rel === '생성단위') { const b2 = await VFS.blob('장면구성표_전체.csv'); if (b2) entries.push({ name: '장면구성표_전체.csv', blob: b2 }); }
+  if (rel === '편집_프리미어' && lastPremiere) for (const r of lastPremiere) { const b2 = await VFS.blob(r); if (b2 && !entries.some(e => e.name === r)) entries.push({ name: r, blob: b2 }); }
+  if (!entries.length) return { ok: true, name: o.name, n: 0 };
+  let n = 0;
+  try { for (let k = 0; k < entries.length; k++) { busy(`PC 폴더에 저장하는 중… ${k + 1}/${entries.length}`); await outFile(o.h, entries[k].name, entries[k].blob); n++; } }
+  catch (e) { busy(null); throw new Error('PC 폴더에 쓰지 못했습니다: ' + e.message); }
+  busy(null);
+  return { ok: true, name: o.name, n };
+}
+B.outSupported = () => !!window.showDirectoryPicker;
+B.outInfo = async () => { const o = await outGet(); if (!o || !o.h) return null; return { name: o.name, granted: await outPerm(o.h, false) }; };
+B.outConnect = async () => {
+  if (!window.showDirectoryPicker) { alert('이 브라우저는 PC 폴더에 바로 저장하는 기능을 지원하지 않습니다.\n크롬이나 엣지에서 열거나, ZIP으로 받아 주세요.'); return null; }
+  let h; try { h = await window.showDirectoryPicker({ id: 'jb-out', mode: 'readwrite', startIn: 'documents' }); } catch { return null; }
+  if (!(await outPerm(h, true))) return null;
+  try { for (const d of OUT_TREE) await outDir(h, d); } catch (e) { alert('이 폴더에는 쓸 수 없습니다: ' + e.message); return null; }
+  await kvSet(outKey(), { name: h.name, h });
+  return { name: h.name };
+};
+B.outForget = async () => { await kvSet(outKey(), null); return true; };
+B.outSave = outSave;
 B.myModels = async () => (await kvGet('myModels')) || {};
 B.saveMyModel = async (k, p) => { const m = (await kvGet('myModels')) || {}; if (p) m[k] = { ...p, off: undefined, custom: true }; else delete m[k]; await kvSet('myModels', m); };
 B.detectCuts = async (rel, th) => { const b = await VFS.blob(rel); if (!b) throw new Error('3D 릴 파일이 없습니다'); return detect(b, th); };
@@ -753,8 +798,11 @@ B.shareExport = async ({ name, data, files, filePath }) => {
   for (const rel of [...new Set(files || [])]) { const b = await VFS.blob(rel); if (b) list.push({ name: 'files/' + rel, blob: b }); else missing.push(rel); }
   const entries = [{ name: 'share.json', blob: new Blob([JSON.stringify({ ...data, fileList: list.map(x => x.name.slice(6)) })]) }, ...list];
   let zip; try { zip = await makeZip(entries, (k, n) => emit('share:progress', { k, n })); } catch (e) { if (e.cancelled) return { cancelled: true }; throw e; }
-  download(zip, fname.endsWith('.zip') ? fname : fname + '.zip');
-  return { path: fname, size: zip.size, files: list.length, missing };
+  const zname = fname.endsWith('.zip') ? fname : fname + '.zip';
+  const o = await outGet();
+  if (o && o.h && await outPerm(o.h, false)) { try { await outFile(o.h, '공유/' + zname, zip); return { path: zname, size: zip.size, files: list.length, missing, outName: o.name }; } catch {} }
+  download(zip, zname);
+  return { path: zname, size: zip.size, files: list.length, missing };
 };
 let shareSrc = null;
 B.shareOpen = async () => {
