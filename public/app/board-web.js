@@ -563,6 +563,8 @@ B.setPrevisPath = async p => {
   return { rel, url: fresh(vfsUrl(rel)), path: DIR + '/' + rel };
 };
 B.pathOf = pathOf;
+// 영상 길이만 빨리 읽기 (썸네일 없이)
+B.mediaDur = async rel => { const bl = await VFS.blob(rel); if (!bl) return null; const v = await Promise.race([loadVideo(bl), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 15000))]); const d = v.duration; freeVideo(v); return isFinite(d) && d > 0 ? d : null; };
 
 /* 컷 썸네일 */
 let thumbVid = null;

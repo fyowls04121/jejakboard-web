@@ -49,7 +49,7 @@ function MKS() {
 let INFO = null, P = null;
 let cur = 0, selUnit = null, tab = 'list'; // 처음 열면 컷 목록
 let et = 0, playing = false, lastNow = 0, loop = false, sync = true;
-let ES = [], EDUR = 0, pps = 14;
+let ES = [], EDUR = 0, PEND = 0, pps = 14; // EDUR: 컷 길이 합 · PEND: 재생 끝(컷 뒤에 놓인 영상 레퍼런스 · 오디오까지)
 let trim = null, thumbs = {}, detected = [];
 const pv = $('pv'), gv = $('gv');
 
@@ -191,7 +191,7 @@ const rate = i => hasSrc(i) && fit(i) === 'speed' ? srcLen(i) / len(i) : 1;
 function srcAt(i, u) { if (!hasSrc(i)) return null; const c = C()[i], sl = srcLen(i); return fit(i) === 'speed' ? c.srcIn + Math.min(u * sl / len(i), sl - FR * .5) : c.srcIn + Math.min(u, sl - FR * .5); }
 const frozen = (i, u) => hasSrc(i) && fit(i) === 'hold' && u >= srcLen(i) - FR;
 function layout() {
-  ES = []; let a = 0; for (let i = 0; i < C().length; i++) { ES.push(a); a += len(i); } EDUR = a;
+  ES = []; let a = 0; for (let i = 0; i < C().length; i++) { ES.push(a); a += len(i); } EDUR = a; PEND = Math.max(EDUR, ...(P.audio || []).map(x => +x.t1 || 0));
   const base = C().reduce((s, c, i) => s + (srcLen(i) ?? 2), 0);
   $('mCuts').textContent = C().length;
   $('mLen').textContent = fmt(EDUR) + ' (' + fs2(EDUR) + '초)';
@@ -468,7 +468,7 @@ async function startClick(e) {
   if (b.dataset.st === 'reel') { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('프리비즈 영상을 넣었습니다. 다음은 설정 탭에서 컷 나누기 (Ctrl+Z로 되돌리기)', 5000); setTab('set'); }
 }
 function applyVideo(force) {
-  const i = cutAtE(et), u = et - ES[i], tgt = srcAt(i, u);
+  const i = cutAtE(et), u = et - ES[i], past = et >= EDUR - 1e-4, tgt = past ? null : srcAt(i, u);
   const noReel = !INFO.previsUrl;
   // 레이어처럼: 프리비즈가 있으면 프리비즈, 없는 구간(프리비즈 없음 · 프리비즈에 이 컷 구간 없음)은 그 시간의 영상 레퍼런스
   const rx = (noReel || tgt == null) && !isHidden('a0') ? (P.audio || []).filter(x => x.tr === 0 && et >= x.t0 && et < x.t1).pop() : null;
@@ -476,6 +476,7 @@ function applyVideo(force) {
   $('pvSlate').hidden = !(noReel || tgt == null) || !!rx;
   startSync(noReel);
   if (noReel) setSlate('noreel', `<strong>3D 프리비즈가 아직 없습니다</strong><span class="note">컷 정보부터 적어도 됩니다. 프리비즈를 만들면 타임라인 ‘3D 프리비즈’ 줄에 끌어다 놓거나 설정 탭에서 고르세요.</span>`);
+  else if (past) setSlate('past', `<strong>컷이 끝난 뒤</strong><span class="note">컷 뒤에 놓인 영상 레퍼런스 · 오디오만 재생됩니다. 컷을 늘리려면 컷 목록에서 ‘＋ 컷 추가’</span>`);
   else if (tgt == null) setSlate('gap' + i, `<strong>${esc(C()[i].id)}</strong><span class="note">3D 프리비즈에 이 컷의 구간이 없습니다 (검은 화면)</span>`);
   if (!noReel && tgt != null) {
     if (playing && !frozen(i, u)) {
@@ -527,14 +528,14 @@ function paint() {
   setTxt('pvIdx', `${i + 1}/${C().length}`);
   setTxt('pvName', C()[i].id + ' · ' + (C()[i].shot || '').split(' · ')[0]);
   setTxt('pvTc', fmt(u) + ' / ' + fmt(len(i)) + (Math.abs(r - 1) > .005 ? '  ×' + r.toFixed(2) : '') + (fz ? '  정지' : ''));
-  const s = srcAt(i, u);
-  setTxt('pvGlobal', `<b>${fmt(et)}</b> / ${fmt(EDUR)}<span class="sub">${s != null ? '프리비즈 ' + fmt(s) : '프리비즈 없음'}</span>`, true); setTxt('tlTc', fmt(et));
-  const pc = (et / EDUR * 100).toFixed(2) + '%'; setSty('pvProg', 'width', pc); setSty('knob', 'left', pc);
+  const s = et >= EDUR - 1e-4 ? null : srcAt(i, u);
+  setTxt('pvGlobal', `<b>${fmt(et)}</b> / ${fmt(PEND)}<span class="sub">${s != null ? '프리비즈 ' + fmt(s) : '프리비즈 없음'}</span>`, true); setTxt('tlTc', fmt(et));
+  const pc = (et / PEND * 100).toFixed(2) + '%'; setSty('pvProg', 'width', pc); setSty('knob', 'left', pc);
   const ph = $('ph'); if (ph) { const x = phX().toFixed(1) + 'px'; if (ph.style.left !== x) ph.style.left = x; }
   mapTick();
 }
 function seekE(t, quiet) {
-  et = Math.max(0, Math.min(EDUR - FR * .5, t));
+  et = Math.max(0, Math.min(PEND - FR * .5, t));
   const i = cutAtE(et); if (i !== cur) { if (quiet) { cur = i; if (tab === 'cut') renderCutPane(); markTimeline(); markScenes(); } else setCut(i, { scroll: false }); }
   applyVideo(true); paint();
 }
@@ -550,7 +551,7 @@ function frame(now) {
   const lr = loop ? loopRange() : null;
   et += dt;
   if (lr && et >= lr[1]) et = lr[0];
-  if (et >= EDUR) { et = EDUR - FR * .5; setPlaying(false); paint(); return; }
+  if (et >= PEND) { et = PEND - FR * .5; setPlaying(false); paint(); return; }
   const i = cutAtE(et), changed = i !== cur;
   if (changed) setCut(i, { scroll: true });
   applyVideo(changed); paint();
@@ -558,7 +559,7 @@ function frame(now) {
 }
 function setPlaying(p) {
   playing = p; for (const id of ['bPlay', 'tlPlay']) { const b = $(id); if (!b) continue; b.innerHTML = p ? ICON_PAUSE : ICON_PLAY; b.classList.toggle('on', p); }
-  if (p) { if (loop) { const lr = loopRange(); if (et < lr[0] || et >= lr[1]) et = lr[0]; } if (et >= EDUR - FR) et = 0; lastNow = performance.now(); applyVideo(true); requestAnimationFrame(frame); }
+  if (p) { if (loop) { const lr = loopRange(); if (et < lr[0] || et >= lr[1]) et = lr[0]; } if (et >= PEND - FR) et = 0; lastNow = performance.now(); applyVideo(true); requestAnimationFrame(frame); }
   else { pv.pause(); gv.pause(); applyVideo(true); }
 }
 pv.addEventListener('loadedmetadata', () => { applyVideo(true); paint(); });
@@ -1385,13 +1386,13 @@ function waveOf(file) { const w = WAVES[file]; if (w === undefined) { WAVES[file
 /* ---------- timeline ---------- */
 function renderTimeline() {
   layout(); syncToolSel();
-  const W = Math.ceil(EDUR * pps) + 80;
+  const W = Math.ceil(PEND * pps) + 80;
   const lane = (cls, label, inner, o = {}) => { const t = TRK_OF[cls], lk = t ? `<button type="button" class="lk${isLocked(t) ? ' on' : ''}" data-lock="${t}" title="${TRNAME[t]} 줄 ${isLocked(t) ? '잠금 풀기' : '잠그기'}">${isLocked(t) ? LOCK_ON : LOCK_OFF}</button>` : ''; const ey = t && t !== 'a1' && t !== 'a2' && t !== 'a3' ? eyeBtn(t) : ''; return `<div class="trk ${cls}${t && isLocked(t) ? ' locked' : ''}${t && isHidden(t) ? ' hid' : ''}${o.gap ? ' gapT' : ''}"${o.h ? ` style="min-height:${o.h}px"` : ''}><div class="lbl"><span class="lbt">${label}</span>${ey}${lk}</div><div class="lane${o.rh ? ' rows' : ''}" style="width:${W}px${o.rh ? `;--rh:${o.rh}px` : ''}">${inner}</div></div>`; };
   // 눈금: 프레임 단위(24fps). 많이 확대하면 프레임 칸과 타임코드(시:분:초:프레임)가 보임
   const fpx = pps / 24, stepF = [1, 2, 3, 4, 6, 12, 24, 48, 120, 240, 360, 720, 1440].find(f => f * fpx >= 72) || 1440, frameMode = stepF < 24;
   const minorF = fpx >= 5 ? 1 : [2, 3, 4, 6, 12, 24, 48, 120, 240].find(f => f * fpx >= 6 && stepF % f === 0) || stepF;
   const tcLbl = f => { const s = Math.floor(f / 24), fr = f % 24; return frameMode ? `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}:${String(fr).padStart(2, '0')}` : s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + 's'; };
-  const totF = Math.round(EDUR * 24);
+  const totF = Math.round(PEND * 24);
   let ticks = `<span class="minor${fpx >= 5 ? ' frames' : ''}" style="--mp:${minorF * fpx}px"></span>`; for (let f = 0; f <= totF; f += stepF) ticks += `<span class="tick${frameMode ? ' tc' : ''}" style="left:${f * fpx}px">${tcLbl(f)}</span>`;
   const blk = (i, cls, html, extra = '', sty = '') => `<button type="button" class="blk ${cls}${i === cur ? ' cur' : ''}" data-i="${i}" style="left:${ES[i] * pps + 1}px;width:${Math.max(3, len(i) * pps - 2)}px;${sty}"${extra}>${html}</button>`;
   const scn = (() => { const runs = []; C().forEach((c, k) => { const r = runs[runs.length - 1]; if (r && r.s === c.scene) r.z = k; else runs.push({ s: c.scene, a: k, z: k }); });
@@ -1601,7 +1602,7 @@ async function dropAudio(e, d) {
   for (const g of got) {
     const absP = g.path, rel = g.rel || absP.slice(INFO.dir.length + 1).split(/[\\/]/).join('/');
     let dur = 5;
-    if (isV) { const s = await api.takeStrip(rel).catch(() => null); strips[rel] = s || { duration: null, step: 1, frames: [] }; if (s && s.duration) dur = s.duration; }
+    if (isV) { if (api.mediaDur) { const v = await api.mediaDur(rel).catch(() => null); if (v) dur = v; } else { const s = await api.takeStrip(rel).catch(() => null); strips[rel] = s || { duration: null, step: 1, frames: [] }; if (s && s.duration) dur = s.duration; } }
     else { const w = await api.audioWave(rel).catch(() => null); WAVES[rel] = w || { none: true }; if (w && w.dur) dur = w.dur; }
     const x = { key: 'a' + ukey(), tr: d.tr, file: rel, name: rel.split('/').pop(), t0: r4(t), t1: r4(t + dur), in: 0, dur: r4(dur) };
     (P.audio = P.audio || []).push(x); added.push(x); t += dur;
@@ -1975,7 +1976,7 @@ function scrubAuto() {
     else if (scrubX < L + Z) v = -Math.min(60, ((L + Z) - scrubX) * 0.6);
     if (v) {
       const before = tlEl.scrollLeft; tlEl.scrollLeft = before + v;
-      if (tlEl.scrollLeft !== before) { const lr = $('tlInner').querySelector('.ruler .lane').getBoundingClientRect(); seekE(Math.max(0, Math.min(EDUR, (Math.max(L, Math.min(R, scrubX)) - lr.left) / pps))); }
+      if (tlEl.scrollLeft !== before) { const lr = $('tlInner').querySelector('.ruler .lane').getBoundingClientRect(); seekE(Math.max(0, Math.min(PEND, (Math.max(L, Math.min(R, scrubX)) - lr.left) / pps))); }
     }
     scrubRAF = requestAnimationFrame(step);
   };
@@ -2059,7 +2060,7 @@ tlEl.addEventListener('pointermove', e => {
     mqUpdate(e); return;
   }
   if (!tlMode) return; tlMoved = true;
-  if (tlMode === 'scrub') { scrubX = e.clientX; seekE(Math.max(0, Math.min(EDUR, laneX(e) / pps))); }
+  if (tlMode === 'scrub') { scrubX = e.clientX; seekE(Math.max(0, Math.min(PEND, laneX(e) / pps))); }
   else if (tlMode === 'dlg') {
     const g = ddrag, t = laneX(e) / pps, MIN = .2;
     if (g.locked) { if (!g.warned && Math.abs(t - g.t0) * pps > 4) { g.warned = true; lockGuard('dlg'); } tlMoved = false; return; }
@@ -2317,17 +2318,17 @@ $('bResetAll').onclick = e => {
   touch(); relayout(); if (tab === 'cut') renderCutPane(); toast(`${n}컷의 길이를 원래대로 돌렸습니다 (Ctrl+Z로 취소)`);
 };
 let lastHandleDown = null;
-$('zFit').onclick = () => { pps = Math.max(2, (tlEl.clientWidth - 110) / EDUR); renderTimeline(); tlEl.scrollLeft = 0; };
+$('zFit').onclick = () => { pps = Math.max(2, (tlEl.clientWidth - 110) / PEND); renderTimeline(); tlEl.scrollLeft = 0; };
 
 /* previs scrub bar */
 (function () {
   const el = $('scrub'); let was = false, active = false;
-  const toT = e => { const r = el.getBoundingClientRect(); return (e.clientX - r.left) / r.width * EDUR; };
+  const toT = e => { const r = el.getBoundingClientRect(); return (e.clientX - r.left) / r.width * PEND; };
   el.addEventListener('pointerdown', e => { if (e.button > 0) return; active = true; was = playing; if (was) setPlaying(false); el.setPointerCapture(e.pointerId); seekE(toT(e)); scrollTo(et); e.preventDefault(); });
   el.addEventListener('pointermove', e => { if (active) seekE(toT(e)); });
   const end = () => { if (!active) return; active = false; scrollTo(et); if (was) setPlaying(true); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-  el.addEventListener('keydown', e => { const st = e.shiftKey ? 1 : FR; let k = true; if (e.key === 'ArrowRight') seekE(et + st); else if (e.key === 'ArrowLeft') seekE(et - st); else if (e.key === 'Home') seekE(0); else if (e.key === 'End') seekE(EDUR); else k = false; if (k) { e.preventDefault(); e.stopPropagation(); } });
+  el.addEventListener('keydown', e => { const st = e.shiftKey ? 1 : FR; let k = true; if (e.key === 'ArrowRight') seekE(et + st); else if (e.key === 'ArrowLeft') seekE(et - st); else if (e.key === 'Home') seekE(0); else if (e.key === 'End') seekE(PEND); else k = false; if (k) { e.preventDefault(); e.stopPropagation(); } });
 })();
 
 /* ---------- generated take filmstrips ---------- */
