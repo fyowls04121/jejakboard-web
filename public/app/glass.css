@@ -187,11 +187,11 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 }
 /* 우클릭 메뉴: 누른 자리에서 살짝 커지며 나타남 / 알림: 아래에서 살짝 올라옴 */
 .ctxmenu{transform-origin:top left;transition:opacity 140ms var(--ease-out),transform 140ms var(--ease-out)}
-@starting-style{.ctxmenu{opacity:0;transform:scale(.96)}}
+
 .toast{transition:opacity 220ms var(--ease-out),transform 220ms var(--ease-out)}
-@starting-style{.toast:not([hidden]){opacity:0;transform:translateX(-50%) translateY(8px)}}
+
 .modal-card{transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
-@starting-style{.modal-card{opacity:0;transform:scale(.97)}}
+
 @media (prefers-reduced-motion:reduce){
   .btn,.tab,.ibtn,.mchip,.scene-chip,.ctxmenu,.toast,.modal-card{transition:opacity 150ms ease,background-color 150ms ease}
   .btn:active,.ibtn:active,.tab:active,.mchip:active{transform:none!important}
@@ -241,13 +241,13 @@ header.top:has(.samplebar) .brand{min-width:0;flex:none}
 .tabs .tab{padding:5px 11px}
 
 /* --- 유리 창: 확인 · 알림 · 이름 입력 --- */
-.jb-dlg{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 38%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.jb-dlg{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 55%,transparent)}
 .jb-dlg-card{width:min(440px,100%);border-radius:18px;padding:20px 20px 16px;display:flex;flex-direction:column;gap:10px;color:var(--fg);
   background:linear-gradient(180deg,var(--glass-2),var(--glass)),color-mix(in srgb,var(--panel) 72%,transparent);
   border:1px solid var(--gline);box-shadow:var(--ghi),var(--gshadow),0 30px 60px -30px rgba(0,0,0,.45);
   -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
   transition:opacity 200ms var(--ease-out,ease-out),transform 200ms var(--ease-out,ease-out)}
-@starting-style{.jb-dlg-card{opacity:0;transform:scale(.97)}}
+
 .jb-dlg-card h3{margin:0;font-size:16px;font-weight:700}
 .jb-dlg-card p{margin:0;font-size:13.5px;line-height:1.6;color:var(--muted);white-space:pre-line;word-break:keep-all}
 .jb-dlg-card h3+p{margin-top:-2px}
@@ -270,4 +270,9 @@ header.top:has(.samplebar) .brand{min-width:0;flex:none}
 .wl input[type=text],.wl input[type=number]{border-radius:10px!important;border-color:var(--gline)!important;background:color-mix(in srgb,var(--panel2) 60%,transparent)!important}
 .wl .wl-mc{border-color:var(--gline)!important;background:var(--glass)!important}
 .wl-busy{background:color-mix(in srgb,var(--bg) 45%,transparent)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--fg)!important;font-weight:600}
-.modal{background:color-mix(in srgb,var(--bg) 45%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.modal{background:color-mix(in srgb,var(--bg) 60%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* --- 팝업: 뜰 때는 바로(애니메이션 없음), 닫힐 때만 스르륵 (화면 전체 흐림·확대 효과가 무거워서) --- */
+.jb-out{opacity:0!important;pointer-events:none!important;transition:opacity 160ms ease-out!important}
+.jb-dlg-card,.modal-card,.ctxmenu{transition:none}
+@media (prefers-reduced-motion:reduce){.jb-out{transition:none!important}}

@@ -339,7 +339,7 @@ function uiDialog(msg, o = {}) {
       <div class="jb-dlg-act">${o.kind === 'alert' ? '' : `<button class="btn" type="button" data-v="0">${escH(o.cancel || '취소')}</button>`}<button class="btn primary${o.danger ? ' danger' : ''}" type="button" data-v="1">${escH(o.ok || '확인')}</button></div></div>`;
     wrap.querySelector('p').textContent = String(msg ?? '');
     const inp = wrap.querySelector('input'); if (inp) inp.value = o.value ?? '';
-    const close = v => { document.removeEventListener('keydown', key, true); wrap.remove(); try { prev && prev.focus && prev.focus(); } catch {} res(o.kind === 'prompt' ? (v ? inp.value : null) : o.kind === 'alert' ? undefined : !!v); };
+    const close = v => { document.removeEventListener('keydown', key, true); wrap.classList.add('jb-out'); setTimeout(() => wrap.remove(), 170); try { prev && prev.focus && prev.focus(); } catch {} res(o.kind === 'prompt' ? (v ? inp.value : null) : o.kind === 'alert' ? undefined : !!v); };
     const key = e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(0); }
       else if (e.key === 'Enter' && !e.isComposing && (e.target === inp || !e.target.closest('.jb-dlg-act'))) { e.preventDefault(); e.stopPropagation(); close(1); }
@@ -352,6 +352,18 @@ function uiDialog(msg, o = {}) {
     if (inp) { inp.focus(); inp.select(); } else wrap.querySelector('[data-v="1"]').focus();
   });
 }
+function fadeHide(el) {
+  if (!el || el._fadeHide) return; el._fadeHide = 1;
+  const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden'); let t = 0;
+  Object.defineProperty(el, 'hidden', { configurable: true, get() { return d.get.call(this) || this.classList.contains('jb-out'); }, set(v) {
+    clearTimeout(t);
+    if (!v) { this.classList.remove('jb-out'); d.set.call(this, false); return; }
+    if (d.get.call(this) || this.classList.contains('jb-out')) { d.set.call(this, true); return; }
+    this.classList.add('jb-out'); t = setTimeout(() => { d.set.call(this, true); this.classList.remove('jb-out'); }, 170);
+  } });
+}
+window.fadeHide = fadeHide;
+document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.modal,#toast').forEach(fadeHide));
 window.uiAlert = (msg, o) => uiDialog(msg, { ...o, kind: 'alert' });
 window.uiConfirm = (msg, o) => uiDialog(msg, { ...o, kind: 'confirm' });
 window.uiPrompt = (msg, value, o) => uiDialog(msg, { ...o, kind: 'prompt', value });

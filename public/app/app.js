@@ -1775,7 +1775,7 @@ document.addEventListener('contextmenu', e => {
 });
 
 /* 상태 바꾸기: 타임라인 ‘상태’ 줄(컷)이나 생성 단위 막대에서 우클릭 */
-function closeStMenu() { const m = $('stMenu'); if (m) m.remove(); }
+function closeStMenu() { const m = $('stMenu'); if (m) { m.removeAttribute('id'); m.classList.add('jb-out'); setTimeout(() => m.remove(), 170); } } // 닫을 때만 스르륵
 function openUnitSt(X, Y, u) { const cur0 = u.status || '대기'; openStMenu(X, Y, cur0, `${u.id} 상태 (컷 ${unitCuts(u).length}개)`, st => { if (lockGuard('units')) return; histBefore(`${u.id} 상태 → ${st}`); setUnitSt(u, st); touch(); { const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; } if (tab === 'unit') renderUnitPane(); if (tab === 'cut') renderCutPane(); toast(`${u.id} 상태: ${st} (Ctrl+Z로 되돌리기)`); }); }
 function openStMenu(x, y, cur0, title, apply, extra = []) { openMenu(x, y, title, [...STATUS.map(st => ({ label: st, on: st === cur0, dot: STC[st], fn: () => { if (st !== cur0) apply(st); } })), ...extra]); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#stMenu')) closeStMenu(); }, true);
