@@ -112,22 +112,22 @@ st.textContent += `
       bind: c => { const ok = c.querySelector('#tNameOk'); if (!ok) return; const inp = c.querySelector('#tName');
         inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); };
         ok.onclick = async () => { const v = inp.value.trim(); if (!v) return; w.P.title = v; const t = document.getElementById('projTitle'); if (t) t.textContent = v; document.title = document.title.replace(/^.*? — /, v + ' — '); await w.saveNow('manual'); w.toast('저장했습니다 — 프로젝트 목록에 남습니다'); }; } },
-    { t: '#themeSeg', h: '화면 색', b: () => `<p>라이트 · 그레이 · 다크 중에 고르세요.</p><p class="tnote">누르거나, 누른 채 옆으로 끌어서 바꿀 수 있습니다. 지금 바로 눌러 봐도 됩니다.</p>`, live: true },
     { t: ['#bSave', '#lastSave'], h: '저장', b: () => `<p>고치면 <b>자동으로 이 브라우저에 저장</b>됩니다. 5분마다 사본도 따로 남습니다.</p><p class="tnote">바로 저장하려면 이 버튼이나 Ctrl+S. 마지막으로 저장한 시간이 옆에 보입니다.</p>` },
+    { t: '#themeSeg', h: '화면 색', b: () => `<p>라이트 · 그레이 · 다크 중에 고르세요.</p><p class="tnote">누르거나, 누른 채 옆으로 끌어서 바꿀 수 있습니다. 지금 바로 눌러 봐도 됩니다.</p>`, live: true },
+    { t: '[aria-label="팀 공유"]', h: '팀 공유', b: () => `<p>내 작업을 <b>공유 파일</b>로 보내고, 팀원이 보낸 파일을 가져옵니다.</p><p class="tnote">씬 · 항목을 골라 필요한 부분만 주고받을 수 있습니다.</p>` },
+    { t: '[aria-label="내보내기"]', h: '내보내기', b: () => `<p><b>프로젝트 ZIP 받기</b> 다른 컴퓨터에서 이어서 작업<br><b>프리미어 XML</b> 편집 프로그램으로 가져가기<br><b>생성 패키지 만들기</b> 단위마다 프롬프트 · 참조 이미지 · 프리비즈를 폴더로 묶기</p>` },
+    { t: '#mb', h: '미디어 브라우저', b: () => `<p>내 PC 폴더를 연결하거나 이 프로젝트에 넣은 파일을 둘러봅니다.</p><p class="tnote">영상 · 이미지 · 소리를 타임라인으로 끌어다 놓으면 들어갑니다. (크롬 · 엣지)</p>` },
     { t: '#leftMon', h: '프리비즈와 생성 영상', b: () => `<p>왼쪽은 <b>3D 프리비즈</b>(릴), 오른쪽은 AI로 만든 <b>생성 영상</b>입니다. 같은 시간으로 함께 재생해 비교합니다.</p><p class="tnote">아래 버튼으로 위아래 · 양옆 · 작은 화면 띄우기로 보는 방식을 바꿉니다.</p>`,
       act: () => isSample() ? '' : `<button class="btn sm${w.P.previs ? '' : ' primary'}" type="button" id="tPv">${w.P.previs ? '다른 프리비즈 영상으로 바꾸기' : '프리비즈 영상 고르기'}</button>`,
       bind: c => { const b = c.querySelector('#tPv'); if (b) b.onclick = () => { w.setTab('set'); const s = document.getElementById('sPrevis'); if (s) s.click(); }; } },
     { t: '.trk.thumbs', h: '컷 나누기', b: () => `<p>프리비즈 줄의 블록 하나가 <b>컷</b>입니다.</p><p class="tnote">장면이 바뀌는 곳을 자동으로 찾거나, 장면구성표 CSV, 일정한 간격으로 나눌 수 있습니다. 나중에 설정 탭에서도 할 수 있어요.</p>`,
       act: () => isSample() ? '' : `<button class="btn sm${w.P.previs && (w.P.cuts || []).length <= 1 ? ' primary' : ''}" type="button" id="tDet"${w.P.previs ? '' : ' disabled title="프리비즈 영상을 먼저 넣으세요"'}>장면 바뀌는 곳 자동으로 찾기</button><button class="btn sm" type="button" id="tCsv">장면구성표 CSV로</button><a class="tnote" href="/sample/장면구성표_예시.csv" download>예시 CSV</a><span style="display:inline-flex;gap:4px;align-items:center"><input type="number" id="tStep" value="3" min="0.5" step="0.5" style="width:60px"><span class="tnote">초마다</span><button class="btn sm" type="button" id="tEven">일정하게 나누기</button></span>`,
       bind: c => { const g = id => c.querySelector('#' + id); if (!g('tDet')) return; g('tDet').onclick = () => cutsTo('detect'); g('tCsv').onclick = () => cutsTo('csv'); g('tEven').onclick = () => cutsTo('even', +g('tStep').value); g('tStep').onkeydown = e => e.stopPropagation(); } },
-    { t: '#mb', h: '미디어 브라우저', b: () => `<p>내 PC 폴더를 연결하거나 이 프로젝트에 넣은 파일을 둘러봅니다.</p><p class="tnote">영상 · 이미지 · 소리를 타임라인으로 끌어다 놓으면 들어갑니다. (크롬 · 엣지)</p>` },
-    { t: '.tabs', h: '오른쪽 탭', b: () => `<p><b>컷</b> 장면 설명 · 대사 · 레퍼런스 · 배치도<br><b>생성 단위</b> 모델 · 프롬프트 · 테이크<br><b>레퍼런스</b> 인물 · 배경 이미지 모음<br><b>설정</b> 모델 켜고 끄기 · 참조 표기 · 프로젝트</p>`, live: true },
     { t: '.trk.units', h: '생성 단위 만들기', b: () => `<p><b>생성 단위</b>는 AI로 한 번에 만들 영상 구간입니다. 이 줄에서 원하는 구간을 끌면 하나가 생깁니다.</p><p class="tnote">위 ‘새 생성 단위 모델’에서 모델을 먼저 고르세요. 모델마다 만들 수 있는 길이가 달라서 거기에 맞춰집니다.</p>` },
-    { t: '#pane-unit', enter: () => w.setTab('unit'), h: '프롬프트 넣기', b: () => `<p>생성 단위를 고르면 여기에 <b>프롬프트 칸</b>이 나옵니다. 쓰는 모델에 맞게 다듬은 프롬프트를 붙여 넣거나 파일에서 불러오세요.</p><p class="tnote">만든 영상(테이크)도 여기서 넣고, 마음에 드는 테이크를 고릅니다.</p>` },
     { t: '#tl', h: '레이블 색 바꾸기', b: () => `<p>클립을 <b>마우스 오른쪽 버튼</b>으로 누르면 레이블 색을 바꿀 수 있습니다.</p><p class="tnote">여러 개를 골라 한 번에 바꿀 수도 있어요. 줄 이름 옆 눈 · 자물쇠로 숨기거나 잠급니다.</p>` },
     { t: '#vu', h: '소리', b: () => `<p>A1~A3 줄에 소리를 넣을 수 있고, 재생하면 여기 게이지가 <b>소리 크기</b>를 보여 줍니다.</p><p class="tnote">왼쪽 경계선을 끌면 넓어집니다.</p>` },
-    { t: '[aria-label="내보내기"]', h: '내보내기', b: () => `<p><b>프로젝트 ZIP 받기</b> 다른 컴퓨터에서 이어서 작업<br><b>프리미어 XML</b> 편집 프로그램으로 가져가기<br><b>생성 패키지 만들기</b> 단위마다 프롬프트 · 참조 이미지 · 프리비즈를 폴더로 묶기</p>` },
-    { t: '[aria-label="팀 공유"]', h: '팀 공유', b: () => `<p>내 작업을 <b>공유 파일</b>로 보내고, 팀원이 보낸 파일을 가져옵니다.</p><p class="tnote">씬 · 항목을 골라 필요한 부분만 주고받을 수 있습니다.</p>` },
+    { t: '.tabs', h: '오른쪽 탭', b: () => `<p><b>컷</b> 장면 설명 · 대사 · 레퍼런스 · 배치도<br><b>생성 단위</b> 모델 · 프롬프트 · 테이크<br><b>레퍼런스</b> 인물 · 배경 이미지 모음<br><b>설정</b> 모델 켜고 끄기 · 참조 표기 · 프로젝트</p>`, live: true },
+    { t: '#pane-unit', enter: () => w.setTab('unit'), h: '프롬프트 넣기', b: () => `<p>생성 단위를 고르면 여기에 <b>프롬프트 칸</b>이 나옵니다. 쓰는 모델에 맞게 다듬은 프롬프트를 붙여 넣거나 파일에서 불러오세요.</p><p class="tnote">만든 영상(테이크)도 여기서 넣고, 마음에 드는 테이크를 고릅니다.</p>` },
     { t: '#bProjects', h: '준비 끝', b: () => `<p>다른 프로젝트를 열거나 새로 만들 때는 여기로 갑니다.</p><p class="tnote">단축키는 맨 아래 줄에 있어요. 이 안내는 타임라인 오른쪽 아래 <b>안내 보기</b>로 언제든 다시 볼 수 있습니다.</p>` },
   ];
 
