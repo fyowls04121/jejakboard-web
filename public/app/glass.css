@@ -4,7 +4,7 @@
 /* --- 색: 단단한 면(타임라인 블록·고정 라벨용) + 유리 면 --- */
 :root,:root[data-theme="dark"]{
   --bg:#070b0f; --panel:#0c1218; --card:#121a22; --panel2:#121a22; --line:#1f2b37; --fg:#eef3f6; --muted:#a3b6c5; --dim:#6f8aa0;
-  --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#8fb8d6; --accent-hi:#cfe2ef; --accent-ink:#070b0f;
+  --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#a3b8c9; --accent-hi:#d6e1ea; --accent-ink:#070b0f;
   --info:#8fb6d3; --ok:#8fd0a2; --warn:#e8c872; --bad:#f2937f; --rev:#b9b0ee;
   --glass:rgba(240,245,247,.03); --glass-2:rgba(240,245,247,.07); --gline:rgba(240,245,247,.11);
   --ghi:inset 0 1px 0 rgba(255,255,255,.11);
@@ -13,25 +13,25 @@
   color-scheme:dark;
 }
 :root[data-theme="gray"]{
-  --bg:#2d3033; --panel:#35383c; --card:#3d4145; --panel2:#3d4145; --line:#4c5055; --fg:#f2f3f4; --muted:#c9ccd0; --dim:#9a9fa5;
+  --bg:#2b2f34; --panel:#33373d; --card:#3b4046; --panel2:#3b4046; --line:#4a5058; --fg:#f2f3f4; --muted:#c9ccd0; --dim:#9a9fa5;
   --hover:#474b50; --line2:#585c62;
   --brand:#f0f5f7; --brand-hi:#ffffff; --brand-ink:#101820; --accent:#b4c6d4; --accent-hi:#e6ecf0; --accent-ink:#1b1e21;
   --info:#aac4d6; --ok:#9fd8ae; --warn:#f0cf6e; --bad:#ff9a87; --rev:#cdc4f5;
   --glass:rgba(240,245,247,.06); --glass-2:rgba(240,245,247,.13); --gline:rgba(240,245,247,.2);
   --ghi:inset 0 1px 0 rgba(255,255,255,.22);
   --gshadow:0 20px 44px -22px rgba(0,0,0,.5);
-  --blob1:#2d3033; --blob2:#6f7780; --blob3:#4a4f56;
+  --blob1:#2b2f34; --blob2:#6c7784; --blob3:#474f58;
   color-scheme:dark;
 }
 :root[data-theme="light"]{
-  --bg:#f0f5f7; --panel:#f6f9fa; --card:#ffffff; --panel2:#ffffff; --line:#d3e0e8; --fg:#101820; --muted:#354b60; --dim:#7394ac;
-  --brand:#101820; --brand-hi:#354b60; --brand-ink:#f0f5f7; --accent:#354b60; --accent-hi:#7394ac; --accent-ink:#f0f5f7;
-  --info:#2f6690; --ok:#25774a; --warn:#946200; --bad:#b93a2e; --rev:#5b4bb0;
+  --bg:#e3e5e8; --panel:#eceef0; --card:#f7f8f9; --panel2:#f7f8f9; --line:#d0d4d8; --fg:#1b1e22; --muted:#4a5159; --dim:#80878f;
+  --brand:#1b1e22; --brand-hi:#4a5159; --brand-ink:#f7f8f9; --accent:#46525e; --accent-hi:#8b96a1; --accent-ink:#f7f8f9;
+  --info:#3e6584; --ok:#25774a; --warn:#946200; --bad:#b93a2e; --rev:#5b4bb0;
   --c-chun:#c54fb6; --c-mong:#2a8fb8; --c-bang:#5f8f2a; --c-sh2:#a39500;
   --glass:rgba(255,255,255,.42); --glass-2:rgba(255,255,255,.74); --gline:rgba(255,255,255,.95);
   --ghi:inset 0 1px 0 #fff;
   --gshadow:0 18px 40px -24px rgba(16,24,32,.3);
-  --blob1:#ffffff; --blob2:#b8d0de; --blob3:#d6e4ec;
+  --blob1:#ffffff; --blob2:#c4c8cd; --blob3:#d8dbdf;
   color-scheme:light;
 }
 :root[data-theme="light"] .cutname .idx{color:var(--accent-hi)}
@@ -98,12 +98,12 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 /* ===== 타임라인 색 배치 (네이비 · 스틸 블루 · 오프화이트) =====
    줄마다 고유 색: 생성 단위·생성 영상 = 블루 / 프리비즈 = 회색 / 오디오 = 하늘 / 상태 = 뜻 색.
    색만으로 알리지 않도록 라벨 앞 막대 + 글자를 함께 씀. */
-:root,:root[data-theme="dark"]{--tk-gen:#8fb8d6;--tk-pv:#7f8b96;--tk-au:#b8d0de;--tk-dl:#a9a2e6;--tk-st:#7f8b96;
+:root,:root[data-theme="dark"]{--tk-gen:#a3b8c9;--tk-pv:#7f8b96;--tk-au:#b8d0de;--tk-dl:#a9a2e6;--tk-st:#7f8b96;
   --st-wait:#6d7f8f;--st-gen:#e8c872;--st-rev:#b9b0ee;--st-done:#8fd0a2;--lane-alt:rgba(240,245,247,.018)}
 :root[data-theme="gray"]{--tk-gen:#b4c6d4;--tk-pv:#a7acb2;--tk-au:#c9d6df;--tk-dl:#c3bcf3;--tk-st:#c9ccd0;
   --st-wait:#9a9fa5;--st-gen:#f0cf6e;--st-rev:#cdc4f5;--st-done:#9fd8ae;--lane-alt:rgba(240,245,247,.03)}
-:root[data-theme="light"]{--tk-gen:#354b60;--tk-pv:#8593a0;--tk-au:#7394ac;--tk-dl:#5b4bb0;--tk-st:#7394ac;
-  --st-wait:#7394ac;--st-gen:#b27a12;--st-rev:#5b4bb0;--st-done:#25774a;--lane-alt:rgba(16,24,32,.02)}
+:root[data-theme="light"]{--tk-gen:#46525e;--tk-pv:#8b9198;--tk-au:#8b96a1;--tk-dl:#5b4bb0;--tk-st:#8b96a1;
+  --st-wait:#8b96a1;--st-gen:#b27a12;--st-rev:#5b4bb0;--st-done:#25774a;--lane-alt:rgba(16,24,32,.02)}
 
 /* 줄 라벨: 왼쪽 색 막대로 어느 줄인지 */
 .trk .lbl{position:sticky;box-shadow:inset 3px 0 0 var(--tkc,transparent)}
@@ -201,12 +201,11 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 .gseg{position:relative;isolation:isolate}
 .gseg > :not(.gthumb):not(.glens){position:relative;z-index:1}
 .gseg .gthumb{position:absolute;z-index:0;left:0;top:0;border-radius:999px;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.6));border:1px solid rgba(255,255,255,.95);
-  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 2px rgba(16,24,32,.07),0 6px 16px -8px rgba(16,24,32,.4);
+  background:radial-gradient(140% 100% at 30% -10%,rgba(255,255,255,.5),rgba(255,255,255,0) 55%),linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06) 60%,rgba(255,255,255,.16));
+  border:1px solid rgba(255,255,255,.55);
+  -webkit-backdrop-filter:blur(2px) saturate(1.4) brightness(1.08);backdrop-filter:blur(2px) saturate(1.4) brightness(1.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -2px 3px rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.12),0 6px 16px -8px rgba(0,0,0,.55),0 0 10px -2px rgba(255,255,255,.18);
   transition:transform 280ms var(--ease-out),width 280ms var(--ease-out),height 280ms var(--ease-out),opacity .2s ease}
-:root[data-theme="gray"] .gseg .gthumb,:root[data-theme="dark"] .gseg .gthumb,:root:not([data-theme]) .gseg .gthumb{
-  background:linear-gradient(180deg,rgba(240,245,247,.24),rgba(240,245,247,.07));border-color:rgba(240,245,247,.26);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 2px rgba(0,0,0,.25),0 8px 20px -10px rgba(0,0,0,.65)}
 .gseg.sliding{cursor:grabbing}
 .gseg.sliding .gthumb{filter:brightness(1.08)}
 /* 알약이 깔리므로 고른 항목 자체의 배경은 비움 */
@@ -221,6 +220,7 @@ footer.status{border-radius:999px;margin-top:6px;padding:3px 14px}
 .themeseg .ibtn.on{color:var(--fg)}
 @media (prefers-reduced-motion:reduce){.gseg .gthumb{transition:opacity .15s ease}}
 /* 라이트: 알약 길(바탕)은 살짝 어둡게 파고, 알약은 밝은 유리로 떠 보이게 */
-:root[data-theme="light"] .gseg{background:linear-gradient(180deg,rgba(53,75,96,.10),rgba(53,75,96,.05))!important;border-color:rgba(53,75,96,.10)!important;box-shadow:inset 0 1px 2px rgba(16,24,32,.08),0 1px 0 rgba(255,255,255,.8)!important}
-:root[data-theme="light"] .gseg .gthumb{background:linear-gradient(180deg,#fff,rgba(255,255,255,.82));box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(16,24,32,.12),0 6px 16px -6px rgba(16,24,32,.32)}
+:root[data-theme="light"] .gseg{background:linear-gradient(180deg,rgba(40,46,54,.10),rgba(40,46,54,.05))!important;border-color:rgba(40,46,54,.10)!important;box-shadow:inset 0 1px 2px rgba(16,24,32,.08),0 1px 0 rgba(255,255,255,.8)!important}
+:root[data-theme="light"] .gseg .gthumb{background:radial-gradient(140% 100% at 30% -10%,#fff,rgba(255,255,255,.55) 55%),linear-gradient(180deg,rgba(255,255,255,.9),rgba(240,242,244,.6));
+  border-color:rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(255,255,255,.9),0 1px 2px rgba(20,24,30,.14),0 8px 18px -8px rgba(20,24,30,.35),0 0 12px rgba(255,255,255,.7)}
 :root[data-theme="gray"] .gseg,:root[data-theme="dark"] .gseg,:root:not([data-theme]) .gseg{background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.08))!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.06)!important}

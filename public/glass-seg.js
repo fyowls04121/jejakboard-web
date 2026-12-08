@@ -50,17 +50,17 @@
   st.textContent = `
 :where(.gseg){position:relative}
 .gseg .glens{position:absolute;z-index:3;left:0;top:0;border-radius:999px;pointer-events:none;opacity:0;
-  background:radial-gradient(120% 90% at 28% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 52%),rgba(255,255,255,.04);
-  -webkit-backdrop-filter:blur(.6px) saturate(1.6) brightness(1.06);backdrop-filter:blur(.6px) saturate(1.6) brightness(1.06);
-  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 -1.5px 2px rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.4),
-    inset 6px 0 10px -8px rgba(255,255,255,.7),inset -6px 0 10px -8px rgba(255,255,255,.5),
-    0 10px 24px -10px rgba(16,24,32,.45),0 2px 6px rgba(16,24,32,.12);
+  background:radial-gradient(120% 80% at 30% 2%,rgba(255,255,255,.42),rgba(255,255,255,0) 48%),radial-gradient(90% 60% at 70% 105%,rgba(255,255,255,.22),rgba(255,255,255,0) 60%),rgba(255,255,255,.05);
+  -webkit-backdrop-filter:blur(.5px) saturate(1.5) brightness(1.08);backdrop-filter:blur(.5px) saturate(1.5) brightness(1.08);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.95),inset 0 -2px 3px rgba(255,255,255,.55),inset 0 0 0 1.5px rgba(255,255,255,.45),
+    inset 10px 0 14px -10px rgba(255,255,255,.8),inset -10px 0 14px -10px rgba(255,255,255,.6),
+    0 0 0 1px rgba(255,255,255,.25),0 0 18px rgba(255,255,255,.22),0 16px 30px -12px rgba(0,0,0,.5),0 3px 8px rgba(0,0,0,.14);
   transition:transform 300ms cubic-bezier(.23,1,.32,1),opacity 220ms ease}
 .gseg.sliding .glens,.gseg.moving .glens{opacity:1}
 .gseg.sliding > .gthumb,.gseg.moving > .gthumb{opacity:0!important;transition-duration:300ms,300ms,300ms,140ms}
-[data-theme="light"] .gseg .glens{background:radial-gradient(120% 90% at 28% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 50%),rgba(255,255,255,.05);
-  box-shadow:inset 0 1.5px 1px #fff,inset 0 -1.5px 2px rgba(255,255,255,.8),inset 0 0 0 1px rgba(53,75,96,.14),
-    inset 6px 0 10px -8px #fff,0 12px 26px -10px rgba(16,24,32,.38),0 2px 6px rgba(16,24,32,.12)}
+[data-theme="light"] .gseg .glens{background:radial-gradient(120% 80% at 30% 2%,rgba(255,255,255,.7),rgba(255,255,255,0) 48%),radial-gradient(90% 60% at 70% 105%,rgba(255,255,255,.5),rgba(255,255,255,0) 60%),rgba(255,255,255,.08);
+  box-shadow:inset 0 2px 1px #fff,inset 0 -2px 3px rgba(255,255,255,.95),inset 0 0 0 1.5px rgba(255,255,255,.7),inset 10px 0 14px -10px #fff,inset -10px 0 14px -10px rgba(255,255,255,.8),
+    0 0 0 1px rgba(30,34,40,.08),0 0 22px rgba(255,255,255,.75),0 18px 32px -12px rgba(20,24,30,.42),0 3px 8px rgba(20,24,30,.12)}
 @media (prefers-reduced-motion:reduce){.gseg .glens{display:none}.gseg.sliding > .gthumb,.gseg.moving > .gthumb{opacity:1!important}}`;
   document.head.appendChild(st);
 
@@ -73,8 +73,8 @@
     let drag = null, raf = 0, mvT = 0, lastEl = null;
     // 움직이는 동안 렌즈는 살짝 커져서 홈 밖으로 부풂 (크기는 바로 바꿔 굴절 지도와 늘 딱 맞춤 · 움직임만 부드럽게)
     const lens = (w, h, x, y, instant) => {
-      const g = root.classList.contains('sliding') || root.classList.contains('moving') ? 1.14 : 1;
-      const W = Math.round(w * g), H = Math.round(h * g);
+      const up = root.classList.contains('sliding') || root.classList.contains('moving');
+      const W = Math.round(up ? w * 1.28 + h * .2 : w), H = Math.round(up ? h * 1.5 : h); // 끄는 동안 홈보다 훨씬 크게 부풂
       if (instant) ln.style.transition = 'none';
       ln.style.width = W + 'px'; ln.style.height = H + 'px';
       ln.style.transform = `translate(${x - (W - w) / 2}px,${y - (H - h) / 2}px)`;
