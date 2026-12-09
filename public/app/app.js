@@ -244,8 +244,8 @@ function uGuard(u) { if (!u || !u.lock || isLocked('units')) return isLocked('un
 function toggleULock(u) { histBefore(`${u.id} ${u.lock ? '잠금 풀기' : '묶음 잠그기'}`); if (u.lock) delete u.lock; else u.lock = true; touch(); const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; if (tab === 'unit') renderUnitPane(); toast(u.lock ? `${u.id} 묶음 잠금 — 이 단위를 끌면 아래 컷 묶음이 함께 움직이고, 길이 · 삭제 · 자르기는 막힙니다` : `${u.id} 잠금 풀림`, 3000, 'ok'); }
 function lockGuard(t) { if (!isLocked(t)) return false; toast(t === 'units' ? '생성 단위가 묶음 잠금 상태입니다 — 단위를 끌면 아래 클립이 함께 움직이고, 단위 추가 · 길이 · 삭제는 막힙니다. ‘묶음’ 버튼을 눌러 풀 수 있습니다' : `${TRNAME[t]} 줄이 잠겨 있습니다 — 줄 이름을 우클릭하거나 자물쇠 아이콘을 눌러 풀 수 있습니다`, 3000, 'err'); return true; }
 /* 줄 보이기/숨기기 (눈 표시) — 숨긴 줄은 흐리게, 프리비즈·생성 영상은 모니터 화면도 꺼짐 */
-const LOCK_ON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
-const LOCK_OFF = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"/></svg>';
+const LOCK_ON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 7.5V5a3 3 0 0 1 6 0v2.5" fill="none"/><rect x="2.8" y="7" width="10.4" height="7.4" rx="1.6" fill="currentColor"/></svg>'; // 잠김: 고리를 닫고 몸통을 채움
+const LOCK_OFF = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><rect x="2.8" y="8.2" width="9" height="6.4" rx="1.5"/><path d="M9 8.2V4.2a2.7 2.7 0 0 1 5.4 0V6"/></svg>'; // 풀림: 빈 몸통 · 고리를 옆으로 활짝 연 모양
 const EYE_ON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z"/><path d="M2 2l12 12"/></svg>';
 const isHidden = t => !!(P && P.hide && P.hide[t]);
@@ -1477,6 +1477,14 @@ const WAVES = {}; let waveT = null;
 function waveOf(file) { const w = WAVES[file]; if (w === undefined) { WAVES[file] = null; api.audioWave(file).then(r => { WAVES[file] = r || { none: true }; clearTimeout(waveT); waveT = setTimeout(() => { const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; }, 120); }).catch(() => { WAVES[file] = { none: true }; }); return null; } return w; }
 /* 영상 소리를 오디오 줄로: 3D 프리비즈 컷 · 연출 레퍼런스 영상의 소리를 A2·A3에 '연결된' 오디오 클립(x.link)으로 둠
    영상을 옮기거나 길이를 바꾸면 소리도 따라가고, 영상을 지우면 소리도 함께 빠짐. 소리 클립만 좌우로 끌면 연결이 풀려 따로 움직임 */
+// 같은 줄(연출 레퍼런스 · A1~A3)의 클립끼리 안 겹치게
+const occOf = (tr, skip) => (P.audio || []).filter(y => y.tr === tr && !skip.has(y)).map(y => [y.t0, y.t1]).sort((p, q) => p[0] - q[0]);
+function fitFree(tr, a, L, skip = new Set()) { // [a, a+L]이 들어갈 가장 가까운 빈자리
+  const occ = occOf(tr, skip), ok = s => s >= -1e-6 && !occ.some(([p, q]) => s < q - 1e-4 && s + L > p + 1e-4);
+  if (ok(a)) return a; let best = null; for (const [p, q] of occ) for (const s of [q, p - L]) if (ok(s) && (best == null || Math.abs(s - a) < Math.abs(best - a))) best = s;
+  return best ?? Math.max(0, a);
+}
+function edgeRoom(x) { let lo = 0, hi = Infinity; for (const [p, q] of occOf(x.tr, new Set([x]))) { if (q <= x.t0 + 1e-4) lo = Math.max(lo, q); if (p >= x.t1 - 1e-4) hi = Math.min(hi, p); } return { lo, hi }; }
 function linkSpan(x) {
   const L = x.link; if (!L) return null;
   if (L.v) { const v = (P.audio || []).find(y => y.key === L.v && y.tr === 0); if (!v || isImgF(v.file)) return null; return { file: v.file, t0: v.t0, t1: v.t1, in: v.in || 0, dur: v.dur, rate: 1 }; }
@@ -1874,6 +1882,7 @@ async function dropAudio(e, d) {
     if (isV && isImgF(rel)) { dur = 5; ensureStrip(rel); } // 이미지: 5초로 놓고 끝을 끌어 늘림
     else if (isV) { if (api.mediaDur) { const v = await api.mediaDur(rel).catch(() => null); if (v) dur = v; } else { const s = await api.takeStrip(rel).catch(() => null); strips[rel] = s || { duration: null, step: 1, frames: [] }; if (s && s.duration) dur = s.duration; } }
     else { const w = await api.audioWave(rel).catch(() => null); WAVES[rel] = w || { none: true }; if (w && w.dur) dur = w.dur; }
+    t = fitFree(d.tr, t, dur);
     const x = { key: 'a' + ukey(), tr: d.tr, file: rel, name: rel.split('/').pop(), t0: r4(t), t1: r4(t + dur), in: 0, dur: isImgF(rel) ? undefined : r4(dur) };
     (P.audio = P.audio || []).push(x); added.push(x); t += dur;
   }
@@ -2094,12 +2103,12 @@ function tlPaste(o = {}) { // o.T: 붙일 시간 · o.keep: 원래 줄 그대로
     if (x0.k === 'v') {
       const tgt = vT || (x0.src === 'gen' ? 'gen' : x0.src === 'cut' ? 'thumbs' : 'vref'); if (tgt === 'thumbs') { if (x0.src !== 'cut') why.add('3D 프리비즈 줄에는 프리비즈 컷만 붙일 수 있음'); continue; }
       const x = srcOf(x0); if (!x) { why.add('3D 프리비즈 영상이 없는 컷'); continue; } const at = r4(T + x.off);
-      if (tgt === 'vref') { if (isLocked('a0')) { why.add('연출 레퍼런스 줄이 잠김'); continue; } const nx = { key: 'a' + ukey(), tr: 0, file: x.file, name: x.name, t0: at, t1: r4(at + x.len), in: r4(x.in || 0), dur: x.dur || (strips[x.file] && strips[x.file].duration) || undefined }; if (x.label) nx.label = x.label; P.audio = [...(P.audio || []), nx]; MS.auds.add(nx.key); n++; }
+      if (tgt === 'vref') { if (isLocked('a0')) { why.add('연출 레퍼런스 줄이 잠김'); continue; } const atF = r4(fitFree(0, at, x.len)), nx = { key: 'a' + ukey(), tr: 0, file: x.file, name: x.name, t0: atF, t1: r4(atF + x.len), in: r4(x.in || 0), dur: x.dur || (strips[x.file] && strips[x.file].duration) || undefined }; if (x.label) nx.label = x.label; P.audio = [...(P.audio || []), nx]; MS.auds.add(nx.key); n++; }
       else { if (isLocked('gen')) { why.add('AI 생성 최종 영상 줄이 잠김'); continue; } const u = unitAt(at + 1e-3); if (!u) { why.add('붙일 자리에 생성 단위가 없음'); continue; }
         if (!(u.takes || []).some(t => t.file === x.file)) u.takes = [...(u.takes || []), { file: x.file, name: x.name }];
         u.pick = x.file; u.tin = r4(x.in || 0); const o = r4(at - unitRange(u)[0]); if (Math.abs(o) < 1e-4) delete u.goff; else u.goff = o; MS.gens.add(u.key); n++; }
     } else {
-      const tr = aT || x0.tr || 2; if (isLocked('a' + tr)) { why.add(TRNAME['a' + tr] + ' 줄이 잠김'); continue; } const at = r4(T + x0.off);
+      const tr = aT || x0.tr || 2; if (isLocked('a' + tr)) { why.add(TRNAME['a' + tr] + ' 줄이 잠김'); continue; } const at = r4(fitFree(tr, T + x0.off, x0.len)); // 같은 줄 클립과 겹치면 가장 가까운 빈자리로
       const nx = { key: 'a' + ukey(), tr, file: x0.file, name: x0.name, t0: at, t1: r4(at + x0.len), in: r4(x0.in || 0), dur: x0.dur || (WAVES[x0.file] && WAVES[x0.file].dur) || (strips[x0.file] && strips[x0.file].duration) || undefined };
       if (x0.label) nx.label = x0.label; P.audio = [...(P.audio || []), nx]; MS.auds.add(nx.key); n++;
     }
@@ -2111,7 +2120,7 @@ function tlPaste(o = {}) { // o.T: 붙일 시간 · o.keep: 원래 줄 그대로
 }
 function splitUnitAt(u, t) { if (u.lock) return false; const [a, b] = unitRange(u); if (t < a + FR || t > b - FR) return false; const nu = clone(u); nu.key = ukey(); nu.id = u.id + '_'; nu.a = posToAnchor(t); nu.b = u.b; nu.tin = r4((u.tin || 0) + (t - a)); u.b = posToAnchor(t); P.units.push(nu); return true; }
 function splitDlgAt(d, t) { const [a, b] = dlgRange(d); if (t < a + FR || t > b - FR) return false; const nd = clone(d); nd.key = 'd' + ukey(); d.t1 = r4(t); nd.t0 = r4(t); nd.t1 = r4(b); P.dlg.push(nd); return true; }
-function splitAudAt(x, t) { if (t < x.t0 + FR || t > x.t1 - FR) return false; const nx = clone(x); nx.key = 'a' + ukey(); nx.in = r4((x.in || 0) + (t - x.t0)); nx.t0 = r4(t); x.t1 = r4(t); P.audio.push(nx); return true; }
+function splitAudAt(x, t) { if (t < x.t0 + FR || t > x.t1 - FR) return false; const nx = clone(x); nx.key = 'a' + ukey(); delete x.link; delete nx.link; nx.in = r4((x.in || 0) + (t - x.t0) * (x.rate || 1)); nx.t0 = r4(t); x.t1 = r4(t); P.audio.push(nx); return true; } // 자르면 영상과의 연결은 풀림
 function razorAt(e) {
   const t = razorT(e), all = e.shiftKey, trk = e.target.closest('.trk'); if (!trk && !all) return;
   const kind = all ? 'all' : trk.classList.contains('thumbs') || trk.classList.contains('stl') ? 'previs' : trk.classList.contains('aud1') && e.target.closest('.blk.au[data-ak]') ? 'a1' : trk.classList.contains('gen') || trk.classList.contains('units') || trk.classList.contains('aud1') ? 'unit' : trk.classList.contains('dlgs') ? 'dlg' : trk.classList.contains('vref') ? 'a0' : trk.classList.contains('aud2') ? 'a2' : trk.classList.contains('aud3') ? 'a3' : null;
@@ -2298,7 +2307,7 @@ tlEl.addEventListener('pointerdown', e => {
   if (dk && !e.target.closest('.dh')) { const d0 = (P.dlg || []).find(x => x.key === dk.dataset.dk); if (d0 && startBundle(e, unitAt(dlgRange(d0)[0] + 1e-3))) return; }
   if (dk) { let d = (P.dlg || []).find(x => x.key === dk.dataset.dk); if (d) { const dh = e.target.closest('.dh'); const [a, b] = dlgRange(d); const pre = snapState(), copy = e.altKey && !dh && !isLocked('dlg'), orig = d; if (copy) { const nd = clone(d); nd.key = 'd' + ukey(); nd.t0 = r4(a); nd.t1 = r4(b); delete nd.a; delete nd.b; P.dlg.push(nd); d = nd; } ddrag = { d, copy, orig, edge: dh ? dh.dataset.dh : null, grp: !dh && !copy ? grpStart(d) : null, t0: laneX(e) / pps, a, b, pre, ev: { ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey }, locked: isLocked('dlg') }; tlMode = 'dlg'; tlEl.setPointerCapture(e.pointerId); e.preventDefault(); return; } }
   const ak = e.target.closest('.blk.au[data-ak]');
-  if (ak) { let x = (P.audio || []).find(y => y.key === ak.dataset.ak); if (x && !e.target.closest('[data-ah]') && startBundle(e, unitAt(x.t0 + 1e-3))) return; if (x) { const eh = e.target.closest('[data-ah]'); const pre0 = snapState(), copy = e.altKey && !eh && !isLocked('a' + x.tr); if (copy) { const nx = clone(x); nx.key = 'a' + ukey(); delete nx.link; delete nx.rate; P.audio.push(nx); x = nx; } adrag = { x, copy, pre0, edge: eh ? eh.dataset.ah : null, grp: !eh && !copy ? grpStart(x) : null, t0: laneX(e) / pps, a: x.t0, b: x.t1, in0: x.in || 0, tr0: x.tr, pre: pre0, ev: { ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey }, locked: isLocked('a' + x.tr) }; tlMode = 'aud'; tlEl.setPointerCapture(e.pointerId); e.preventDefault(); return; } }
+  if (ak) { let x = (P.audio || []).find(y => y.key === ak.dataset.ak); if (x && !e.target.closest('[data-ah]') && startBundle(e, unitAt(x.t0 + 1e-3))) return; if (x) { const eh = e.target.closest('[data-ah]'); const pre0 = snapState(), copy = e.altKey && !eh && !isLocked('a' + x.tr); if (copy) { const nx = clone(x); nx.key = 'a' + ukey(); delete nx.link; delete nx.rate; P.audio.push(nx); x = nx; } adrag = { x, copy, pre0, room: edgeRoom(x), edge: eh ? eh.dataset.ah : null, grp: !eh && !copy ? grpStart(x) : null, t0: laneX(e) / pps, a: x.t0, b: x.t1, in0: x.in || 0, tr0: x.tr, pre: pre0, ev: { ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, metaKey: e.metaKey }, locked: isLocked('a' + x.tr) }; tlMode = 'aud'; tlEl.setPointerCapture(e.pointerId); e.preventDefault(); return; } }
   const uh = e.target.closest('.uh');
   if (uh && uLocked(P.units.find(x => x.id === uh.closest('[data-u]').dataset.u))) { uGuard(P.units.find(x => x.id === uh.closest('[data-u]').dataset.u)); e.preventDefault(); return; }
   if (uh) { const u = P.units.find(x => x.id === uh.closest('[data-u]').dataset.u); udraw = { u, edge: uh.dataset.uh, pre: snapState() }; tlMode = 'uedge'; tlEl.setPointerCapture(e.pointerId); document.body.classList.add('dragging'); e.preventDefault(); return; }
@@ -2382,10 +2391,12 @@ tlEl.addEventListener('pointermove', e => {
     if (!g.moved && x.link) { g.link = x.link; delete x.link; } // 끄는 동안은 따로 (위아래 줄만 바꾸면 놓을 때 다시 연결)
     g.moved = true; document.body.classList.add('dragging');
     const srcD = x.dur || Infinity;
-    if (g.edge === 'a') { let na = snapDlg(t, false, x); na = Math.max(g.a - g.in0, Math.max(0, Math.min(g.b - MIN, na))); x.t0 = r4(na); x.in = r4(g.in0 + (na - g.a)); }
-    else if (g.edge === 'b') { let nb = snapDlg(t, false, x); nb = Math.min(g.a + (srcD - g.in0), Math.max(g.a + MIN, nb)); x.t1 = r4(nb); }
-    else { const L = g.b - g.a; let na = snapMove(g.a + (t - g.t0), L, false, x, null); na = Math.max(0, na); if (g.grp) { na = g.a + grpClamp(g.grp, g.a, g.b, false, na - g.a); grpApply(g.grp, na - g.a); } x.t0 = r4(na); x.t1 = r4(na + L);
-      const el = document.elementFromPoint(e.clientX, e.clientY), tr = el && el.closest('.trk.aud1') ? 1 : el && el.closest('.trk.aud2') ? 2 : el && el.closest('.trk.aud3') ? 3 : null; if (tr && x.tr && tr !== x.tr && !isLocked('a' + tr)) x.tr = tr; }
+    if (g.edge === 'a') { let na = snapDlg(t, false, x); na = Math.max(g.room.lo, g.a - g.in0, Math.max(0, Math.min(g.b - MIN, na))); x.t0 = r4(na); x.in = r4(g.in0 + (na - g.a)); }
+    else if (g.edge === 'b') { let nb = snapDlg(t, false, x); nb = Math.min(g.room.hi, g.a + (srcD - g.in0), Math.max(g.a + MIN, nb)); x.t1 = r4(nb); }
+    else { const L = g.b - g.a; let na = snapMove(g.a + (t - g.t0), L, false, x, null); na = Math.max(0, na);
+      const el = document.elementFromPoint(e.clientX, e.clientY), tr = el && el.closest('.trk.aud1') ? 1 : el && el.closest('.trk.aud2') ? 2 : el && el.closest('.trk.aud3') ? 3 : null; if (tr && x.tr && tr !== x.tr && !isLocked('a' + tr)) x.tr = tr;
+      if (g.grp) { na = g.a + grpClamp(g.grp, g.a, g.b, false, na - g.a); grpApply(g.grp, na - g.a); } else na = fitFree(x.tr, na, L, new Set([x])); // 같은 줄 다른 클립과 겹치면 가장 가까운 빈자리로
+      x.t0 = r4(na); x.t1 = r4(na + L); }
     const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep;
   }
   else if (tlMode === 'trim') {

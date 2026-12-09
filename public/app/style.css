@@ -785,8 +785,11 @@ html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,h
 .blk.un .unlk{position:absolute;right:10px;top:3px;z-index:3;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dim);cursor:pointer;opacity:0;transition:opacity .12s,background .12s}
 .blk.un:hover .unlk,.blk.un .unlk:focus-visible,.blk.un .unlk.on{opacity:1}
 .blk.un .unlk:hover{background:color-mix(in srgb,var(--fg) 12%,transparent);color:var(--fg)}
-.blk.un .unlk.on{color:var(--accent)}
+.blk.un .unlk.on{color:var(--accent-ink,#fff);background:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent)}
+.blk.un .unlk:not(.on){opacity:0}.blk.un:hover .unlk:not(.on){opacity:.55}.blk.un .unlk:not(.on):hover{opacity:1}
 .blk.un .unlk svg{width:13px;height:13px}
 .blk.un.ulocked{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent)}
 /* 영상과 연결된 소리 클립 */
 .blk.au.lnk .lki{font-style:normal;font-size:10px;margin-right:3px;opacity:.8}
+/* 줄 잠금 자물쇠: 잠기면 강조색으로 채움 */
+.lbl .lk.on:not(.ulk){color:var(--accent);opacity:1}
