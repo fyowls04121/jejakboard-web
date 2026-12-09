@@ -181,7 +181,7 @@ html[data-theme="light"] .tabs{background:linear-gradient(180deg,rgba(40,46,54,.
 .screen{position:relative;border-radius:var(--r-md);overflow:hidden;background:var(--screen);aspect-ratio:16/10;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .screen .sv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s ease}
 .screen .sv.pv{opacity:.96}
-/* 위: 3D 프리비즈(레퍼런스 탭에선 그 컷의 배경) · 아래: 같은 시간의 생성 영상 */
+/* 위: 3D 프리비즈(레퍼런스 탭에선 그 컷의 배경) · 아래: 같은 시간의 AI 생성 최종 영상 */
 .scol{display:flex;flex-direction:column;gap:10px;min-width:0}
 .screen,.screen.gen{aspect-ratio:16/9}
 .screen.gen .sv{transition:none}
@@ -415,7 +415,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     </div>
 
     <!-- 샘플 프로젝트 화면: 생성 영상(U01) · 레퍼런스 · 타임라인 -->
-    <div class="app-frame glass" data-v="cut" role="img" aria-label="제작보드 작업 화면: 컷 정보 · 레퍼런스 · 생성 단위 탭이 차례로 넘어가며 3D 프리비즈와 컷 정보, 등장인물과 레퍼런스 모음, 생성 영상과 모델·참조 이미지를 보여 줌">
+    <div class="app-frame glass" data-v="cut" role="img" aria-label="제작보드 작업 화면: 컷 정보 · 레퍼런스 · 생성 단위 탭이 차례로 넘어가며 3D 프리비즈와 컷 정보, 등장인물과 레퍼런스 모음, AI 생성 최종 영상과 모델·참조 이미지를 보여 줌">
       <div class="af-top">
         <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="af-title">샘플</span>
@@ -435,7 +435,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
           <video class="sv" data-u="U01" src="/sample/landing/U01.mp4" muted playsinline preload="auto"></video>
           <video class="sv" data-u="U02" src="/sample/landing/U02.mp4" muted playsinline preload="auto"></video>
           <video class="sv" data-u="U03" src="/sample/landing/U03.mp4" muted playsinline preload="auto"></video>
-          <span class="tag" id="genTag">U01 · 생성 영상</span>
+          <span class="tag" id="genTag">U01 · AI 생성 최종 영상</span>
         </div>
         </div>
         <div class="side">
@@ -455,7 +455,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
               <div class="models"><span class="mc on">Seedance 2.5 <small>4~30초</small></span><span class="mc">Kling 4.0 <small>3~30초</small></span><span class="mc">Veo 3.1 <small>4·6·8초</small></span></div>
               <p class="ap-ok" id="uOk">✓ 모델 제한 안에 있습니다 · 5.04초</p></div>
             <div class="box"><h4><span>레퍼런스 <b id="uCnt">3장</b></span><span>최대 30</span></h4><div class="ap-refs" id="uRefs"></div></div>
-            <div class="box ap-take"><h4><span>생성 영상</span><span class="ap-file" id="uTake">● U01_V01.mp4</span></h4></div>
+            <div class="box ap-take"><h4><span>AI 생성 최종 영상</span><span class="ap-file" id="uTake">● U01_V01.mp4</span></h4></div>
           </div>
           <div class="pane" data-v="ref">
             <div class="box"><h4><span>등장인물</span><span>2</span></h4><div class="ap-ppl"><i class="ap-tag" style="--pc:#C98A5E"><b></b>춘향</i><i class="ap-tag" style="--pc:#4A7FCB"><b></b>몽룡</i></div></div>
@@ -470,7 +470,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
       <div class="tl" aria-hidden="true">
         
         <div class="row"><span class="lab">생성 단위</span><div class="lane"><div class="units"><span style="--a:0;--w:5.0417">U01 <small>Seedance 2.5</small></span><span class="b" style="--a:5.0417;--w:15.0416">U02 <small>Seedance 2.5</small></span><span class="b" style="--a:20.0833;--w:15.0417">U03 <small>Seedance 2.5</small></span></div></div></div>
-        <div class="row"><span class="lab">프리비즈</span><div class="lane"><div class="cuts"><i style="--a:0;--w:5.0417"></i><i style="--a:5.0417;--w:7"></i><i style="--a:12.0417;--w:8.0417"></i><i style="--a:20.0834;--w:4.5416"></i><i style="--a:24.625;--w:3.3333"></i><i style="--a:27.9583;--w:2.125"></i><i style="--a:30.0833;--w:5.0417"></i></div></div></div>
+        <div class="row"><span class="lab">3D 프리비즈</span><div class="lane"><div class="cuts"><i style="--a:0;--w:5.0417"></i><i style="--a:5.0417;--w:7"></i><i style="--a:12.0417;--w:8.0417"></i><i style="--a:20.0834;--w:4.5416"></i><i style="--a:24.625;--w:3.3333"></i><i style="--a:27.9583;--w:2.125"></i><i style="--a:30.0833;--w:5.0417"></i></div></div></div>
         <span class="ph" id="ph"></span>
       </div>
     </div>
@@ -624,7 +624,7 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   let view = 'cut', curCut = -1, curUnit = -1, tagTxt = '';
   const setTag = txt => { if (tagTxt === txt) return; tagTxt = txt; tag.classList.add('swap'); setTimeout(() => { tag.textContent = tagTxt; tag.classList.remove('swap'); }, 250); };
   const bgOf = c => c[7].includes('bg_living') ? 'bg_living' : (c[7].find(r => RF[r][2] === '배경') || c[7][0]); // 레퍼런스 화면: 그 컷의 배경(없으면 첫 레퍼런스)
-  const tagFor = () => { const c = CUTS[curCut], u = UNITS[curUnit]; if (!c || !u) return; setTag(c[0] + ' · 3D 프리비즈'); /* 어느 탭에서든 위는 프리비즈, 아래는 생성 영상 */ genTag.textContent = u[0] + ' · 생성 영상'; };
+  const tagFor = () => { const c = CUTS[curCut], u = UNITS[curUnit]; if (!c || !u) return; setTag(c[0] + ' · 3D 프리비즈'); /* 어느 탭에서든 위는 프리비즈, 아래는 생성 영상 */ genTag.textContent = u[0] + ' · AI 생성 최종 영상'; };
   const IMG = r => '/sample/files/레퍼런스/' + RF[r][1] + '?v=15'; // 샘플 파일을 다시 만들면 숫자를 올림 (브라우저 캐시에 남은 옛 이미지 대신)
   function showCut(k) {
     if (k === curCut) return; curCut = k; const c = CUTS[k];
