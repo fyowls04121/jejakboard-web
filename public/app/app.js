@@ -2199,7 +2199,11 @@ tlEl.addEventListener('pointermove', e => {
     if (g.blk) { blkDrag(g, t, `${g.u.id} 묶음(컷 ${g.i1 - g.i0 + 1}개) → 여기`); return; }
     const L = g.b - g.a; let na = g.a + (t - g.t0);
     na = snapMove(na, L, false, null, g.u);
-    na = Math.max(0, Math.min(EDUR - L, snapF(na)));
+    na = Math.max(0, snapF(na));
+    if (isLocked('previs')) na = Math.min(EDUR - L, na);
+    else { const xi = g.ext ? C().indexOf(g.ext) : -1, base = xi >= 0 ? ES[xi] : EDUR; // 끝에 붙인 빈 컷(있으면)을 뺀 원래 끝
+      if (na + L > base + 1e-3) { if (xi >= 0) { g.ext.len = r4(na + L - base); layout(); } else g.ext = appendCutCore(na + L - base); }
+      else if (xi >= 0) { C().splice(xi, 1); g.ext = null; layout(); } }
     if (g.grp) { na = g.a + grpClamp(g.grp, g.a, g.b, true, na - g.a); grpApply(g.grp, na - g.a); }
     g.u.a = posToAnchor(na); g.u.b = posToAnchor(na + L);
     const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep;
@@ -2936,11 +2940,14 @@ const F24 = t => Math.round(t * 24);
 function premiereJob(scope) {
   const sc = C()[cur].scene;
   const idx = C().map((c, i) => i).filter(i => scope === 'all' || C()[i].scene === sc);
-  const T0 = ES[idx[0]], T1 = ES[idx[idx.length - 1]] + len(idx[idx.length - 1]);
-  const v1 = [], v2 = [], markers = [];
+  const T0 = ES[idx[0]], T1 = scope === 'all' ? PEND : ES[idx[idx.length - 1]] + len(idx[idx.length - 1]); // 전체: 컷 뒤에 놓은 생성 영상 · 레퍼런스 · 오디오까지
+  const v1 = [], v2 = [], v3 = [], aud = [[], [], []], markers = [];
+  // 생성 영상은 생성 단위 이름 폴더로 묶어 넣음 (ZIP 안: 생성영상/U01/…)
+  const unitAs = (u, take) => '생성영상/' + u.id + '/' + take.name;
   for (const i of idx) {
     const c = C()[i], s = F24(ES[i] - T0), e = F24(ES[i] + len(i) - T0);
     markers.push({ f: s, name: c.id + (c.shot ? ' · ' + c.shot.split(' · ')[0] : '') + (subsOf(c.desc).length ? ' · 자막: ' + subsOf(c.desc).join(', ') : ''), comment: (subsOf(c.desc).length ? '[자막] ' + subsOf(c.desc).join(', ') + ' / ' : '') + stripSubs(c.desc).replace(/\s+/g, ' ').slice(0, 300) });
+    if (c.still && e > s) { v1.push({ name: c.id + ' 이미지', rel: c.still, start: s, end: e, inF: 0, outF: e - s, speed: 100 }); continue; } // 프리비즈 줄에 넣은 이미지
     if (!hasSrc(i) || e <= s) continue;
     const inF = F24(c.srcIn), outF = F24(c.srcOut), srcF = Math.max(1, outF - inF), tl = e - s;
     if (fit(i) === 'speed' || tl === srcF) v1.push({ name: c.id, rel: P.previs, start: s, end: e, inF, outF, speed: srcF / tl * 100 });
@@ -2951,14 +2958,21 @@ function premiereJob(scope) {
     const take = u.pick && (u.takes || []).find(t => t.file === u.pick); if (!take) continue;
     let [a, b] = takeRange(u); a = Math.max(a, T0); b = Math.min(b, T1); if (b <= a) continue;
     const s = F24(a - T0), uLen = F24(b - T0) - s, sd = strips[take.file];
-    const tf = sd && sd.duration ? Math.floor(sd.duration * 24) : uLen;
+    const im = isImgF(take.file), tf = !im && sd && sd.duration ? Math.floor(sd.duration * 24) : uLen;
     const n = Math.min(uLen, tf); if (n <= 0) continue;
-    const skip = F24(a - takeRange(u)[0] + (u.tin || 0));
-    if (!isImgF(take.file)) v2.push({ name: u.id + ' · ' + take.name, rel: take.file, start: s, end: s + n, inF: skip, outF: skip + n, speed: 100 });
+    const skip = im ? 0 : F24(a - takeRange(u)[0] + (u.tin || 0));
+    v2.push({ name: u.id + ' · ' + take.name, rel: take.file, as: unitAs(u, take), start: s, end: s + n, inF: skip, outF: skip + n, speed: 100, gen: true });
+  }
+  // V3 연출 레퍼런스 (프리미어에서는 꺼진 줄로 · 참고용) · A1~A3 오디오 파일
+  for (const x of P.audio || []) {
+    const a = Math.max(x.t0, T0), b = Math.min(x.t1, T1); if (b <= a) continue;
+    const s = F24(a - T0), n = F24(b - T0) - s; if (n <= 0) continue;
+    const skip = isImgF(x.file) ? 0 : F24((x.in || 0) + (a - x.t0)), c = { name: x.name, rel: x.file, start: s, end: s + n, inF: skip, outF: skip + n, speed: 100 };
+    if (x.tr === 0) v3.push(c); else if (!(P.amute && P.amute['a' + x.tr])) aud[x.tr - 1].push(c);
   }
   const scName = scope === 'all' ? '전체' : sc + ' ' + (P.scenes.find(x => x.id === sc)?.title || '');
   const stamp = new Date(); const ds = `${stamp.getFullYear()}${String(stamp.getMonth() + 1).padStart(2, '0')}${String(stamp.getDate()).padStart(2, '0')}-${String(stamp.getHours()).padStart(2, '0')}${String(stamp.getMinutes()).padStart(2, '0')}`;
-  return { seqName: `${P.title || '제작보드'} — ${scName}`, fileBase: `${scope === 'all' ? '전체' : sc}_${ds}`, v1, v2, markers, durationF: F24(T1 - T0) };
+  return { seqName: `${P.title || '제작보드'} — ${scName}`, fileBase: `${scope === 'all' ? '전체' : sc}_${ds}`, v1, v2, v3, aud, a1Gen: !(P.amute && P.amute.a1), markers, durationF: F24(T1 - T0) };
 }
 $('bPremiere').onclick = () => { const sc = C()[cur].scene; $('premSceneName').textContent = '(' + sc + ' ' + (P.scenes.find(x => x.id === sc)?.title || '') + ')'; $('premStatus').textContent = ''; $('premModal').hidden = false; };
 $('premCancel').onclick = () => { $('premModal').hidden = true; };
@@ -2969,7 +2983,7 @@ $('premGo').onclick = async () => {
   const files = [...new Set(P.units.map(u => u.pick).filter(Boolean))];
   await Promise.all(files.map(f => strips[f] ? null : api.takeStrip(f).then(r => { strips[f] = r || { duration: null, step: 1, frames: [] }; }).catch(() => {})));
   const job = premiereJob(scope);
-  if (!$('premV1').checked) job.v1 = []; if (!$('premV2').checked) job.v2 = []; if (!$('premMk').checked) job.markers = [];
+  if (!$('premV1').checked) job.v1 = []; if (!$('premV2').checked) job.v2 = []; if ($('premV3') && !$('premV3').checked) job.v3 = []; if ($('premAu') && !$('premAu').checked) job.aud = [[], [], []]; if (!$('premMk').checked) job.markers = [];
   if (!INFO.previsUrl) job.v1 = [];
   try {
     const r = await api.exportPremiere(job);

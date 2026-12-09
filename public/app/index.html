@@ -168,8 +168,10 @@
     <h3>프리미어 프로로 내보내기</h3>
     <p class="note">타임라인 배치를 프리미어에서 열 수 있는 XML 파일로 저장합니다. 프리미어에서 <b>파일 → 가져오기</b>로 이 XML을 고르면 같은 배치의 시퀀스가 만들어집니다. 웹 버전은 XML과 영상 파일을 ZIP 하나로 받습니다. ZIP을 풀고 XML을 가져온 뒤 ‘미디어 오프라인’이 뜨면 첫 파일만 ‘미디어 연결’로 찾아 주면 나머지는 같은 폴더 구조로 자동 연결됩니다.</p>
     <div class="row"><label class="ck"><input type="radio" name="premScope" value="all" checked> 전체</label><label class="ck"><input type="radio" name="premScope" value="scene"> 현재 씬만 <span class="note" id="premSceneName"></span></label></div>
-    <label class="ck"><input type="checkbox" id="premV1" checked> V1 — 3D 프리비즈 (컷마다 잘라서, 바꾼 길이·속도 반영)</label>
-    <label class="ck"><input type="checkbox" id="premV2" checked> V2 — 생성 영상 (생성 단위마다 고른 테이크, 소리가 있으면 A1에)</label>
+    <label class="ck"><input type="checkbox" id="premV1" checked> V1 — 3D 프리비즈 (컷마다 잘라서, 바꾼 길이·속도 반영 · 컷에 넣은 이미지 포함)</label>
+    <label class="ck"><input type="checkbox" id="premV2" checked> V2 — AI 생성 최종 영상 · 이미지 (생성 단위마다 고른 테이크 · ZIP 안 생성영상/단위 이름 폴더로, 소리가 있으면 A1에)</label>
+    <label class="ck"><input type="checkbox" id="premV3" checked> V3 — 연출 레퍼런스 영상 · 이미지 (프리미어에서 꺼진 줄로, 참고용)</label>
+    <label class="ck"><input type="checkbox" id="premAu" checked> A1~A3 — 넣은 오디오 파일 (음소거한 줄은 뺌)</label>
     <label class="ck"><input type="checkbox" id="premMk" checked> 컷 마커 (컷 ID와 장면 설명)</label>
     <div class="row"><span class="note" id="premStatus"></span><span class="spacer"></span><button class="btn" id="premCancel" type="button">닫기</button><button class="btn primary" id="premGo" type="button">XML 만들기</button></div>
   </div>
