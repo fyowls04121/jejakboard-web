@@ -788,3 +788,5 @@ html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,h
 .blk.un .unlk.on{color:var(--accent)}
 .blk.un .unlk svg{width:13px;height:13px}
 .blk.un.ulocked{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent)}
+/* 영상과 연결된 소리 클립 */
+.blk.au.lnk .lki{font-style:normal;font-size:10px;margin-right:3px;opacity:.8}
