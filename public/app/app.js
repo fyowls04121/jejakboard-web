@@ -341,6 +341,13 @@ function setFit(m) {
   touch(); applyVideo(true); fitSync();
   toast(off ? `${t.length}개 클립을 원래대로(맞추기 · 남는 곳 검게) 돌렸습니다` : `${t.length}개 클립: ${FM_NAME[m]} — ${m === 'fill' ? '화면 비율에 맞게 가로·세로를 늘립니다 (모양이 바뀔 수 있음)' : '화면을 꽉 채우고 넘치는 쪽은 잘립니다'} (한 번 더 누르면 원래대로 · Ctrl+Z)`, 4000);
 }
+// 우클릭 메뉴의 화면 맞춤: 누른 클립이 고른 것 안에 있으면 고른 것 전부, 아니면 그 클립만
+function fitMenu(o, label) {
+  let t = fitTargets(); if (!t.some(x => x.o === o)) t = [{ o, label }];
+  const cur = t.every(x => x.o.fm === t[0].o.fm) ? (t[0].o.fm || '') : null, many = t.length > 1 ? ` (${t.length}개)` : '';
+  const put = m => { histBefore(m ? `${FM_NAME[m]}${many}` : `화면 맞춤 원래대로${many}`); for (const x of t) { if (m) x.o.fm = m; else delete x.o.fm; } touch(); applyVideo(true); fitSync(); const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep; toast(`${t.length > 1 ? t.length + '개 클립' : t[0].label}: ${m ? FM_NAME[m] : '맞추기 (남는 곳 검게)'} (Ctrl+Z로 되돌리기)`, 3000); };
+  return [{ sec: '화면 비율 맞춤' + many }, { label: '맞추기 — 남는 곳은 검게 (기본)', on: cur === '', fn: () => put(null) }, { label: '늘려 채우기 — 비율 무시', on: cur === 'fill', fn: () => put('fill') }, { label: '잘라 채우기 — 넘치는 쪽 잘림', on: cur === 'cover', fn: () => put('cover') }];
+}
 $('tlFill').onclick = () => setFit('fill'); $('tlCover').onclick = () => setFit('cover');
 { const ms0 = markSel; markSel = function () { const r = ms0.apply(this, arguments); fitSync(); return r; }; }
 { const rt1 = renderTimeline; renderTimeline = function (...a) { const r = rt1.apply(this, a); fitSync(); return r; }; }
@@ -2205,9 +2212,9 @@ $('tlInner').addEventListener('contextmenu', e => {
     return;
   }
   const th = e.target.closest('.trk.thumbs .blk[data-i]');
-  if (th) { const c = C()[+th.dataset.i], i = +th.dataset.i, sel = MS.cuts.has(c.id) && MS.cuts.size > 1 ? C().filter(x => MS.cuts.has(x.id)) : [c]; const lk = sel.map(x => ({ c: x.id })).filter(l => linkSpan({ link: l }) && !hasLinked(l)); return openMenu(X, Y, `${c.id} (프리비즈)`, [...delIt('cut', c.id, '컷 삭제 — 뒤가 당겨짐'), ...(lk.length ? [{ label: `🔊 ${sel.length > 1 ? `고른 컷 ${lk.length}개의 ` : ''}영상 소리를 오디오 줄에 넣기`, fn: () => linkAudioFor(lk) }] : []), ...(hasSrc(i) ? [{ label: '3D 프리비즈만 빼기 (컷은 남기고 검은 화면)', fn: () => deleteReel(i) }] : []), ...(c.still ? [{ label: '넣은 이미지 빼기', fn: () => { if (lockGuard('previs')) return; histBefore(`${c.id} 이미지 빼기`); delete c.still; touch(); re(); applyVideo(true); } }] : []), { sep: 1 }, ...pal(labelCut(c), 'cut', c), { sep: 1 }, lockIt]); }
+  if (th) { const c = C()[+th.dataset.i], i = +th.dataset.i, sel = MS.cuts.has(c.id) && MS.cuts.size > 1 ? C().filter(x => MS.cuts.has(x.id)) : [c]; const lk = sel.map(x => ({ c: x.id })).filter(l => linkSpan({ link: l }) && !hasLinked(l)); return openMenu(X, Y, `${c.id} (프리비즈)`, [...delIt('cut', c.id, '컷 삭제 — 뒤가 당겨짐'), ...(lk.length ? [{ label: `🔊 ${sel.length > 1 ? `고른 컷 ${lk.length}개의 ` : ''}영상 소리를 오디오 줄에 넣기`, fn: () => linkAudioFor(lk) }] : []), ...((hasSrc(i) && srcUrl(i)) || c.still ? fitMenu(c, c.id) : []), ...(hasSrc(i) ? [{ label: '3D 프리비즈만 빼기 (컷은 남기고 검은 화면)', fn: () => deleteReel(i) }] : []), ...(c.still ? [{ label: '넣은 이미지 빼기', fn: () => { if (lockGuard('previs')) return; histBefore(`${c.id} 이미지 빼기`); delete c.still; touch(); re(); applyVideo(true); } }] : []), { sep: 1 }, ...pal(labelCut(c), 'cut', c), { sep: 1 }, lockIt]); }
   const gb = e.target.closest('.trk.gen .blk[data-u]');
-  if (gb) { const u = P.units.find(x => x.id === gb.dataset.u); if (!u) return; return openMenu(X, Y, `${u.id} AI 생성 최종 영상`, [...(u.pick ? delIt('gen', u.key, 'AI 생성 최종 영상 빼기 (파일은 남음)') : []), ...pal(labelGen(u), 'gen', u), { sep: 1 }, lockIt]); }
+  if (gb) { const u = P.units.find(x => x.id === gb.dataset.u); if (!u) return; return openMenu(X, Y, `${u.id} AI 생성 최종 영상`, [...(u.pick ? delIt('gen', u.key, 'AI 생성 최종 영상 빼기 (파일은 남음)') : []), ...(u.pick ? fitMenu(u, u.id + ' 생성 영상') : []), ...pal(labelGen(u), 'gen', u), { sep: 1 }, lockIt]); }
   const ub = e.target.closest('.trk.units .blk[data-u]');
   if (ub) {
     const u = P.units.find(x => x.id === ub.dataset.u); if (!u) return; const cur0 = u.status || '대기';
@@ -2218,7 +2225,7 @@ $('tlInner').addEventListener('contextmenu', e => {
     return openMenu(X, Y, '생성 단위', [{ label: `＋ 여기에 생성 단위 추가 (${limOf(curTool()).pr.name})`, fn: () => addUnitAt(t) }, { label: sp ? `＋ 선택한 구간으로 생성 단위 만들기 (${fs2(sp[1] - sp[0])}초)` : '＋ 선택한 구간으로 만들기 — 먼저 끌어서 고르기', dis: !sp, fn: addUnitFromSel }, { sep: 1 }, lockIt]);
   }
   const vb = e.target.closest('.trk.vref .blk.au[data-ak]');
-  if (vb) { const x = (P.audio || []).find(y => y.key === vb.dataset.ak); if (!x) return; return openMenu(X, Y, x.name, [...delIt('aud', x.key, '연출 레퍼런스 삭제'), ...(!isImgF(x.file) && !hasLinked({ v: x.key }) ? [{ label: '🔊 이 영상 소리를 오디오 줄에 넣기', fn: () => linkAudioFor([{ v: x.key }]) }] : []), { sep: 1 }, ...pal(labelAud(x), 'aud', x), { sep: 1 }, lockIt]); }
+  if (vb) { const x = (P.audio || []).find(y => y.key === vb.dataset.ak); if (!x) return; return openMenu(X, Y, x.name, [...delIt('aud', x.key, '연출 레퍼런스 삭제'), ...(!isImgF(x.file) && !hasLinked({ v: x.key }) ? [{ label: '🔊 이 영상 소리를 오디오 줄에 넣기', fn: () => linkAudioFor([{ v: x.key }]) }] : []), ...fitMenu(x, x.name), { sep: 1 }, ...pal(labelAud(x), 'aud', x), { sep: 1 }, lockIt]); }
   if (e.target.closest('.trk.vref')) return openMenu(X, Y, '연출 레퍼런스 줄', [lockIt, { sep: 1 }, { label: '참고 영상은 왼쪽 파일 패널이나 탐색기에서 여기로 끌어다 놓으세요', dis: true }]);
   const mbtn = e.target.closest('.trk.aud');
   if (mbtn) {
