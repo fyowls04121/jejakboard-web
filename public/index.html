@@ -201,7 +201,7 @@ html[data-theme="light"] .tabs{background:linear-gradient(180deg,rgba(40,46,54,.
 .play{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);color:#fff;background:rgba(8,10,14,.6);display:grid;place-items:center;cursor:pointer;transition:transform .15s ease}
 .play:active{transform:scale(.94)}
 .side{display:grid;min-width:0}
-.side>.pane{grid-area:1/1;display:flex;flex-direction:column;gap:10px;min-width:0;opacity:0;visibility:hidden;translate:0 8px;
+.side>.pane{grid-area:1/1;align-self:start;display:flex;flex-direction:column;gap:10px;min-width:0;opacity:0;visibility:hidden;translate:0 8px;
   transition:opacity .4s ease,translate .5s cubic-bezier(.22,1,.36,1),visibility 0s linear .5s}
 .app-frame[data-v="cut"] .pane[data-v="cut"],.app-frame[data-v="unit"] .pane[data-v="unit"],.app-frame[data-v="ref"] .pane[data-v="ref"]{opacity:1;visibility:visible;translate:0 0;transition-delay:.1s,.1s,0s}
 .box p{margin:0;font-size:12.5px;line-height:1.6;color:var(--fg)}
@@ -640,16 +640,31 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
     document.querySelectorAll('.ap-lib figure').forEach(f => f.classList.toggle('off', !c[7].includes(f.dataset.r)));
     tagFor();
   }
+  function fillUnit(u, quiet) {
+    $id('uName').textContent = u[0] + ' · 생성형 AI 모델'; $id('uLim').textContent = u[4];
+    $id('uOk').textContent = '✓ 모델 제한 안에 있습니다 · ' + (u[2] - u[1]).toFixed(2) + '초';
+    const rs = unitRefs(u); $id('uCnt').textContent = rs.length + '장';
+    $id('uRefs').innerHTML = rs.map((r, n) => `<figure${quiet ? '' : ' class="new"'}><img src="${IMG(r)}" alt=""><b>image ${n + 1}</b><i>${RF[r][0]}</i></figure>`).join('');
+    $id('uTake').textContent = '● ' + u[0] + '_V01.mp4';
+  }
+  // 박스 높이 고정: 컷 · 생성 단위마다 오른쪽 내용 길이가 달라 탭이 넘어갈 때 박스가 늘었다 줄었다 하지 않게,
+  // 모든 컷 · 단위를 한 번씩 넣어 보고 가장 긴 높이로 오른쪽 칸을 맞춤 (화면 너비가 바뀌면 다시 잼)
+  const side = document.querySelector('.af-body .side'), panes = [...side.querySelectorAll('.pane')];
+  function lockHeight() {
+    if (!side.offsetWidth) return; const k0 = curCut, u0 = curUnit; let H = 0;
+    const m = () => { for (const p of panes) H = Math.max(H, p.offsetHeight); };
+    side.style.minHeight = ''; m();
+    for (let k = 0; k < CUTS.length; k++) { curCut = -1; showCut(k); m(); }
+    for (const u of UNITS) { fillUnit(u, true); m(); }
+    curCut = -1; if (k0 >= 0) showCut(k0); if (u0 >= 0) fillUnit(UNITS[u0], true);
+    side.style.minHeight = Math.ceil(H) + 'px';
+  }
   function showUnit(k, t) {
     if (k === curUnit) return; curUnit = k; const u = UNITS[k];
     unitEls.forEach((e, n) => e.classList.toggle('b', n !== k));
     document.querySelectorAll('.ap-tr').forEach(r => r.classList.toggle('on', r.dataset.u === u[0]));
     modelEls.forEach((e, n) => e.classList.toggle('on', n === u[3]));
-    $id('uName').textContent = u[0] + ' · 생성형 AI 모델'; $id('uLim').textContent = u[4];
-    $id('uOk').textContent = '✓ 모델 제한 안에 있습니다 · ' + (u[2] - u[1]).toFixed(2) + '초';
-    const rs = unitRefs(u); $id('uCnt').textContent = rs.length + '장';
-    $id('uRefs').innerHTML = rs.map((r, n) => `<figure class="new"><img src="${IMG(r)}" alt=""><b>image ${n + 1}</b><i>${RF[r][0]}</i></figure>`).join('');
-    $id('uTake').textContent = '● ' + u[0] + '_V01.mp4';
+    fillUnit(u);
     frame.dataset.gen = u[6] ? '1' : '0'; frame.dataset.u = u[0];
     // 단위마다 미리 불러 둔 자기 영상: 들어설 때 한 번만 맞추고 재생 (다른 단위 영상은 멈춰 둠)
     for (const [id, x] of Object.entries(GV)) { if (id === u[0]) { const w = Math.max(0, t - u[1]); if (Math.abs(x.currentTime - w) > .3) { try { x.currentTime = w; } catch {} } x.playbackRate = 1; if (!still) x.play().catch(() => {}); } else if (!x.paused) x.pause(); }
@@ -659,7 +674,9 @@ html.rvon .limit.in tr{opacity:1;translate:0 0}
   const uLane = unitEls[0].parentElement.parentElement, cLane = cutEls[0].parentElement.parentElement;
   let geo = null, lastPx = '';
   const measure = () => { const ln = cutEls[0].parentElement; geo = { x: ln.parentElement.offsetLeft, w: ln.offsetWidth }; ph.style.setProperty('--pt', (uLane.offsetTop - 3) + 'px'); ph.style.setProperty('--ph', (cLane.offsetTop + cLane.offsetHeight - uLane.offsetTop + 6) + 'px'); };
-  if ('ResizeObserver' in window) new ResizeObserver(() => { geo = null; }).observe(frame); else addEventListener('resize', () => { geo = null; });
+  let lockW = 0, lockT = null; const relock = () => { const w = side.offsetWidth; if (w === lockW) return; lockW = w; clearTimeout(lockT); lockT = setTimeout(lockHeight, 60); };
+  if ('ResizeObserver' in window) new ResizeObserver(() => { geo = null; relock(); }).observe(frame); else addEventListener('resize', () => { geo = null; relock(); });
+  lockHeight(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { lockW = 0; relock(); });
   function phAt(el, f) {
     if (!geo) measure(); const px = (geo.x + f * geo.w).toFixed(1) + 'px';
     if (px !== lastPx) { lastPx = px; ph.style.setProperty('--px', px); }
