@@ -359,7 +359,7 @@ function deleteSelection() {
   if (!n) return;
   const put = v => { for (const [k, x] of Object.entries(v)) { const u = P.units.find(y => y.key === k); if (u) { u.takes = clone(x.takes); u.pick = x.pick; } } };
   const cutsA = cutN ? clone(C()) : null, hasG = Object.keys(genB).length;
-  histBefore(cutN ? `${cutN === 1 && n === 1 ? cutsB.find(c => !cutsA.some(x => x.id === c.id)).id + ' 컷 삭제' : `선택한 ${n}개 지우기`}` : `선택한 ${n}개 지우기`, pre, hasG ? { undo: () => put(genB), redo: () => put(genA) } : undefined);
+  histBefore(cutN ? `${cutN === 1 && n === 1 ? ((cutsB.find(c => !cutsA.some(x => x.id === c.id)) || { id: cutsB[0].id + ' 비우기 —' }).id + ' 컷 삭제').replace(' 비우기 — 컷 삭제', ' 컷 비우기') : `선택한 ${n}개 지우기`}` : `선택한 ${n}개 지우기`, pre, hasG ? { undo: () => put(genB), redo: () => put(genA) } : undefined);
   msClear(); selDlg = selReel = selTake = null; refreshAfterFx(); relayout(); if (tab === 'cut') renderCutPane();
   toast(`${n}개를 지웠습니다${cutN ? ` (프리비즈 컷 ${cutN}개 — 뒤가 당겨짐)` : ''} (생성 영상 파일은 폴더에 남음 · Ctrl+Z로 되돌리기)`, 3500);
 }
@@ -2236,7 +2236,7 @@ tlEl.addEventListener('pointerdown', e => {
   if (e.altKey && msSize() > 1) { const sb = e.target.closest('.blk.msel'); if (sb && !sb.closest('.trk.units') && !sb.closest('.blk.dl')) {
     const keepCB = TLCB, it = tlCopy(true); TLCB = keepCB; if (it && it.length) {
       const ghosts = [...$('tlInner').querySelectorAll('.blk.msel')].filter(b => !b.closest('.trk.units') && !b.classList.contains('dl')).map(b => { const g = b.cloneNode(true); g.classList.add('mcghost'); g.classList.remove('msel'); b.parentElement.appendChild(g); return { g, l: b.offsetLeft }; });
-      mcopy = { x0: laneX(e), it, ghosts, t0: Math.min(...it.map(x => x.t0)), dt: 0, pre: snapState() }; tlMode = 'mcopy'; tlEl.setPointerCapture(e.pointerId); e.preventDefault(); return; } } }
+      mcopy = { x0: laneX(e), it, ghosts, t0: Math.min(...it.map(x => x.t0)), dt: 0, pre: snapState() }; tlMode = 'mcopy'; try { tlEl.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); return; } } }
   const h = e.target.closest('.handle');
   if (h && isLocked('previs')) { lockGuard('previs'); e.preventDefault(); return; }
   if (h) { const i = +h.dataset.h; const now = performance.now();
