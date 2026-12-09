@@ -236,7 +236,8 @@ st.textContent += `
   // 사이트에 새로 들어와 제작보드를 처음 열 때마다 (샘플이든 내 프로젝트든) · ‘다시 보지 않기’를 누른 뒤에는 ‘안내 보기’로만
   try { localStorage.removeItem('jb-tour-sample'); } catch {}
   let auto = true; try { auto = !sessionStorage.getItem('jb-tour-seen'); } catch {}
-  if (auto && !off) setTimeout(() => start(0), 600); else localStorage.removeItem(newKey);
+  const goAr = () => { if (w.P.arPick) return setTimeout(goAr, 300); start(0); }; // 새 프로젝트: 화면 비율을 고른 뒤에
+  if (auto && !off) setTimeout(goAr, 600); else localStorage.removeItem(newKey);
 })();
 
 // 샘플(실무 작품) 내보내기 잠금 표시: 생성 패키지 · 프리미어 · 프로젝트 ZIP 단추

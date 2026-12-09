@@ -389,6 +389,7 @@ async function createBlank() {
   PID = await newProjectId();
   const data = projectFrom(title, [blankCut('S01_C0010', 'S01', 0, 3)], '');
   data.lockScen = false; // 새 프로젝트는 바로 적을 수 있게
+  data.arPick = true; // 처음 열 때 화면 비율부터 고르게
   for (const [k, p] of Object.entries((await kvGet('myModels')) || {})) if (!data.presets[k] && p.kind !== 'image') data.presets[k] = { ...p, custom: true }; // 직접 추가해 둔 모델
   for (const d of ['미디어', '프리비즈', '레퍼런스/캐릭터', '레퍼런스/배경', '레퍼런스/소품', '생성단위', '생성영상']) await dirsAdd(d);
   await kvSet('proj:' + PID, data); await projTouch(PID, title, { draft: true });

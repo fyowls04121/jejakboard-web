@@ -297,6 +297,20 @@ function applyLabel(targets, hx) {
 { const rt0 = renderTimeline; renderTimeline = function (...a) { const r = rt0.apply(this, a); const db = $('tlDel'); if (db) db.classList.toggle('none', !msSize()); return r; }; }
 function setAR(k, quiet) { if ((P.ar || '16:9') === k) return; const before = P.ar; const put = v => { if (v) P.ar = v; else delete P.ar; applyAR(); if (tab === 'set') renderSetPane(); applyVideo(true); };
   histBefore('화면 비율 바꾸기', null, { undo: () => put(before), redo: () => put(k) }); P.arSet = true; put(k); touch(true); if (!quiet) toast(`화면 비율을 ${k} (${arOf()[1]}×${arOf()[2]})로 바꿨습니다 (Ctrl+Z로 되돌리기)`, 3500); }
+// 새 프로젝트를 처음 열 때: 화면 비율부터 고르기 (안내는 고른 뒤에 뜸)
+function arPicker() {
+  const wrap = document.createElement('div'); wrap.className = 'jb-dlg arpick';
+  const shape = (w, h) => { const k = 46 / Math.max(w, h); return `<span class="arshape" style="width:${Math.round(w * k)}px;height:${Math.round(h * k)}px"></span>`; };
+  wrap.innerHTML = `<div class="jb-dlg-card" role="dialog" aria-modal="true" aria-labelledby="arpT"><h3 id="arpT">화면 비율을 골라 주세요</h3><p>모니터 · 생성 패키지 프리비즈 영상 · 프리미어 시퀀스가 이 비율로 만들어집니다. 나중에 설정 탭에서 바꿀 수 있습니다.</p>
+    <div class="argrid">${ARS.map((a, k) => `<button type="button" class="arbtn${k ? '' : ' on'}" data-ar="${a[0]}">${shape(a[1], a[2])}<b>${a[0]}</b><span>${a[3]}</span><span class="note">${a[1]}×${a[2]}</span></button>`).join('')}</div></div>`;
+  const pick = k => { delete P.arPick; P.ar = k; P.arSet = true; applyAR(); touch(true); if (tab === 'set') renderSetPane(); applyVideo(true); wrap.classList.add('jb-out'); setTimeout(() => wrap.remove(), 170); document.removeEventListener('keydown', key, true); toast(`화면 비율 ${k} (${arOf()[1]}×${arOf()[2]})로 시작합니다 — 설정 탭에서 바꿀 수 있습니다`, 3000); };
+  const key = e => { const bs = [...wrap.querySelectorAll('.arbtn')], i = bs.indexOf(document.activeElement);
+    if (e.key === 'Escape' || (e.key === 'Enter' && i < 0)) { e.preventDefault(); e.stopPropagation(); pick('16:9'); }
+    else if (/^Arrow/.test(e.key) && i >= 0) { e.preventDefault(); e.stopPropagation(); bs[(i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1) + bs.length) % bs.length].focus(); }
+    else if (!wrap.contains(e.target)) e.stopPropagation(); };
+  wrap.addEventListener('click', e => { const b = e.target.closest('[data-ar]'); if (b) pick(b.dataset.ar); });
+  document.addEventListener('keydown', key, true); document.body.appendChild(wrap); wrap.querySelector('.arbtn').focus();
+}
 // 프로젝트 비율을 아직 안 정했는데 처음 보는 영상 비율이 다르면 한 번 물어봄
 const nearAR = (w, h) => ARS.reduce((b, a) => Math.abs(Math.log((a[1] / a[2]) / (w / h))) < Math.abs(Math.log((b[1] / b[2]) / (w / h))) ? a : b);
 let arAsking = false;
@@ -359,7 +373,7 @@ function dlgAbs(list) { let ch = false; for (const d of list || []) if (d.t0 == 
 const sceneAt = t => (C()[cutAtE(Math.max(0, t) + 1e-3)] || {}).scene;
 const r4 = v => +(+v).toFixed(4);
 // 프로젝트 화면 비율 (P.ar) — 모니터 · 생성 패키지 프리비즈 영상 · 프리미어 시퀀스에 씀
-const ARS = [['16:9', 1920, 1080, '가로 (유튜브 · 영화)'], ['9:16', 1080, 1920, '세로 (쇼츠 · 릴스)'], ['1:1', 1080, 1080, '정사각'], ['4:5', 1080, 1350, '세로 피드'], ['4:3', 1440, 1080, '4:3'], ['2.39:1', 1920, 804, '시네마스코프']];
+const ARS = [['16:9', 1920, 1080, '가로 (유튜브 · 영화)'], ['9:16', 1080, 1920, '세로 (쇼츠 · 릴스)'], ['1:1', 1080, 1080, '정사각'], ['4:5', 1080, 1350, '세로 피드'], ['4:3', 1440, 1080, '클래식 TV'], ['2.39:1', 1920, 804, '시네마스코프']];
 const arOf = () => ARS.find(a => a[0] === P.ar) || ARS[0];
 function applyAR() { const [, w, h] = arOf(); document.documentElement.style.setProperty('--arw', w); document.documentElement.style.setProperty('--arh', h); if (typeof placePip === 'function') try { placePip(); } catch {} }
 // 클립 화면 맞춤 (fm): 없음=맞추기(남는 곳 검게) · 'fill'=늘려 채우기(비율 무시) · 'cover'=잘라 채우기(넘치는 쪽 잘림)
@@ -3369,5 +3383,5 @@ const mbInit = () => api.mbRoots().then(r => { MB.roots = r; mbBar(); mbGo(mbCur
 // 점검용 (개발자 도구에서 상태 확인)
 window.__boardWeb = { snap: () => snapState(), get P() { return P; }, get INFO() { return INFO; }, renderSetPane: () => renderSetPane(), saveNow: k => saveNow(k), toast: (m, t, k) => toast(m, t, k), setTab: t => setTab(t) };
 window.__board = { aud: () => [...AUD.entries()].map(([k, el]) => [k, el.paused, +el.currentTime.toFixed(2)]), sel: () => ({ selReel, selTake, selUnit, selDlg }), C: () => C(), P: () => P, cur: () => cur, ES: () => ES, len: i => len(i), seekE: t => seekE(t), setCut: (i, o) => setCut(i, o), setTab: t => setTab(t), createUnit: (a, b) => createUnit(a, b), selUnit: () => selUnit, renderPlanVideo: (u, rel) => renderPlanVideo(u, rel), draftPrompt: id => draftPrompt(P.units.find(u => u.id === id)), buildExport: id => buildExport(P.units.find(u => u.id === id)), unitCuts: id => unitCuts(P.units.find(u => u.id === id)), MS: () => MS, markMS: () => markMS(), undo: () => undo(), redo: () => redo(), hist: () => [lenUndo.map(h => h.label), lenRedo.map(h => h.label)], tab: () => tab };
-api.load().then(info => { INFO = info; P = info.data; boot2(); mbInit(); }).catch(e => { document.body.innerHTML = `<pre style="color:#e26d5a;padding:20px">프로젝트를 열지 못했습니다\n${esc(e.message)}</pre>`; });
+api.load().then(info => { INFO = info; P = info.data; boot2(); mbInit(); if (P.arPick) arPicker(); }).catch(e => { document.body.innerHTML = `<pre style="color:#e26d5a;padding:20px">프로젝트를 열지 못했습니다\n${esc(e.message)}</pre>`; });
 })();
