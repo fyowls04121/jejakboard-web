@@ -313,10 +313,10 @@ function uiDialog(msg, o = {}) {
     const prev = document.activeElement, wrap = document.createElement('div');
     wrap.className = 'jb-dlg'; wrap.innerHTML = `<div class="jb-dlg-card" role="${o.kind === 'alert' ? 'alertdialog' : 'dialog'}" aria-modal="true" aria-labelledby="jbDlgMsg">
       ${o.title ? `<h3>${escH(o.title)}</h3>` : ''}<p id="jbDlgMsg"></p>${o.kind === 'prompt' ? '<input type="text" class="jb-dlg-in" aria-labelledby="jbDlgMsg">' : ''}
-      <div class="jb-dlg-act">${o.kind === 'alert' ? '' : `<button class="btn" type="button" data-v="0">${escH(o.cancel || '취소')}</button>`}<button class="btn primary${o.danger ? ' danger' : ''}" type="button" data-v="1">${escH(o.ok || '확인')}</button></div></div>`;
+      <div class="jb-dlg-act">${o.kind === 'alert' ? '' : `<button class="btn" type="button" data-v="0">${escH(o.cancel || '취소')}</button>`}${o.alt ? `<button class="btn" type="button" data-v="2">${escH(o.alt)}</button>` : ''}<button class="btn primary${o.danger ? ' danger' : ''}" type="button" data-v="1">${escH(o.ok || '확인')}</button></div></div>`;
     wrap.querySelector('p').textContent = String(msg ?? '');
     const inp = wrap.querySelector('input'); if (inp) inp.value = o.value ?? '';
-    const close = v => { document.removeEventListener('keydown', key, true); wrap.classList.add('jb-out'); setTimeout(() => wrap.remove(), 170); try { prev && prev.focus && prev.focus(); } catch {} res(o.kind === 'prompt' ? (v ? inp.value : null) : o.kind === 'alert' ? undefined : !!v); };
+    const close = v => { document.removeEventListener('keydown', key, true); wrap.classList.add('jb-out'); setTimeout(() => wrap.remove(), 170); try { prev && prev.focus && prev.focus(); } catch {} res(o.kind === 'prompt' ? (v ? inp.value : null) : o.kind === 'alert' ? undefined : v === 2 ? 'alt' : !!v); };
     const key = e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(0); }
       else if (e.key === 'Enter' && !e.isComposing && (e.target === inp || !e.target.closest('.jb-dlg-act'))) { e.preventDefault(); e.stopPropagation(); close(1); }
@@ -343,6 +343,7 @@ window.fadeHide = fadeHide;
 document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.modal,#toast').forEach(fadeHide));
 window.uiAlert = (msg, o) => uiDialog(msg, { ...o, kind: 'alert' });
 window.uiConfirm = (msg, o) => uiDialog(msg, { ...o, kind: 'confirm' });
+window.uiDialog = uiDialog;
 window.uiPrompt = (msg, value, o) => uiDialog(msg, { ...o, kind: 'prompt', value });
 function limitHtml() {
   return `<div class="wl-limit"><b>웹 버전 안내 — 용량 제한</b> 이 웹사이트는 대회 양식에 맞춘 체험판입니다. 파일은 서버로 올라가지 않고 <b>이 브라우저 안에만</b> 저장됩니다.
@@ -637,13 +638,15 @@ B.csv = async rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n
 const EX_ITEMS = ['prompt', 'settings', 'refs', 'previs', 'plan', 'cuts', 'info'];
 const SLOT_OWN = { prompt: '프롬프트.txt', settings: '설정값.txt', refs: '참조 이미지', previs: '참조 영상' };
 const txt = s => new Blob([String(s).replace(/\r?\n/g, '\r\n')], { type: 'text/plain' });
-async function renderPrevis(src, pieces) { // → Blob(mp4) | null
-  const args = [], filters = []; let n = 0; const has = !!src;
+async function renderPrevis(srcOf, pieces) { // → Blob(mp4) | null · srcOf(file) → Blob
+  const args = [], filters = [], ins = {}; let n = 0;
   for (const pc of pieces) {
     if (pc.dur <= 0.001) continue;
-    if (pc.type === 'black' || !has) { args.push('-f', 'lavfi', '-t', pc.dur.toFixed(4), '-i', 'color=c=black:s=1280x720:r=24'); filters.push(`[${n}:v]fps=24,scale=1280:720,setsar=1,format=yuv420p,trim=duration=${pc.dur.toFixed(4)},setpts=PTS-STARTPTS[v${n}]`); }
+    const sb = pc.type === 'black' ? null : await srcOf(pc.file); let key = null;
+    if (sb) { key = Object.keys(ins).find(k => ins[k] === sb) || 's' + Object.keys(ins).length; ins[key] = sb; }
+    if (!sb) { args.push('-f', 'lavfi', '-t', pc.dur.toFixed(4), '-i', 'color=c=black:s=1280x720:r=24'); filters.push(`[${n}:v]fps=24,scale=1280:720,setsar=1,format=yuv420p,trim=duration=${pc.dur.toFixed(4)},setpts=PTS-STARTPTS[v${n}]`); }
     else {
-      const inDur = Math.max(1 / 24, pc.b - pc.a); args.push('-ss', pc.a.toFixed(4), '-t', (inDur + 0.05).toFixed(4), '-i', '/in/src');
+      const inDur = Math.max(1 / 24, pc.b - pc.a); args.push('-ss', pc.a.toFixed(4), '-t', (inDur + 0.05).toFixed(4), '-i', '/in/' + key);
       let f = `[${n}:v]trim=duration=${inDur.toFixed(4)},setpts=PTS-STARTPTS`; if (Math.abs(pc.speed - 1) > 1e-3) f += `,setpts=PTS/${pc.speed.toFixed(6)}`;
       f += ',fps=24,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p';
       if (pc.hold > 0.001) f += `,tpad=stop_mode=clone:stop_duration=${pc.hold.toFixed(4)}`;
@@ -653,13 +656,13 @@ async function renderPrevis(src, pieces) { // → Blob(mp4) | null
   }
   if (!n) return null;
   const fc = filters.join(';') + ';' + Array.from({ length: n }, (_, i) => `[v${i}]`).join('') + `concat=n=${n}:v=1:a=0[out]`;
-  const r = await runFF(['-loglevel', 'error', '-y', ...args, '-filter_complex', fc, '-map', '[out]', '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', 'out.mp4'], has ? { src } : {}, ['out.mp4']);
+  const r = await runFF(['-loglevel', 'error', '-y', ...args, '-filter_complex', fc, '-map', '[out]', '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', 'out.mp4'], ins, ['out.mp4']);
   return r.out['out.mp4'] ? new Blob([r.out['out.mp4']], { type: 'video/mp4' }) : null;
 }
 B.exportUnits = async payload => {
   noExport();
   const items = new Set(payload.items || EX_ITEMS), all = EX_ITEMS.every(x => items.has(x)), results = [], total = payload.units.length;
-  const src = payload.previs ? await VFS.blob(payload.previs) : null;
+  const blobC = {}; const srcOf = async f => { f = f || payload.previs; if (!f) return null; if (!(f in blobC)) blobC[f] = await VFS.blob(f); return blobC[f]; };
   const P2 = (dir, rel) => dir + '/' + rel.split('/').map(sanitize).join('/');
   await dirsAdd('생성단위');
   for (let k = 0; k < total; k++) {
@@ -696,7 +699,7 @@ B.exportUnits = async payload => {
           for (const sl of need) {
             n++; step(`프리비즈 영상 만드는 중 ${n}/${need.length} (브라우저 안에서 처리 — 시간이 걸립니다)`);
             const out = P2(dir, sl.dir) + '/참조 영상/프리비즈.mp4';
-            if (!made[sl.video]) made[sl.video] = await renderPrevis(src, u.videos[sl.video]);
+            if (!made[sl.video]) made[sl.video] = await renderPrevis(srcOf, u.videos[sl.video]);
             if (made[sl.video]) await VFS.put(out, made[sl.video]);
           }
           previsOk = !!made.unit;
