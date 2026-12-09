@@ -509,6 +509,22 @@ async function pcConnect() {
 
 /* ================= window.board ================= */
 const B = {};
+// 이미 프로젝트에 들어 있는 파일도 같은 형식 검사 (형식 검사가 생기기 전에 넣은 파일) — 한 번 본 파일은 크기로 기억해 다시 안 봄
+B.scanMedia = async onStep => {
+  if (sampleLocked()) return [];
+  const key = 'fmtchk:' + PID, memo = (await kvGet(key)) || {}, keep = {}, bad = [];
+  const rels = (await VFS.keys('')).filter(r => MB_KIND(r) && !/^(\.|편집_프리미어\/|생성단위\/)/.test(r));
+  let k = 0;
+  for (const rel of rels) {
+    const rec = await VFS.get(rel); if (!rec || !rec.blob) continue;
+    const sig = String(rec.blob.size); let why;
+    if (memo[rel] && memo[rel].sig === sig) why = memo[rel].why;
+    else { k++; if (onStep) onStep(k); why = await mediaProblem(rec.blob, baseOf(rel)).catch(() => null) || ''; }
+    keep[rel] = { sig, why }; if (why) bad.push({ rel, why });
+  }
+  await kvSet(key, keep);
+  return bad;
+};
 B.loadStage = '';
 B.load = async () => {
   B.loadStage = '브라우저 파일 연결(서비스 워커) 준비';
