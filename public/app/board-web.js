@@ -859,14 +859,14 @@ B.exportPremiere = async job => {
   const fillFail = Object.values(files).filter(f => f && f.fill === 'fail').map(f => baseOf(f.rel));
   const v1 = job.v1.map(c => clipXml(c, 'video')).join(''), v2 = job.v2.map(c => clipXml(c, 'video')).join(''), v3 = V3.map(c => clipXml(c, 'video')).join('');
   const a1 = (job.a1Gen === false ? '' : job.v2.filter(c => files[c.fk] && files[c.fk].m.audio && !(c.speed && Math.abs(c.speed - 100) > 1e-3)).map(c => clipXml(c, 'audio')).join('')) + AUD[0].map(c => clipXml(c, 'audio')).join('');
-  const a2 = AUD[1].map(c => clipXml(c, 'audio')).join(''), a3 = AUD[2].map(c => clipXml(c, 'audio')).join('');
+  const aMore = AUD.slice(1).map(t => (t || []).map(c => clipXml(c, 'audio')).join('')); while (aMore.length > 2 && !aMore[aMore.length - 1]) aMore.pop(); // A2~A8 (빈 줄은 A3까지만 남김)
   const atr = x => `<track>${x}<enabled>TRUE</enabled><locked>FALSE</locked></track>`;
   const fmt = `<format><samplecharacteristics>${rateXml(FPS)}<width>${SW}</width><height>${SH}</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance><colordepth>24</colordepth></samplecharacteristics></format>`;
   const markers = (job.markers || []).map(m => `<marker><name>${xe(m.name)}</name><comment>${xe(m.comment || '')}</comment><in>${m.f}</in><out>-1</out></marker>`).join('');
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="sequence-1"><name>${xe(job.seqName)}</name><duration>${job.durationF}</duration>${rateXml(FPS)}` +
     `<timecode>${rateXml(FPS)}<string>00:00:00:00</string><frame>0</frame><displayformat>NDF</displayformat></timecode>` +
     `<media><video>${fmt}<track>${v1}<enabled>TRUE</enabled><locked>FALSE</locked></track><track>${v2}<enabled>TRUE</enabled><locked>FALSE</locked></track>${V3.length ? `<track>${v3}<enabled>FALSE</enabled><locked>FALSE</locked></track>` : ''}</video>` +
-    `<audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format>${atr(a1)}${atr(a2)}${atr(a3)}</audio></media>${markers}</sequence></xmeml>\n`;
+    `<audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format>${atr(a1)}${aMore.map(atr).join('')}</audio></media>${markers}</sequence></xmeml>\n`;
   const rel = '편집_프리미어/' + sanitize(job.fileBase) + '.xml';
   await VFS.put(rel, new Blob([xml], { type: 'application/xml' }));
   lastPremiere = Object.values(files).filter(Boolean).map(f => ({ rel: f.rel, as: f.as }));
