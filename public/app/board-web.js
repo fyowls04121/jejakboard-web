@@ -84,9 +84,55 @@ function checkSize(files) {
 }
 async function checkProjectRoom(add) {
   const used = await VFS.size();
-  if (used + add > LIMIT.project) { await uiAlert(`웹 버전에서는 프로젝트 하나에 ${MB_(LIMIT.project)}까지 권장합니다.\n지금 ${MB_(used)} + 새 파일 ${MB_(add)}\n\n쓰지 않는 생성 영상이나 테이크를 지우거나, 프로젝트를 나눠 주세요.`); return false; }
+  if (used + add > LIMIT.project) { await uiAlert(`웹 버전에서는 프로젝트 하나에 ${MB_(LIMIT.project)}까지 넣을 수 있습니다.\n지금 ${MB_(used)} + 새 파일 ${MB_(add)}\n\n쓰지 않는 생성 영상이나 테이크를 지우거나, 프로젝트를 나눠 주세요.`); return false; }
   return true;
 }
+
+/* ================= 형식 검사 — 화면에서 재생되고, 내보낼 때 쓰는 변환기(ffmpeg.wasm)도 읽을 수 있는 파일만 받음 ================= */
+const FMT_HELP = '영상은 mp4(H.264), 이미지는 png·jpg·webp, 소리는 mp3·wav·m4a로 다시 저장해서 넣어 주세요.\n(편집 프로그램·인코더에서 ‘H.264 / MP4’로 내보내면 됩니다. ProRes·AV1·AVI·WMV 등은 받지 않습니다.)';
+function playTest(blob, kind) { // 브라우저가 실제로 첫 화면·소리를 읽는지 (10초 안에 답이 없으면 통과로 봄)
+  return new Promise(res => {
+    const el = document.createElement(kind === 'audio' ? 'audio' : 'video'); el.muted = true; el.preload = 'auto';
+    const url = URL.createObjectURL(blob); let done = false;
+    const end = v => { if (done) return; done = true; clearTimeout(t); try { el.removeAttribute('src'); el.load(); } catch {} URL.revokeObjectURL(url); res(v); };
+    const t = setTimeout(() => end(true), 10000);
+    el.onloadeddata = () => end(kind === 'audio' || el.videoWidth > 0);
+    el.onerror = () => end(false);
+    el.src = url;
+  });
+}
+async function mediaProblem(blob, name) {
+  const kind = MB_KIND(name);
+  if (!kind) return null;
+  if (kind === 'image') { try { const bm = await createImageBitmap(blob); bm.close(); return null; } catch { return '이 브라우저에서 열 수 없는 이미지입니다'; } }
+  if (!(await playTest(blob, kind))) return kind === 'audio' ? '이 브라우저에서 재생할 수 없는 소리 형식입니다' : '이 브라우저에서 재생할 수 없는 영상 형식(코덱)입니다';
+  // 내보내기(생성 패키지 · 프리미어 · 프리비즈 잘라 붙이기)에서 쓰는 변환기로 첫 장면을 실제로 풀어 봄
+  const sel = kind === 'audio' ? ['-map', '0:a:0', '-t', '0.2'] : ['-map', '0:v:0', '-frames:v', '1'];
+  let r; try { r = await runFF(['-i', '/in/src', ...sel, '-f', 'null', '-'], { src: blob }, [], { allowFail: true }); } catch { return null; } // 변환기를 못 불러온 경우는 막지 않음
+  // 종료 코드는 앞서 실패한 작업 뒤에 틀리게 나올 수 있어서 로그로 판정 (실제로 풀린 장면·소리가 있고 오류 줄이 없어야 통과)
+  const L = r.logs.join('\n'), head = L.split(/Output #0/)[0];
+  const bad = /Error while decoding|Could not find codec|not found|Invalid data found|does not contain any stream|matches no streams/i.test(L);
+  const okOut = kind === 'audio' ? /time=\d+:\d+:[\d.]+/.test(L) : /frame=\s*[1-9]/.test(L);
+  if (r.code !== 0) ffKill(); // 실패 뒤 변환기 상태가 망가져 다음 작업까지 틀어지지 않게 새로 띄움
+  if (okOut && !bad) return null;
+  const m = (kind === 'audio' ? /Stream #0:\d+[^\n]*?Audio: (\w+)/ : /Stream #0:\d+[^\n]*?Video: (\w+)/).exec(head);
+  return `내보내기에 쓰는 변환기가 읽지 못하는 ${kind === 'audio' ? '소리' : '영상'} 형식입니다${m ? ` (${m[1]})` : ''}`;
+}
+// items: [{ blob, name, ... }] → 쓸 수 있는 것만 돌려주고, 뺀 파일은 이유와 함께 한 번에 알림
+async function mediaFilter(items) {
+  const ok = [], bad = []; let k = 0;
+  const media = items.filter(x => MB_KIND(x.name));
+  for (const x of items) {
+    if (!MB_KIND(x.name)) { ok.push(x); continue; }
+    k++; if (media.length > 1 || x.blob.size > 20e6) busy(`파일 형식 확인 중… ${k}/${media.length}`);
+    const why = await mediaProblem(x.blob, x.name).catch(() => null);
+    if (why) bad.push(`· ${x.name} — ${why}`); else ok.push(x);
+  }
+  busy(null);
+  if (bad.length) await uiAlert(`지원하지 않는 파일 형식이라 넣지 않았습니다 (${bad.length}개)\n\n${bad.join('\n')}\n\n여기서 재생은 되더라도 내보내기에서 빠지면 작업한 의미가 없어서 미리 막습니다.\n${FMT_HELP}`);
+  return ok;
+}
+const filesOk = async fs => (await mediaFilter(fs.map(f => ({ blob: f, name: f.name, f })))).map(x => x.f);
 
 /* ================= 파일 고르기 · 내려받기 ================= */
 function pickFiles(accept, multiple) {
@@ -347,8 +393,9 @@ window.uiDialog = uiDialog;
 window.uiPrompt = (msg, value, o) => uiDialog(msg, { ...o, kind: 'prompt', value });
 function limitHtml() {
   return `<div class="wl-limit"><b>웹 버전 안내 — 용량 제한</b> 이 웹사이트는 대회 양식에 맞춘 체험판입니다. 파일은 서버로 올라가지 않고 <b>이 브라우저 안에만</b> 저장됩니다.
-  <ul><li>파일 하나 <b>${MB_(LIMIT.file)}</b>까지, 프로젝트 하나 <b>${MB_(LIMIT.project)}</b>까지 권장 (브라우저 저장 공간 기준)</li>
-  <li>영상 자르기·묶기는 브라우저 안(ffmpeg.wasm)에서 돌아가서 데스크톱 앱보다 느립니다</li>
+  <ul><li>파일 하나 <b>${MB_(LIMIT.file)}</b>까지, 프로젝트 하나 <b>${MB_(LIMIT.project)}</b>까지 (브라우저 저장 공간 기준) — 파일 하나에 1080p 영상 약 4~8분, 4K 약 1분 30초. AI 생성 클립(5~10초)은 수백 개도 넉넉합니다</li>
+  <li>넣을 수 있는 형식: 영상 <b>mp4(H.264 권장)</b> · 이미지 png·jpg·webp · 소리 mp3·wav·m4a — ProRes·AV1·AVI·WMV처럼 재생이나 내보내기가 안 되는 파일은 넣을 때 막습니다</li>
+  <li>영상 자르기·묶기는 브라우저 안(ffmpeg.wasm)에서 돌아가서 데스크톱 앱보다 느립니다. 4K 영상을 길게 쓰면 몇 분씩 걸리거나 멈출 수 있으니 3D 프리비즈는 1080p 이하를 권장합니다</li>
   <li>다른 컴퓨터·브라우저로 옮길 때는 <b>프로젝트 ZIP으로 받기</b> → 다른 곳에서 <b>프로젝트 ZIP 열기</b></li>
   <li>앞으로 설치형 앱으로 발전시켜, 대용량 이미지·영상 파일도 용량 제한 없이 첨부하게 만들 계획입니다</li></ul></div>`;
 }
@@ -379,7 +426,7 @@ async function welcome(msg, mode) {
       busy('지우는 중…'); await projDrop(p.id); busy(null); el.remove(); resolve(await welcome());
     });
     $w('wlSample').onclick = async () => { try { done(await openSample()); } catch (e) { busy(null); uiAlert('샘플을 열지 못했습니다: ' + e.message); } };
-    $w('wlZip').onclick = async () => { const [f] = await pickFiles('.zip,application/zip', false); if (!f) return; if (f.size > LIMIT.project) { uiAlert(`웹 버전에서는 프로젝트 하나에 ${MB_(LIMIT.project)}까지 권장합니다.\n이 ZIP은 ${MB_(f.size)}라 열 수 없습니다.\n\n쓰지 않는 영상을 빼고 다시 받거나, 프로젝트를 나눠 주세요.`); return; } try { done(await importProjectZip(f)); } catch (e) { busy(null); uiAlert('열지 못했습니다: ' + e.message); } };
+    $w('wlZip').onclick = async () => { const [f] = await pickFiles('.zip,application/zip', false); if (!f) return; if (f.size > LIMIT.project) { uiAlert(`웹 버전에서는 프로젝트 하나에 ${MB_(LIMIT.project)}까지 넣을 수 있습니다.\n이 ZIP은 ${MB_(f.size)}라 열 수 없습니다.\n\n쓰지 않는 영상을 빼고 다시 받거나, 프로젝트를 나눠 주세요.`); return; } try { done(await importProjectZip(f)); } catch (e) { busy(null); uiAlert('열지 못했습니다: ' + e.message); } };
     $w('wlGo').onclick = async () => { try { busy('새 프로젝트를 여는 중…'); done(await createBlank()); } catch (er) { uiAlert('만들지 못했습니다: ' + er.message); } busy(null); };
   });
 }
@@ -503,7 +550,7 @@ B.open = async rel => { // 폴더 열기 → ZIP으로 받기 · 파일 → 새 
   return '';
 };
 B.choosePrevis = async () => {
-  const fs = checkSize(await pickFiles(ACC_VIDEO, false)); if (!fs.length) return null;
+  const fs = await filesOk(checkSize(await pickFiles(ACC_VIDEO, false))); if (!fs.length) return null;
   const f = fs[0], rel = await uniqueRel('프리비즈/' + sanitize(f.name)); await VFS.put(rel, f); thumbCacheClear();
   return { rel, url: fresh(vfsUrl(rel)), path: DIR + '/' + rel };
 };
@@ -556,7 +603,7 @@ B.outSave = outSave;
 B.myModels = async () => (await kvGet('myModels')) || {};
 B.saveMyModel = async (k, p) => { const m = (await kvGet('myModels')) || {}; if (p) m[k] = { ...p, off: undefined, custom: true }; else delete m[k]; await kvSet('myModels', m); };
 B.addRef = async group => {
-  const fs = checkSize(await pickFiles(ACC_IMAGE, true)); if (!fs.length) return [];
+  const fs = await filesOk(checkSize(await pickFiles(ACC_IMAGE, true))); if (!fs.length) return [];
   if (!(await checkProjectRoom(fs.reduce((a, f) => a + f.size, 0)))) return [];
   const out = []; for (const f of fs) { const rel = await uniqueRel(`레퍼런스/${group}/${sanitize(f.name)}`); await VFS.put(rel, f); out.push({ file: rel, name: stemOf(f.name) }); }
   return out;
@@ -564,13 +611,13 @@ B.addRef = async group => {
 // 끌어다 놓은 이미지 → 레퍼런스 폴더로 복사
 B.addRefPaths = async (group, paths) => {
   const fs = []; for (const p of paths || []) { const x = await fileAt(p); if (x) fs.push(new File([x.blob], x.name)); }
-  const ok = checkSize(fs); if (!ok.length) return [];
+  const ok = await filesOk(checkSize(fs)); if (!ok.length) return [];
   if (!(await checkProjectRoom(ok.reduce((a, f) => a + f.size, 0)))) return [];
   const out = []; for (const f of ok) { const rel = await uniqueRel(`레퍼런스/${group}/${sanitize(f.name)}`); await VFS.put(rel, f); out.push({ file: rel, name: stemOf(f.name) }); }
   return out;
 };
 async function importTakeFiles(unitFolder, files) {
-  files = checkSize(files.filter(f => VIDEO_RE.test(f.name) || /\.(png|jpe?g|webp)$/i.test(f.name))); if (!files.length) return [];
+  files = await filesOk(checkSize(files.filter(f => VIDEO_RE.test(f.name) || /\.(png|jpe?g|webp)$/i.test(f.name)))); if (!files.length) return [];
   if (!(await checkProjectRoom(files.reduce((a, f) => a + f.size, 0)))) return [];
   const out = []; for (const f of files) { const rel = await uniqueRel('생성영상/' + unitFolder + '/' + sanitize(f.name)); await VFS.put(rel, f); out.push({ file: rel, name: baseOf(rel), at: Date.now() }); }
   return out;
@@ -581,6 +628,7 @@ B.setPrevisPath = async p => {
   const x = await fileAt(p); if (!x || !VIDEO_RE.test(x.name)) throw new Error('영상 파일을 찾을 수 없습니다');
   if (x.rel) return { rel: x.rel, url: fresh(vfsUrl(x.rel)), path: p };
   if (x.blob.size > LIMIT.file) throw new Error(`웹 버전은 파일 하나 ${MB_(LIMIT.file)}까지입니다 (${MB_(x.blob.size)})`);
+  if (!(await mediaFilter([{ blob: x.blob, name: x.name }])).length) throw new Error('지원하지 않는 파일 형식입니다');
   const rel = await uniqueRel('프리비즈/' + sanitize(x.name)); await VFS.put(rel, x.blob); thumbCacheClear();
   return { rel, url: fresh(vfsUrl(rel)), path: DIR + '/' + rel };
 };
@@ -928,7 +976,7 @@ B.mbImport = async (paths, destDir) => {
   let dest = destDir && relOfPath(destDir); if (!dest || /^\.(cache|backup)/.test(dest)) dest = '미디어';
   const got = []; for (const p of paths || []) { const x = await fileAt(p); if (x) got.push({ p, x }); }
   const okSize = new Set(checkSize(got.map(g => ({ name: g.x.name, size: g.x.rel ? 0 : g.x.blob.size, p: g.p }))).map(f => f.p));
-  const list = got.filter(g => okSize.has(g.p) && MB_KIND(g.x.name));
+  const list = (await mediaFilter(got.filter(g => okSize.has(g.p) && MB_KIND(g.x.name)).map(g => ({ blob: g.x.blob, name: g.x.name, g })))).map(o => o.g);
   if (!(await checkProjectRoom(list.filter(g => !g.x.rel).reduce((a, g) => a + g.x.blob.size, 0)))) return [];
   const out = [];
   for (const { p, x } of list) { if (x.rel) { out.push({ path: p, same: true }); continue; } const rel = await uniqueRel(dest + '/' + sanitize(x.name)); await VFS.put(rel, x.blob); out.push({ path: DIR + '/' + rel, rel }); }
