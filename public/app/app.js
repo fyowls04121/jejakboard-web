@@ -1407,7 +1407,7 @@ function renderSetPane() {
     </details>
   </section>
   <section class="panel"><h3>앱 정보</h3><p class="mono" style="margin:0 0 8px">제작보드 ${esc(INFO.version || '')}</p>
-    ${psub('접속할 때마다 최신 버전이 됩니다. 파일 하나 500MB(1080p 영상 약 4~8분 · 4K 약 1분 30초) · 프로젝트 하나 2GB까지 넣을 수 있습니다. 형식은 영상 mp4(H.264 권장) · 이미지 png·jpg·webp · 소리 mp3·wav·m4a — 재생이나 내보내기가 안 되는 형식(ProRes·AV1·AVI·WMV 등)은 넣을 때 막습니다.')}
+    ${psub('접속할 때마다 최신 버전이 됩니다. 파일 하나 500MB(1080p 영상 약 4~8분 · 4K 약 1분 30초) · 프로젝트 하나 2GB까지 넣을 수 있습니다. 형식은 영상 mp4·mov·m4v·webm (H.264 mp4 권장) · 이미지 png·jpg·webp · 소리 mp3·wav·m4a — 재생이나 내보내기가 안 되는 형식(ProRes·AV1·AVI·WMV 등)은 넣을 때 막습니다.')}
     <div class="row"><button class="btn sm" type="button" id="sLog">오류 기록 보기</button><span class="note" id="sLogMsg">이상하게 동작했다면 받은 app_errors.log를 함께 보내 주세요</span></div></section>
 `;
   $('sOpen').onclick = () => api.open('');

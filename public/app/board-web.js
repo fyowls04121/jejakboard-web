@@ -394,7 +394,7 @@ window.uiPrompt = (msg, value, o) => uiDialog(msg, { ...o, kind: 'prompt', value
 function limitHtml() {
   return `<div class="wl-limit"><b>웹 버전 안내 — 용량 제한</b> 이 웹사이트는 대회 양식에 맞춘 체험판입니다. 파일은 서버로 올라가지 않고 <b>이 브라우저 안에만</b> 저장됩니다.
   <ul><li>파일 하나 <b>${MB_(LIMIT.file)}</b>까지, 프로젝트 하나 <b>${MB_(LIMIT.project)}</b>까지 (브라우저 저장 공간 기준) — 파일 하나에 1080p 영상 약 4~8분, 4K 약 1분 30초. AI 생성 클립(5~10초)은 수백 개도 넉넉합니다</li>
-  <li>넣을 수 있는 형식: 영상 <b>mp4(H.264 권장)</b> · 이미지 png·jpg·webp · 소리 mp3·wav·m4a — ProRes·AV1·AVI·WMV처럼 재생이나 내보내기가 안 되는 파일은 넣을 때 막습니다</li>
+  <li>넣을 수 있는 형식: 영상 <b>mp4·mov·m4v·webm</b> (어느 PC에서나 되는 H.264 mp4 권장) · 이미지 png·jpg·webp · 소리 mp3·wav·m4a — 확장자가 맞아도 안의 영상 방식이 ProRes·AV1처럼 재생이나 내보내기가 안 되면 넣을 때 막습니다</li>
   <li>영상 자르기·묶기는 브라우저 안(ffmpeg.wasm)에서 돌아가서 데스크톱 앱보다 느립니다. 4K 영상을 길게 쓰면 몇 분씩 걸리거나 멈출 수 있으니 3D 프리비즈는 1080p 이하를 권장합니다</li>
   <li>다른 컴퓨터·브라우저로 옮길 때는 <b>프로젝트 ZIP으로 받기</b> → 다른 곳에서 <b>프로젝트 ZIP 열기</b></li>
   <li>앞으로 설치형 앱으로 발전시켜, 대용량 이미지·영상 파일도 용량 제한 없이 첨부하게 만들 계획입니다</li></ul></div>`;
