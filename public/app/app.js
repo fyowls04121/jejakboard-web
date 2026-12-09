@@ -1618,7 +1618,7 @@ const myModelFx = (k, before, after) => ({ undo: () => { if (api.saveMyModel) ap
 // 3D 프리비즈 바꾸기 (설정 탭에서 고르기 · 화면에 끌어다 놓기) — 되돌리면 영상·썸네일도 이전 것으로
 function setPrevisUndoable(r) {
   const before = { rel: P.previs, url: INFO.previsUrl }, after = { rel: r.rel, url: r.url };
-  const put = v => { P.previs = v.rel; INFO.previsUrl = v.url; pvLoad(v.url); thumbs = {}; requestThumbs(); if (tab === 'set') renderSetPane(); };
+  const put = v => { P.previs = v.rel; INFO.previsUrl = v.url; pvLoad(v.url); thumbs = {}; thumbTried.clear(); requestThumbs(); if (tab === 'set') renderSetPane(); };
   histBefore('3D 프리비즈 바꾸기', null, { undo: () => put(before), redo: () => put(after) });
   put(after); touch(true); applyVideo(true);
 }
@@ -2966,7 +2966,7 @@ $('shInGo').onclick = async () => {
       for (const su of d.units) { const u = match(su); if (!u) { skipped++; continue; } for (const f of unitF) if (f in su) u[f] = clone(su[f]); takeFix(u); nu++; }
     }
     if (pick.has('dlg') && Array.isArray(d.dlg)) { const inc = d.dlg.filter(x => x.t0 != null || (C().some(c => c.id === x.a?.cut) && C().some(c => c.id === x.b?.cut))).map(clone); dlgAbs(inc); P.dlg = (P.dlg || []).filter(x => !d.scenes.includes(sceneAt(dlgRange(x)[0]))).concat(inc); selDlg = null; }
-    mapSel = null; gvUnit = undefined; thumbs = {};
+    mapSel = null; gvUnit = undefined; thumbs = {}; thumbTried.clear();
     touch(true); relayout(); renderPane(); requestThumbs(); applyVideo(true);
     $('shInStatus').innerHTML = `덮어썼습니다 — ${items.map(it => it.name).join(', ')} · 바뀐 컷 ${nc}개${unitF.length || pick.has('units') ? ` · 생성 단위 ${nu}개` : ''}${res.wrote ? ` · 파일 ${res.wrote}개 풀어 넣음` : ''}${(d.planVideos || []).length ? ` · 배치도 영상은 공유\\배치도 영상 폴더에 <button class="btn sm" type="button" id="shInPlanOpen">열기</button>` : ''}${skipped ? ` · <span class="warn">내 프로젝트에 맞는 단위가 없어 건너뜀 ${skipped}개 (‘생성 단위 구성’도 함께 가져오면 들어옵니다)</span>` : ''}<br>이전 상태: Ctrl+Z 또는 ${esc(res.backup)}`;
     if ($('shInPlanOpen')) $('shInPlanOpen').onclick = () => api.open('공유/배치도 영상');
