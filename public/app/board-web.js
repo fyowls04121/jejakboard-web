@@ -435,7 +435,7 @@ async function createBlank() {
   const L0 = await projList(); let title = '새 프로젝트', n = 2; while (L0.some(x => x.title === title)) title = '새 프로젝트 ' + n++;
   PID = await newProjectId();
   const data = projectFrom(title, [blankCut('S01_C0010', 'S01', 0, 3)], '');
-  data.lockScen = false; // 새 프로젝트는 바로 적을 수 있게
+  data.lockScen = false; data.lockPlan = false; // 새 프로젝트는 잠금 풀린 채로 — 바로 적고, 필요하면 직접 잠금
   data.arPick = true; // 처음 열 때 화면 비율부터 고르게
   for (const [k, p] of Object.entries((await kvGet('myModels')) || {})) if (!data.presets[k] && p.kind !== 'image') data.presets[k] = { ...p, custom: true }; // 직접 추가해 둔 모델
   for (const d of ['미디어', '프리비즈', '레퍼런스/캐릭터', '레퍼런스/배경', '레퍼런스/소품', '생성단위', '생성영상']) await dirsAdd(d);
@@ -466,6 +466,7 @@ async function importProjectZip(file) {
 async function openSample() {
   const S = (await projList()).filter(x => x.title === SAMPLE_TITLE || x.title === SAMPLE_TITLE + ' (이전 버전)');
   const cur = await (await fetch('/sample/project.json', { cache: 'no-cache' })).json().catch(() => null);
+  if (cur) { cur.lockScen = true; cur.lockPlan = true; } // 샘플은 탭의 잠금을 모두 잠근 채로 시작
   let keep = null;
   for (const s of S) { const mine = await kvGet('proj:' + s.id); if (!keep && s.title === SAMPLE_TITLE && mine && (!cur || (mine.sampleRev || 0) === (cur.sampleRev || 0))) keep = s; }
   for (const s of S) if (s !== keep) { try { await projDrop(s.id); } catch {} }
@@ -480,6 +481,7 @@ async function loadSample() {
   const q = [...man.files], one = async () => { for (let rel; (rel = q.shift());) { const r = await fetch('/sample/files/' + rel.split('/').map(encodeURIComponent).join('/') + '?v=' + (man.rev || 0)); /* 샘플이 바뀌면 캐시된 옛 파일 대신 새 파일 */ if (!r.ok) throw new Error(rel + ' 파일을 받지 못했습니다'); await VFS.put(rel, await r.blob()); k++; busy(`샘플 파일 받는 중… ${k}/${man.files.length}`); } };
   await Promise.all(Array.from({ length: Math.min(6, q.length) }, one));
   const data = await (await fetch('/sample/project.json', { cache: 'no-cache' })).json();
+  data.lockScen = true; data.lockPlan = true; // 샘플은 탭의 잠금을 모두 잠근 채로 시작
   for (const d of ['미디어', '생성단위', '생성영상']) await dirsAdd(d);
   await kvSet('proj:' + PID, data); await projTouch(PID, data.title); busy(null);
   return openProject(PID);
