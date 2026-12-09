@@ -1275,7 +1275,7 @@ function renderUnitPane0() {
     ${isImg(pr) || !genOf('u', u) ? '' : `<section class="panel genbox" id="uGen">${genBox('u', u)}</section>`}
     <section class="panel">
       ${(!isImg(pr) && genOf('u', u)) ? '' : pKind('u', u)}<h3${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}>프롬프트<span class="spacer"></span><button class="btn sm" type="button" id="uDraft" title="컷 설명·대사로 참고용 초안을 씁니다 (형식은 모델에 맞게 고쳐 쓰세요)">컷 정보로 참고 초안</button><button class="btn sm" type="button" id="uLoad" title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" id="uCopy">복사</button></h3>
-      ${(!isImg(pr) && genOf('u', u)) ? '' : psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 생성 패키지의 프롬프트.txt에 들어갑니다.')}
+      ${(!isImg(pr) && genOf('u', u)) ? '' : psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 생성 패키지의 설정값_프롬프트.txt 아래쪽에 들어갑니다.')}
       <label class="f full"${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}><textarea id="uPrompt" style="min-height:220px">${esc(u.prompt)}</textarea></label>
       <label class="f full" style="margin-top:6px">메모 (시드, 설정값, 수정할 점) <span class="note">— 컷 정보 탭의 메모와 같은 칸</span><textarea id="uNotes" class="short">${esc(u.notes)}</textarea></label>
     </section>
@@ -1428,7 +1428,7 @@ function renderSetPane() {
     <p class="note" style="margin:8px 0 0">목록에 없는 모델은 ‘＋ 직접 추가’ — 이 브라우저에 저장되어 다음 프로젝트에도 나옵니다.</p>
     <div class="pblock"><div class="pbh">프롬프트 속 참조 표기 <span class="note">— 지금: ${esc(refTag('img', 1))} · ${esc(refTag('vid', 1))}</span></div>
     <div class="row" style="margin-bottom:4px;flex-wrap:wrap;gap:6px"><input class="tgin" id="sRefImg" style="width:120px" value="${esc(refFmt().img)}" title="이미지 표기 — {n} 자리에 번호"><input class="tgin" id="sRefVid" style="width:120px" value="${esc(refFmt().vid)}" title="영상 표기 — {n} 자리에 번호"><button class="btn sm" type="button" data-reffmt="image {n}|video {n}">기본 (image 1)</button><button class="btn sm" type="button" data-reffmt="@Image{n}|@Video{n}">@ 태그 (@Image1)</button></div>
-    ${phint('쓰는 도구의 규칙에 맞게 고르세요. 자동 프롬프트와 설정값.txt에 이 표기로 들어갑니다 ({n} 자리에 번호). 파일 이름은 늘 번호만 붙습니다 (01_홍길동_교복.jpg).')}</div>
+    ${phint('쓰는 도구의 규칙에 맞게 고르세요. 자동 프롬프트와 설정값_프롬프트.txt에 이 표기로 들어갑니다 ({n} 자리에 번호). 파일 이름은 늘 번호만 붙습니다 (01_홍길동_교복.jpg).')}</div>
     <details class="mdet"${modelDetOpen ? ' open' : ''}><summary>모델별 이름 · 제한 값 고치기 (길이 · 참조 개수)</summary>
     ${Object.entries(P.presets).filter(([, p]) => !isImg(p)).map(([k, p]) => { const img = isImg(p); return `<div class="form" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
       <label class="f half">이름 <span class="note">${img ? '이미지 모델' : '영상 모델'}${p.off ? ' · 꺼짐' : ''}</span><input data-pk="${k}" data-pf="name" value="${esc(p.name)}"></label>
@@ -2778,7 +2778,7 @@ const notesBox = (kind, o) => `<label class="f full pnotes">메모 (시드, 설�
 function promptBox(kind, o) {
   const ttl = `프롬프트`;
   return `${pKind(kind, o)}<h3>${ttl}<span class="spacer"></span><button class="btn sm" type="button" data-pload title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" data-pcopy>복사</button></h3>
-    ${psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 고치면 바로 저장되고 생성 패키지의 프롬프트.txt에 들어갑니다.')}
+    ${psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 고치면 바로 저장되고 생성 패키지의 설정값_프롬프트.txt 아래쪽에 들어갑니다.')}
     <textarea class="gtext ptext" spellcheck="false" placeholder="여기에 프롬프트를 붙여 넣거나 직접 쓰세요">${esc(o.prompt || '')}</textarea>`;
 }
 function bindPromptBox(box, kind, o) {
@@ -2825,7 +2825,7 @@ function bindGenBox(box, kind, o, rerender) {
   box.querySelector('[data-gcopy]').onclick = () => { const [m, p] = cur(); copy(genText(o, g, m, p)); };
   const rs = box.querySelector('[data-greset]'); if (rs) rs.onclick = () => { if (!rs.dataset.c) { rs.dataset.c = 1; rs.textContent = '고친 내용 버리기 확인'; return; } const [m, p] = cur(); delete o.gp[genKey(g, m, p)]; touch(); rerender(); };
 }
-// 내보내기용 설정값.txt (프롬프트 하나 기준) — 프롬프트.txt는 프롬프트만
+// 내보내기용 설정값_프롬프트.txt의 위쪽 설정값 부분 (프롬프트 하나 기준) — 아래에 프롬프트가 붙음
 function genSettingsDoc(kind, o, g, m, part) {
   const ps = genParts(g, m), sl = genSlot(g, m, part);
   return [
@@ -2836,7 +2836,7 @@ function genSettingsDoc(kind, o, g, m, part) {
     ...(sl.refs.length ? ['  참조 이미지: 참조 이미지 폴더의 파일을 이름 앞 번호 순서대로 (번호 = 프롬프트 속 이미지 번호)', ...sl.refs.map((r, n) => `    ${refTxt(r.tag)}  ${r.name} — ${r.role}`)] : ['  참조 이미지: 없음']),
     '  ※ 첫·끝 장면 칸은 쓰지 마세요 — 같이 쓰면 그 사진이 이미지 1·2번이 되어 번호가 밀립니다.', '',
     '[설정값]', ...sl.settings.map(([a, b]) => `  ${a}: ${b}`), '',
-    '[프롬프트] 같은 폴더의 프롬프트.txt 내용을 그대로 붙여 넣기', ''].join('\n');
+  ].join('\n');
 }
 
 /* ---------- 정리 (export) ---------- */
@@ -2859,7 +2859,7 @@ async function buildExport(u) {
   const ext = k => (P.refs[k].file.match(/\.[^.]+$/) || ['.png'])[0];
   const head = [
     `[생성 단위] ${u.id}`,
-    '폴더 안내: 모델 이름 폴더 하나 = 프롬프트 하나 (프롬프트.txt · 설정값.txt · 참조 이미지 · 참조 영상). ★추천 폴더부터 쓰세요. 컷 하나씩 만들 때는 컷별 폴더.',
+    '폴더 안내: 모델 이름 폴더 하나 = 프롬프트 하나 (설정값_프롬프트.txt · 참조 이미지 · 참조 영상). ★추천 폴더부터 쓰세요. 컷 하나씩 만들 때는 컷별 폴더.',
     `씬: ${[...new Set(cs.map(i => C()[i].scene))].map(s => s + ' ' + (P.scenes.find(x => x.id === s)?.title || '')).join(' / ')}`,
     `모델: ${pr ? pr.name : '미정'}`,
     `구간: 편집 ${fmt(A)} – ${fmt(B)} (${fs2(A)}초 – ${fs2(B)}초), 길이 ${fs2(B - A)}초`,
@@ -2928,8 +2928,7 @@ async function summaryCsv() {
 let exIds = [];
 // 패키지 항목 (고른 것만 만들기) — 마지막 선택을 기억
 const EX_ITEMS = [
-  ['prompt', '프롬프트', '각 폴더의 프롬프트.txt — 그대로 붙여 넣는 프롬프트만'],
-  ['settings', '설정값', '각 폴더의 설정값.txt — 넣을 파일 순서 · 길이·화질 등'],
+  ['prompt', '설정값 · 프롬프트', '각 폴더의 설정값_프롬프트.txt 하나 — 위: 넣을 파일 순서 · 길이·화질 등, 아래: 그대로 붙여 넣는 프롬프트'],
   ['refs', '참조 이미지', '각 폴더의 참조 이미지 — 파일 이름 앞 번호 = 프롬프트 속 이미지 번호'],
   ['previs', '참조 영상 (프리비즈)', '각 폴더의 참조 영상\\프리비즈.mp4 — 그 구간만의 3D 프리비즈'],
   ['plan', '배치도 영상', '배치도\\배치도.mp4 — 평면도·인물 위치·동선·카메라 (확인용, 생성 도구에는 넣지 않음) · 컷별 폴더를 고르면 배치도\\컷별\\컷ID.mp4도'],
@@ -3281,7 +3280,8 @@ $('premGo').onclick = async () => {
   if (!$('premV1').checked) job.v1 = []; if (!$('premV2').checked) job.v2 = []; if ($('premV3') && !$('premV3').checked) job.v3 = []; if ($('premAu') && !$('premAu').checked) job.aud = Array.from({ length: AMAX }, () => []); if (!$('premMk').checked) job.markers = [];
   try {
     const r = await api.exportPremiere(job);
-    await afterExport('편집_프리미어', $('premStatus'), 'XML + 영상 ZIP으로 받기', `XML을 만들었습니다 (클립 ${r.clips}개, V2 테이크 ${job.v2.length}개${r.filled ? `, 늘린 클립 ${r.filled}개는 시퀀스 크기로 늘린 사본` : ''})${r.missing.length ? ` <span class="warn">없는 파일 ${r.missing.length}개는 빠졌습니다.</span>` : ''}${r.fillFail && r.fillFail.length ? ` <span class="warn">${r.fillFail.join(', ')}은(는) 늘린 사본을 만들지 못해 잘라 채우기로 들어갑니다.</span>` : ''}.`);
+    await afterExport('편집_프리미어', $('premStatus'), 'XML + 영상 ZIP으로 받기 (풀면 ‘편집_프리미어’ 폴더 안에 XML)', `프리미어에서 여는 파일 <b class="mono">${esc(r.rel.split('/').pop())}</b>을 만들었습니다 <button class="btn sm primary" type="button" id="premXml">XML 파일 받기</button> (클립 ${r.clips}개, V2 테이크 ${job.v2.length}개${r.filled ? `, 늘린 클립 ${r.filled}개는 시퀀스 크기로 늘린 사본` : ''})${r.missing.length ? ` <span class="warn">없는 파일 ${r.missing.length}개는 빠졌습니다.</span>` : ''}${r.fillFail && r.fillFail.length ? ` <span class="warn">${r.fillFail.join(', ')}은(는) 늘린 사본을 만들지 못해 잘라 채우기로 들어갑니다.</span>` : ''}.`);
+    if ($('premXml')) $('premXml').onclick = () => api.mbSaveDoc ? api.mbSaveDoc(r.path) : api.open(r.rel);
   } catch (e) { $('premStatus').textContent = '실패: ' + e.message; }
   if (typeof offP === 'function') offP();
   $('premGo').disabled = false;
@@ -3462,14 +3462,14 @@ function mbRenderGrid() {
   if (MB.list.error) { g.innerHTML = `<div class="mb-empty">${esc(MB.list.error)}</div>`; $('mbInfo').textContent = ''; return; }
   g.innerHTML = items.length ? items.map(x => x.dir
     ? `<button type="button" class="mbi dir" data-path="${esc(x.path)}" data-dir="1" title="${esc(x.name)} — 두 번 눌러 열기"><span class="th">${FOLD}</span><span class="nm">${esc(x.name)}</span></button>`
-    : `<button type="button" class="mbi${MB.sel.has(mbKey(x.path)) ? ' on' : ''}" draggable="true" data-path="${esc(x.path)}" data-kind="${x.kind}" data-url="${esc(x.url)}" title="${esc(x.name)}&#10;${(x.size / 1048576).toFixed(1)} MB&#10;두 번 누르면 미리 보기${x.kind === 'video' ? ' · 타임라인 ‘생성 영상’·‘프리비즈’ 줄로 끌어다 놓기' : ''}"><span class="th">${x.kind === 'image' ? `<img src="${esc(x.url)}" alt="" loading="lazy" draggable="false">` : `<span class="kind">${x.kind === 'audio' ? '♪ 오디오' : '영상'}</span>`}</span><span class="nm">${esc(x.name)}</span></button>`).join('')
+    : `<button type="button" class="mbi${MB.sel.has(mbKey(x.path)) ? ' on' : ''}" draggable="${x.kind === 'doc' ? 'false' : 'true'}" data-path="${esc(x.path)}" data-kind="${x.kind}" data-url="${esc(x.url)}" title="${esc(x.name)}&#10;${(x.size / 1048576).toFixed(1)} MB&#10;두 번 누르면 미리 보기${x.kind === 'video' ? ' · 타임라인 ‘생성 영상’·‘프리비즈’ 줄로 끌어다 놓기' : ''}"><span class="th">${x.kind === 'doc' ? `<span class="kind">${esc((x.name.split('.').pop() || '').toUpperCase())} 문서</span>` : x.kind === 'image' ? `<img src="${esc(x.url)}" alt="" loading="lazy" draggable="false">` : `<span class="kind">${x.kind === 'audio' ? '♪ 오디오' : '영상'}</span>`}</span><span class="nm">${esc(x.name)}</span></button>`).join('')
     : `<div class="mb-empty">${MB.q ? '찾는 이름이 없습니다' : MBS.tab === 'project' ? '비어 있습니다 — 탐색기나 아래 PC 폴더에서 끌어다 놓거나 ＋로 가져오세요' : '영상·이미지·오디오 파일이 없습니다'}</div>`;
   const nf = MB.list.files.length, nd = MB.list.dirs.length; $('mbInfo').textContent = `폴더 ${nd} · 파일 ${nf}${MB.sel.size ? ` · ${MB.sel.size}개 고름` : ''}`;
   if (mbIO) mbIO.disconnect(); mbIO = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { mbIO.unobserve(e.target); if (MB.thumbs[mbKey(e.target.dataset.path)]) mbFillThumb(e.target); else { mbQueue.push(e.target); mbPump(); } } }, { root: g, rootMargin: '120px' });
   g.querySelectorAll('.mbi[data-kind="video"]').forEach(el => mbIO.observe(el));
 }
 function mbMarkSel() { $('mbGrid').querySelectorAll('.mbi:not(.dir)').forEach(el => el.classList.toggle('on', MB.sel.has(mbKey(el.dataset.path)))); if (MB.list) { const nf = MB.list.files.length, nd = MB.list.dirs.length; $('mbInfo').textContent = `폴더 ${nd} · 파일 ${nf}${MB.sel.size ? ` · ${MB.sel.size}개 고름` : ''}`; } }
-const mbSelPaths = () => (MB.list ? MB.list.files : []).filter(f => MB.sel.has(mbKey(f.path))).map(f => f.path);
+const mbSelPaths = () => (MB.list ? MB.list.files : []).filter(f => f.kind !== 'doc' && MB.sel.has(mbKey(f.path))).map(f => f.path);
 function mbPreview(el) { const k = el.dataset.kind, u = el.dataset.url; $('lbT').textContent = el.dataset.path; $('lbB').innerHTML = k === 'image' ? `<img src="${u}" alt="">` : k === 'video' ? `<video src="${u}" controls autoplay></video>` : `<audio src="${u}" controls autoplay></audio>`; $('lb').hidden = false; }
 // 프로젝트 탭 파일 고치기 — 지우기 · 이름 바꾸기 · 폴더로 옮기기 · 가져오기 (모두 Ctrl+Z로 되돌리기)
 function mbAfterFs() { MB.kids = {}; MB.hasSub = {}; MB.thumbs = {}; MB.sel.clear(); if (MB.roots) mbGo(mbCur(), { push: false }); }
@@ -3553,7 +3553,7 @@ $('mbGrid').addEventListener('click', e => { const it = e.target.closest('.mbi')
   else if (e.ctrlKey || e.metaKey) { if (MB.sel.has(k)) MB.sel.delete(k); else MB.sel.add(k); MB.last = k; }
   else { MB.sel.clear(); MB.sel.add(k); MB.last = k; }
   mbMarkSel(); });
-$('mbGrid').addEventListener('dblclick', e => { const it = e.target.closest('.mbi'); if (!it) return; if (it.dataset.dir) mbGo(it.dataset.path); else mbPreview(it); });
+$('mbGrid').addEventListener('dblclick', e => { const it = e.target.closest('.mbi'); if (!it) return; if (it.dataset.dir) mbGo(it.dataset.path); else if (it.dataset.kind === 'doc') { if (api.mbSaveDoc) api.mbSaveDoc(it.dataset.path); } else mbPreview(it); });
 $('mbGrid').addEventListener('dragstart', e => { const it = e.target.closest('.mbi:not(.dir)'); if (!it) return; const k = mbKey(it.dataset.path); if (!MB.sel.has(k)) { MB.sel.clear(); MB.sel.add(k); MB.last = k; mbMarkSel(); }
   const paths = mbSelPaths(); e.dataTransfer.setData('application/x-jb-paths', JSON.stringify(paths));
   DRAGI = { items: paths.map(p => ({ p, kind: isImgF(p) ? 'image' : AUDIO_RE.test(p) && !VIDEO_RE.test(p) ? 'audio' : VIDEO_RE.test(p) ? 'video' : 'other', dur: null })) };

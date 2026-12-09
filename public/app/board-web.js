@@ -718,7 +718,7 @@ B.csv = async rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n
 
 /* ---------- 생성 패키지 ---------- */
 const EX_ITEMS = ['prompt', 'settings', 'refs', 'previs', 'plan', 'cuts', 'info'];
-const SLOT_OWN = { prompt: '프롬프트.txt', settings: '설정값.txt', refs: '참조 이미지', previs: '참조 영상' };
+const SLOT_OWN = { prompt: '설정값_프롬프트.txt', refs: '참조 이미지', previs: '참조 영상' }; // 설정값·프롬프트는 한 파일 (위: 설정값, 아래: 프롬프트)
 const txt = s => new Blob([String(s).replace(/\r?\n/g, '\r\n')], { type: 'text/plain' });
 async function renderPrevis(srcOf, pieces, ar) { // → Blob(mp4) | null · srcOf(file) → Blob · ar [W,H]
   const args = [], filters = [], ins = {}; let n = 0;
@@ -764,15 +764,15 @@ B.exportUnits = async payload => {
       else {
         if (items.has('plan')) await VFS.rm(dir + '/배치도');
         if (items.has('info')) await VFS.rm(dir + '/참고');
-        for (const sl of slots) for (const [it, nm] of Object.entries(SLOT_OWN)) if (items.has(it)) { const p = P2(dir, sl.dir + '/' + nm); await VFS.rm(p); await VFS.del(p); }
+        for (const sl of slots) for (const nm of ['프롬프트.txt', '설정값.txt']) if (items.has('prompt') || items.has('settings')) { const p = P2(dir, sl.dir + '/' + nm); await VFS.del(p); }
+        for (const sl of slots) for (const [it, nm] of Object.entries(SLOT_OWN)) if (items.has(it) || (it === 'prompt' && items.has('settings'))) { const p = P2(dir, sl.dir + '/' + nm); await VFS.rm(p); await VFS.del(p); }
       }
       await dirsAdd(dir);
       step('문서 쓰는 중');
       const missing = [];
       for (const sl of slots) {
         const sd = P2(dir, sl.dir);
-        if (items.has('prompt')) await VFS.put(sd + '/프롬프트.txt', txt(sl.prompt));
-        if (items.has('settings')) await VFS.put(sd + '/설정값.txt', txt(sl.settings));
+        if (items.has('prompt') || items.has('settings')) await VFS.put(sd + '/설정값_프롬프트.txt', txt(String(sl.settings).replace(/\s+$/, '') + '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n[프롬프트] 아래 내용을 그대로 복사해 붙여 넣기\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' + sl.prompt));
         if (items.has('refs')) for (const r of sl.refs) { const b = await VFS.blob(r.src); if (b) await VFS.put(sd + '/참조 이미지/' + sanitize(r.name) + extOf(r.src), b); else if (!missing.includes(r.src)) missing.push(r.src); }
         await dirsAdd(sd);
       }
@@ -960,6 +960,13 @@ B.mbRoots = async () => {
   for (const [id, h] of PCH) quick.push({ name: h.name, path: '/pc/' + id });
   return { home: { name: '연결한 PC 폴더', path: '/pc' }, quick, drives: [], project: DIR, sample: { name: '샘플 프로젝트', path: SMP }, sep: '/' };
 };
+const DOC_KIND = n => /\.(xml|txt|csv)$/i.test(n) ? 'doc' : null; // 내보낸 문서 (프리미어 XML · 설정값_프롬프트 · 장면구성표)
+B.mbSaveDoc = async path => { // 파일 패널에서 문서 파일 내려받기
+  const name = path.split('/').pop(); let b = null;
+  if (path.startsWith('/pc/')) { const h = await pcHandle(path.slice(0, path.lastIndexOf('/'))); if (h) { try { b = await (await h.getFileHandle(name)).getFile(); } catch {} } }
+  else { const rel = relOfPath(path); if (rel != null) b = await VFS.blob(rel); }
+  if (!b) { uiAlert('파일을 찾지 못했습니다.'); return; } download(b, name);
+};
 B.mbList = async dir => {
   if (dir === '/pc/+') {
     const hint = { dirs: [...PCH].map(([id, h]) => ({ name: h.name, path: '/pc/' + id })), files: [], error: PCH.size ? '' : '왼쪽 ‘＋ PC 폴더 연결’을 누르고 영상·이미지가 있는 폴더를 고르세요. 연결한 폴더의 파일을 타임라인으로 끌어다 놓을 수 있습니다. (크롬·엣지 · 파일은 서버로 올라가지 않습니다)' };
@@ -980,14 +987,14 @@ B.mbList = async dir => {
     const h = await pcHandle(dir); if (!h) return { dirs: [], files: [], error: '이 폴더를 열 권한이 없습니다 — 새로 고침(⟳) 후 다시 눌러 허용해 주세요' };
     const dirs = [], files = [];
     for await (const [n, c] of h.entries()) { if (n.startsWith('.')) continue; const p = dir + '/' + n;
-      if (c.kind === 'directory') dirs.push({ name: n, path: p }); else { const kind = MB_KIND(n); if (!kind) continue; const f = await c.getFile(); files.push({ name: n, path: p, kind, size: f.size, mtime: f.lastModified, url: kind === 'image' ? pcUrl(f) : '' }); } }
+      if (c.kind === 'directory') dirs.push({ name: n, path: p }); else { const kind = MB_KIND(n) || DOC_KIND(n); if (!kind) continue; const f = await c.getFile(); files.push({ name: n, path: p, kind, size: f.size, mtime: f.lastModified, url: kind === 'image' ? pcUrl(f) : '' }); } }
     const cmp = (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true });
     return { dirs: dirs.sort(cmp), files: files.sort(cmp) };
   }
   const rel = relOfPath(dir); if (rel == null) return { dirs: [], files: [], error: '폴더를 열 수 없습니다' };
   const keys = await VFS.keys(rel), pre = rel ? rel + '/' : '', dset = new Set(), files = [];
   for (const d of await dirsAll()) if (d.startsWith(pre) && d.length > pre.length && !d.slice(pre.length).includes('/')) dset.add(d.slice(pre.length));
-  for (const k of keys) { const rest = k.slice(pre.length); if (rest.includes('/')) { dset.add(rest.split('/')[0]); continue; } const kind = MB_KIND(rest); if (!kind) continue; const r = await VFS.get(k); files.push({ name: rest, path: DIR + '/' + k, kind, size: r ? r.size : 0, mtime: r ? r.mtime : 0, url: vfsUrl(k) }); }
+  for (const k of keys) { const rest = k.slice(pre.length); if (rest.includes('/')) { dset.add(rest.split('/')[0]); continue; } const kind = MB_KIND(rest) || DOC_KIND(rest); if (!kind) continue; const r = await VFS.get(k); files.push({ name: rest, path: DIR + '/' + k, kind, size: r ? r.size : 0, mtime: r ? r.mtime : 0, url: vfsUrl(k) }); }
   const cmp = (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true });
   return { dirs: [...dset].filter(n => !(rel === '' && n.startsWith('.'))).map(n => ({ name: n, path: DIR + '/' + pre + n })).sort(cmp), files: files.sort(cmp) };
 };
