@@ -3081,6 +3081,7 @@ $('premCancel').onclick = () => { $('premModal').hidden = true; };
 $('premGo').onclick = async () => {
   const scope = document.querySelector('input[name="premScope"]:checked').value;
   $('premGo').disabled = true; $('premStatus').textContent = '만드는 중…';
+  const offP = api.on ? api.on('premiere:progress', d => { $('premStatus').textContent = d.msg; }) : null;
   // make sure take durations are known before building
   const files = [...new Set(P.units.map(u => u.pick).filter(Boolean))];
   await Promise.all(files.map(f => strips[f] ? null : api.takeStrip(f).then(r => { strips[f] = r || { duration: null, step: 1, frames: [] }; }).catch(() => {})));
@@ -3088,8 +3089,9 @@ $('premGo').onclick = async () => {
   if (!$('premV1').checked) job.v1 = []; if (!$('premV2').checked) job.v2 = []; if ($('premV3') && !$('premV3').checked) job.v3 = []; if ($('premAu') && !$('premAu').checked) job.aud = [[], [], []]; if (!$('premMk').checked) job.markers = [];
   try {
     const r = await api.exportPremiere(job);
-    await afterExport('편집_프리미어', $('premStatus'), 'XML + 영상 ZIP으로 받기', `XML을 만들었습니다 (클립 ${r.clips}개, V2 테이크 ${job.v2.length}개)${r.missing.length ? ` <span class="warn">없는 파일 ${r.missing.length}개는 빠졌습니다.</span>` : ''}.`);
+    await afterExport('편집_프리미어', $('premStatus'), 'XML + 영상 ZIP으로 받기', `XML을 만들었습니다 (클립 ${r.clips}개, V2 테이크 ${job.v2.length}개${r.filled ? `, 늘린 클립 ${r.filled}개는 시퀀스 크기로 늘린 사본` : ''})${r.missing.length ? ` <span class="warn">없는 파일 ${r.missing.length}개는 빠졌습니다.</span>` : ''}${r.fillFail && r.fillFail.length ? ` <span class="warn">${r.fillFail.join(', ')}은(는) 늘린 사본을 만들지 못해 잘라 채우기로 들어갑니다.</span>` : ''}.`);
   } catch (e) { $('premStatus').textContent = '실패: ' + e.message; }
+  if (typeof offP === 'function') offP();
   $('premGo').disabled = false;
 };
 

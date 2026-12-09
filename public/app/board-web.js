@@ -748,12 +748,29 @@ B.exportPremiere = async job => {
   noExport();
   const FPS = 24, files = {}; let fileN = 0;
   const AUD = job.aud || [[], [], []], V3 = job.v3 || [];
-  for (const c of [...job.v1, ...job.v2, ...V3, ...AUD.flat()]) {
-    if (c.rel in files) continue; const b = await VFS.blob(c.rel);
-    if (!b) { files[c.rel] = null; continue; }
+  const SW = job.W || 1920, SH = job.H || 1080, ALL = [...job.v1, ...job.v2, ...V3, ...AUD.flat()];
+  // 늘려 채우기: 프리미어 XML은 배율을 하나만 담을 수 있어 → 시퀀스 크기로 늘린 사본을 만들어 그걸 씀 (프리미어에서 100%로 꽉 차게 열림)
+  for (const c of ALL) c.fk = c.fm === 'fill' && !AUD.flat().includes(c) ? c.rel + '|fill' : c.rel;
+  const FILLDIR = '편집_프리미어/늘린 클립'; await VFS.rm(FILLDIR);
+  const nFill = new Set(ALL.filter(c => c.fk !== c.rel).map(c => c.fk)).size; let kFill = 0;
+  for (const c of ALL) {
+    if (c.fk in files) continue; const b = await VFS.blob(c.rel);
+    if (!b) { files[c.fk] = null; continue; }
     const as = c.as || c.rel; // ZIP 안 자리 (생성 영상은 생성 단위 이름 폴더로)
-    files[c.rel] = { id: 'file-' + (++fileN), rel: c.rel, as, name: baseOf(as), m: /\.(png|jpe?g|webp|gif|bmp)$/i.test(c.rel) ? await probeImg(b) : await probe(b), written: false };
-    const fm = files[c.rel].m; if (fm.video && !fm.dimOk) { try { const v = await loadVideo(b); if (v.videoWidth) { fm.width = v.videoWidth; fm.height = v.videoHeight; } freeVideo(v); } catch {} } // 변환기가 크기를 못 읽은 영상 → 브라우저로
+    const isImg = /\.(png|jpe?g|webp|gif|bmp)$/i.test(c.rel);
+    const f = files[c.fk] = { id: 'file-' + (++fileN), rel: c.rel, as, name: baseOf(as), m: isImg ? await probeImg(b) : await probe(b), written: false };
+    const fm = f.m; if (!isImg && !fm.dimOk && VIDEO_RE.test(c.rel)) { try { const v = await loadVideo(b); if (v.videoWidth) { fm.width = v.videoWidth; fm.height = v.videoHeight; fm.video = true; if (!fm.duration && isFinite(v.duration)) fm.duration = v.duration; } freeVideo(v); } catch {} } // 변환기가 크기를 못 읽은 영상 → 브라우저로
+    if (c.fk !== c.rel) {
+      if (Math.abs(fm.width / fm.height - SW / SH) < 0.005) { f.fill = 'same'; continue; } // 이미 같은 비율 → 배율만
+      emit('premiere:progress', { msg: `늘린 클립 만드는 중 ${++kFill}/${nFill} — ${baseOf(c.rel)} (브라우저 안에서 처리 · 시간이 걸립니다)` });
+      const stem = baseOf(c.rel).replace(/\.[^.]+$/, ''), out = isImg ? 'o.png' : 'o.mp4';
+      const args = isImg ? ['-loglevel', 'error', '-y', '-i', '/in/s', '-vf', `scale=${SW}:${SH},setsar=1`, out]
+        : ['-loglevel', 'error', '-y', '-i', '/in/s', '-vf', `scale=${SW}:${SH},setsar=1`, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '18', '-pix_fmt', 'yuv420p', ...(fm.audio ? ['-c:a', 'aac', '-b:a', '192k'] : ['-an']), '-movflags', '+faststart', out];
+      try { const r = await runFF(args, { s: b }, [out], { allowFail: true }); const o = r.out && r.out[out];
+        if (o) { const rel = await uniqueRel(`${FILLDIR}/${sanitize(stem)}_${SW}x${SH}${isImg ? '.png' : '.mp4'}`); await VFS.put(rel, new Blob([o], { type: isImg ? 'image/png' : 'video/mp4' })); Object.assign(f, { rel, as: rel, name: baseOf(rel), fill: 'made' }); fm.width = SW; fm.height = SH; }
+        else f.fill = 'fail';
+      } catch { f.fill = 'fail'; }
+    }
   }
   let clipN = 0;
   // 영상 경로: ZIP을 푼 폴더 기준 상대 경로 → 프리미어에서 ‘미디어 연결’로 첫 파일만 찾아 주면 나머지는 자동으로 연결됨
@@ -762,15 +779,15 @@ B.exportPremiere = async job => {
     return `<file id="${f.id}"><name>${xe(f.name)}</name><pathurl>${xe(pathUrl(f.as))}</pathurl>${rateXml(FPS)}<duration>${fr}</duration>` +
       `<media>` + (f.m.video === false ? '' : `<video><samplecharacteristics>${rateXml(FPS)}<width>${f.m.width}</width><height>${f.m.height}</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance></samplecharacteristics></video>`) +
       (f.m.audio ? `<audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>2</channelcount></audio>` : '') + `</media></file>`; };
-  const SW = job.W || 1920, SH = job.H || 1080;
   const motion = (c, f) => { const w = f.m.width, h = f.m.height; if (!w || !h) return ''; const s = (c.fm === 'cover' || c.fm === 'fill' ? Math.max(SW / w, SH / h) : Math.min(SW / w, SH / h)) * 100; if (Math.abs(s - 100) < 0.01) return '';
     return `<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype><parameter authoringApp="PremierePro"><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax><value>${s.toFixed(2)}</value></parameter></effect></filter>`; };
-  const clipXml = (c, kind) => { const f = files[c.rel]; if (!f) return ''; const fr = Math.max(1, Math.round(f.m.duration * FPS)), id = 'clipitem-' + (++clipN), speed = c.speed && Math.abs(c.speed - 100) > 1e-3 ? speedFilter(c.speed) : '';
+  const clipXml = (c, kind) => { const f = files[c.fk]; if (!f) return ''; const fr = Math.max(1, Math.round(f.m.duration * FPS)), id = 'clipitem-' + (++clipN), speed = c.speed && Math.abs(c.speed - 100) > 1e-3 ? speedFilter(c.speed) : '';
     if (kind === 'audio') return `<clipitem id="${id}"><name>${xe(c.name)}</name><enabled>TRUE</enabled><duration>${fr}</duration>${rateXml(FPS)}<start>${c.start}</start><end>${c.end}</end><in>${c.inF}</in><out>${c.outF}</out>${fileXml(f)}<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem>`;
     return `<clipitem id="${id}"><name>${xe(c.name)}</name><enabled>TRUE</enabled><duration>${fr}</duration>${rateXml(FPS)}<start>${c.start}</start><end>${c.end}</end><in>${c.inF}</in><out>${c.outF}</out>${fileXml(f)}${speed}${motion(c, f)}` + (c.label ? `<labels><label2>${xe(c.label)}</label2></labels>` : '') + `</clipitem>`; };
-  const missing = Object.entries(files).filter(([, f]) => !f).map(([r]) => r);
+  const missing = [...new Set(Object.entries(files).filter(([, f]) => !f).map(([r]) => r.split('|')[0]))];
+  const fillFail = Object.values(files).filter(f => f && f.fill === 'fail').map(f => baseOf(f.rel));
   const v1 = job.v1.map(c => clipXml(c, 'video')).join(''), v2 = job.v2.map(c => clipXml(c, 'video')).join(''), v3 = V3.map(c => clipXml(c, 'video')).join('');
-  const a1 = (job.a1Gen === false ? '' : job.v2.filter(c => files[c.rel] && files[c.rel].m.audio && !(c.speed && Math.abs(c.speed - 100) > 1e-3)).map(c => clipXml(c, 'audio')).join('')) + AUD[0].map(c => clipXml(c, 'audio')).join('');
+  const a1 = (job.a1Gen === false ? '' : job.v2.filter(c => files[c.fk] && files[c.fk].m.audio && !(c.speed && Math.abs(c.speed - 100) > 1e-3)).map(c => clipXml(c, 'audio')).join('')) + AUD[0].map(c => clipXml(c, 'audio')).join('');
   const a2 = AUD[1].map(c => clipXml(c, 'audio')).join(''), a3 = AUD[2].map(c => clipXml(c, 'audio')).join('');
   const atr = x => `<track>${x}<enabled>TRUE</enabled><locked>FALSE</locked></track>`;
   const fmt = `<format><samplecharacteristics>${rateXml(FPS)}<width>${SW}</width><height>${SH}</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance><colordepth>24</colordepth></samplecharacteristics></format>`;
@@ -782,7 +799,7 @@ B.exportPremiere = async job => {
   const rel = '편집_프리미어/' + sanitize(job.fileBase) + '.xml';
   await VFS.put(rel, new Blob([xml], { type: 'application/xml' }));
   lastPremiere = Object.values(files).filter(Boolean).map(f => ({ rel: f.rel, as: f.as }));
-  return { path: DIR + '/' + rel, rel, missing, clips: clipN };
+  return { path: DIR + '/' + rel, rel, missing, clips: clipN, filled: Object.values(files).filter(f => f && f.fill === 'made').length, fillFail };
 };
 
 /* ---------- 팀 공유 (.zip = share.json + files/…) ---------- */
