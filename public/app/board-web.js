@@ -216,7 +216,7 @@ const durOfLogs = logs => { const m = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(lo
 async function probe(blob) {
   const r = await runFF(['-i', '/in/src'], { src: blob }, [], { allowFail: true }); const L = r.logs.join('\n');
   const v = /Stream #[^\n]*Video:[^\n]*?(\d{2,5})x(\d{2,5})[^\n]*?([\d.]+) fps/.exec(L);
-  return { duration: durOfLogs(r.logs) || 0, width: v ? +v[1] : 1920, height: v ? +v[2] : 1080, fps: v ? +v[3] : 24, audio: /Stream #[^\n]*Audio:/.test(L), video: /Stream #[^\n]*Video:/.test(L) };
+  return { duration: durOfLogs(r.logs) || 0, width: v ? +v[1] : 1920, height: v ? +v[2] : 1080, dimOk: !!v, fps: v ? +v[3] : 24, audio: /Stream #[^\n]*Audio:/.test(L), video: /Stream #[^\n]*Video:/.test(L) };
 }
 // 이미지: 크기만 읽고 길이는 넉넉히 (프리미어에서 정지 화면으로 원하는 만큼 늘림)
 async function probeImg(blob) { let w = 1920, h = 1080; try { const bm = await createImageBitmap(blob); w = bm.width; h = bm.height; bm.close(); } catch {} return { duration: 3600, width: w, height: h, fps: 24, audio: false, video: true, still: true }; }
@@ -638,17 +638,20 @@ B.csv = async rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n
 const EX_ITEMS = ['prompt', 'settings', 'refs', 'previs', 'plan', 'cuts', 'info'];
 const SLOT_OWN = { prompt: '프롬프트.txt', settings: '설정값.txt', refs: '참조 이미지', previs: '참조 영상' };
 const txt = s => new Blob([String(s).replace(/\r?\n/g, '\r\n')], { type: 'text/plain' });
-async function renderPrevis(srcOf, pieces) { // → Blob(mp4) | null · srcOf(file) → Blob
+async function renderPrevis(srcOf, pieces, ar) { // → Blob(mp4) | null · srcOf(file) → Blob · ar [W,H]
   const args = [], filters = [], ins = {}; let n = 0;
+  const [AW, AH] = ar || [1920, 1080], k = 1280 / Math.max(AW, AH), W = Math.round(AW * k / 2) * 2, H = Math.round(AH * k / 2) * 2; // 긴 쪽 1280
+  const fitF = fm => fm === 'fill' ? `scale=${W}:${H}` : fm === 'cover' ? `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}` : `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2`;
   for (const pc of pieces) {
     if (pc.dur <= 0.001) continue;
     const sb = pc.type === 'black' ? null : await srcOf(pc.file); let key = null;
     if (sb) { key = Object.keys(ins).find(k => ins[k] === sb) || 's' + Object.keys(ins).length; ins[key] = sb; }
-    if (!sb) { args.push('-f', 'lavfi', '-t', pc.dur.toFixed(4), '-i', 'color=c=black:s=1280x720:r=24'); filters.push(`[${n}:v]fps=24,scale=1280:720,setsar=1,format=yuv420p,trim=duration=${pc.dur.toFixed(4)},setpts=PTS-STARTPTS[v${n}]`); }
+    if (!sb) { args.push('-f', 'lavfi', '-t', pc.dur.toFixed(4), '-i', `color=c=black:s=${W}x${H}:r=24`); filters.push(`[${n}:v]fps=24,scale=${W}:${H},setsar=1,format=yuv420p,trim=duration=${pc.dur.toFixed(4)},setpts=PTS-STARTPTS[v${n}]`); }
+    else if (pc.type === 'img') { args.push('-loop', '1', '-t', pc.dur.toFixed(4), '-i', '/in/' + key); filters.push(`[${n}:v]fps=24,${fitF(pc.fm)},setsar=1,format=yuv420p,trim=duration=${pc.dur.toFixed(4)},setpts=PTS-STARTPTS[v${n}]`); }
     else {
       const inDur = Math.max(1 / 24, pc.b - pc.a); args.push('-ss', pc.a.toFixed(4), '-t', (inDur + 0.05).toFixed(4), '-i', '/in/' + key);
       let f = `[${n}:v]trim=duration=${inDur.toFixed(4)},setpts=PTS-STARTPTS`; if (Math.abs(pc.speed - 1) > 1e-3) f += `,setpts=PTS/${pc.speed.toFixed(6)}`;
-      f += ',fps=24,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p';
+      f += `,fps=24,${fitF(pc.fm)},setsar=1,format=yuv420p`;
       if (pc.hold > 0.001) f += `,tpad=stop_mode=clone:stop_duration=${pc.hold.toFixed(4)}`;
       f += `,trim=duration=${pc.dur.toFixed(4)},setpts=PTS-STARTPTS[v${n}]`; filters.push(f);
     }
@@ -699,7 +702,7 @@ B.exportUnits = async payload => {
           for (const sl of need) {
             n++; step(`프리비즈 영상 만드는 중 ${n}/${need.length} (브라우저 안에서 처리 — 시간이 걸립니다)`);
             const out = P2(dir, sl.dir) + '/참조 영상/프리비즈.mp4';
-            if (!made[sl.video]) made[sl.video] = await renderPrevis(srcOf, u.videos[sl.video]);
+            if (!made[sl.video]) made[sl.video] = await renderPrevis(srcOf, u.videos[sl.video], payload.ar);
             if (made[sl.video]) await VFS.put(out, made[sl.video]);
           }
           previsOk = !!made.unit;
@@ -749,6 +752,7 @@ B.exportPremiere = async job => {
     if (!b) { files[c.rel] = null; continue; }
     const as = c.as || c.rel; // ZIP 안 자리 (생성 영상은 생성 단위 이름 폴더로)
     files[c.rel] = { id: 'file-' + (++fileN), rel: c.rel, as, name: baseOf(as), m: /\.(png|jpe?g|webp|gif|bmp)$/i.test(c.rel) ? await probeImg(b) : await probe(b), written: false };
+    const fm = files[c.rel].m; if (fm.video && !fm.dimOk) { try { const v = await loadVideo(b); if (v.videoWidth) { fm.width = v.videoWidth; fm.height = v.videoHeight; } freeVideo(v); } catch {} } // 변환기가 크기를 못 읽은 영상 → 브라우저로
   }
   let clipN = 0;
   // 영상 경로: ZIP을 푼 폴더 기준 상대 경로 → 프리미어에서 ‘미디어 연결’로 첫 파일만 찾아 주면 나머지는 자동으로 연결됨
@@ -757,15 +761,18 @@ B.exportPremiere = async job => {
     return `<file id="${f.id}"><name>${xe(f.name)}</name><pathurl>${xe(pathUrl(f.as))}</pathurl>${rateXml(FPS)}<duration>${fr}</duration>` +
       `<media>` + (f.m.video === false ? '' : `<video><samplecharacteristics>${rateXml(FPS)}<width>${f.m.width}</width><height>${f.m.height}</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance></samplecharacteristics></video>`) +
       (f.m.audio ? `<audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>2</channelcount></audio>` : '') + `</media></file>`; };
+  const SW = job.W || 1920, SH = job.H || 1080;
+  const motion = (c, f) => { const w = f.m.width, h = f.m.height; if (!w || !h) return ''; const s = (c.fm === 'cover' || c.fm === 'fill' ? Math.max(SW / w, SH / h) : Math.min(SW / w, SH / h)) * 100; if (Math.abs(s - 100) < 0.01) return '';
+    return `<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype><parameter authoringApp="PremierePro"><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax><value>${s.toFixed(2)}</value></parameter></effect></filter>`; };
   const clipXml = (c, kind) => { const f = files[c.rel]; if (!f) return ''; const fr = Math.max(1, Math.round(f.m.duration * FPS)), id = 'clipitem-' + (++clipN), speed = c.speed && Math.abs(c.speed - 100) > 1e-3 ? speedFilter(c.speed) : '';
     if (kind === 'audio') return `<clipitem id="${id}"><name>${xe(c.name)}</name><enabled>TRUE</enabled><duration>${fr}</duration>${rateXml(FPS)}<start>${c.start}</start><end>${c.end}</end><in>${c.inF}</in><out>${c.outF}</out>${fileXml(f)}<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem>`;
-    return `<clipitem id="${id}"><name>${xe(c.name)}</name><enabled>TRUE</enabled><duration>${fr}</duration>${rateXml(FPS)}<start>${c.start}</start><end>${c.end}</end><in>${c.inF}</in><out>${c.outF}</out>${fileXml(f)}${speed}` + (c.label ? `<labels><label2>${xe(c.label)}</label2></labels>` : '') + `</clipitem>`; };
+    return `<clipitem id="${id}"><name>${xe(c.name)}</name><enabled>TRUE</enabled><duration>${fr}</duration>${rateXml(FPS)}<start>${c.start}</start><end>${c.end}</end><in>${c.inF}</in><out>${c.outF}</out>${fileXml(f)}${speed}${motion(c, f)}` + (c.label ? `<labels><label2>${xe(c.label)}</label2></labels>` : '') + `</clipitem>`; };
   const missing = Object.entries(files).filter(([, f]) => !f).map(([r]) => r);
   const v1 = job.v1.map(c => clipXml(c, 'video')).join(''), v2 = job.v2.map(c => clipXml(c, 'video')).join(''), v3 = V3.map(c => clipXml(c, 'video')).join('');
   const a1 = (job.a1Gen === false ? '' : job.v2.filter(c => files[c.rel] && files[c.rel].m.audio && !(c.speed && Math.abs(c.speed - 100) > 1e-3)).map(c => clipXml(c, 'audio')).join('')) + AUD[0].map(c => clipXml(c, 'audio')).join('');
   const a2 = AUD[1].map(c => clipXml(c, 'audio')).join(''), a3 = AUD[2].map(c => clipXml(c, 'audio')).join('');
   const atr = x => `<track>${x}<enabled>TRUE</enabled><locked>FALSE</locked></track>`;
-  const fmt = `<format><samplecharacteristics>${rateXml(FPS)}<width>1920</width><height>1080</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance><colordepth>24</colordepth></samplecharacteristics></format>`;
+  const fmt = `<format><samplecharacteristics>${rateXml(FPS)}<width>${SW}</width><height>${SH}</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance><colordepth>24</colordepth></samplecharacteristics></format>`;
   const markers = (job.markers || []).map(m => `<marker><name>${xe(m.name)}</name><comment>${xe(m.comment || '')}</comment><in>${m.f}</in><out>-1</out></marker>`).join('');
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="sequence-1"><name>${xe(job.seqName)}</name><duration>${job.durationF}</duration>${rateXml(FPS)}` +
     `<timecode>${rateXml(FPS)}<string>00:00:00:00</string><frame>0</frame><displayformat>NDF</displayformat></timecode>` +
