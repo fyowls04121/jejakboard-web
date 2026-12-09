@@ -116,6 +116,11 @@ st.textContent += `
     { t: '.trk.aud1', h: '11. 소리 · 대사 · 길이 편집', b: () => `<p>A1~A3 줄에 더빙 · 효과음 · BGM을 넣고, 컷 길이와 대사 자막을 맞춰 1차 편집을 합니다.</p><p class="tnote">클립을 우클릭하면 레이블 색 · 삭제. 줄 이름 옆 눈 · 자물쇠로 숨기거나 잠급니다.</p>` },
     { t: '#bPremiere', h: '12. 프리미어로 내보내기', b: () => `<p>가편집이 끝나면 <b>프리미어 프로</b>에서 열 수 있는 XML로 내보냅니다.</p><p class="tnote">이 안내는 타임라인 오른쪽 아래 <b>안내 보기</b>로 언제든 다시 볼 수 있습니다. 다른 컴퓨터로 옮길 때는 설정 탭 › 프로젝트 › <b>프로젝트 ZIP으로 받기</b>.</p>` },
   ];
+  // 내가 만드는 프로젝트: 마지막 단계로 파일 패널 맨 위 ‘샘플 프로젝트’ 폴더를 짚어 줌 (바로 끌어 써 보게)
+  const smpTn = q => document.querySelector(`#mbTree .tn[data-p="${q}"]`);
+  if (!isSample()) STEPS.push({ t: ['#mbTree .tn[data-p="/smp"]', '#mbGrid'],
+    enter: () => { const a = smpTn('/smp'); if (a && !document.querySelector('#mbPath').textContent.includes('샘플 프로젝트')) { a.click(); setTimeout(() => { const b = smpTn('/smp/창가의 종이비행기'); if (b) b.click(); }, 350); } },
+    h: '13. 샘플 파일로 바로 해 보기', b: () => `<p>지금 <b>샘플 프로젝트</b> 폴더 안에 있는 미디어를 타임라인에 끌어서 테스트 해보세요!</p><p class="tnote">3D 프리비즈 영상은 ‘3D 프리비즈’ 줄, 생성 영상은 ‘생성 영상’ 줄, 소리는 A1~A3 줄에 놓으면 됩니다. 끌어 놓은 파일은 이 프로젝트로 복사됩니다.</p>` });
 
   let i = 0, open = false, confirmX = false, confirmOff = false, els = null, raf = 0;
   const N = STEPS.length;
@@ -215,7 +220,7 @@ st.textContent += `
   }
   const onMove = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
   function finish() {
-    open = false; confirmX = false; confirmOff = false; localStorage.removeItem(newKey); try { if (isSample()) sessionStorage.setItem('jb-tour-sample', '1'); } catch {}
+    open = false; confirmX = false; confirmOff = false; localStorage.removeItem(newKey); try { sessionStorage.setItem('jb-tour-seen', '1'); } catch {}
     if (els) els.dims.concat([els.ring, els.arrow, els.card]).forEach(x => x.hidden = true);
     removeEventListener('keydown', key, true); removeEventListener('resize', onMove); removeEventListener('scroll', onMove, true);
     if (reopen) reopen.hidden = false;
@@ -228,10 +233,22 @@ st.textContent += `
   else { reopen.style.position = 'fixed'; reopen.style.bottom = '60px'; document.body.appendChild(reopen); }
   window.__tour = { start, finish, get step() { return i; }, get open() { return open; } };
   const off = localStorage.getItem('jb-tour-off');
-  // 샘플: 사이트에 새로 들어와 샘플을 열 때마다 한 번 (같은 탭에서 새로고침하면 다시 안 뜸)
+  // 사이트에 새로 들어와 제작보드를 처음 열 때마다 (샘플이든 내 프로젝트든) · ‘다시 보지 않기’를 누른 뒤에는 ‘안내 보기’로만
   try { localStorage.removeItem('jb-tour-sample'); } catch {}
-  const auto = isSample() && !sessionStorage.getItem('jb-tour-sample'); // 새 프로젝트는 모니터 시작 카드에서 ‘화면 안내 보기’로
+  let auto = true; try { auto = !sessionStorage.getItem('jb-tour-seen'); } catch {}
   if (auto && !off) setTimeout(() => start(0), 600); else localStorage.removeItem(newKey);
+})();
+
+// 샘플(실무 작품) 내보내기 잠금 표시: 생성 패키지 · 프리미어 · 프로젝트 ZIP 단추
+(function exportLock(n = 0) {
+  const w = W(); if (!w || !w.P || !window.board || !window.board.exportLocked) { if (n < 600) setTimeout(() => exportLock(n + 1), 100); return; }
+  const msg = window.board.exportLocked(); if (!msg) return;
+  const LOCK = '<svg class="xlk" viewBox="0 0 12 14" width="11" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M3.4 6V4.2a2.6 2.6 0 0 1 5.2 0V6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+  const SEL = '#bExportAll,#bPremiere,#sOpen';
+  const mark = () => document.querySelectorAll(SEL).forEach(b => { if (b.dataset.xlock) return; b.dataset.xlock = '1'; b.classList.add('xlocked'); b.title = msg; b.setAttribute('aria-disabled', 'true'); b.insertAdjacentHTML('afterbegin', LOCK); });
+  mark(); new MutationObserver(mark).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest(SEL); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); w.toast(msg, 4500, 'err'); }, true);
+  const st = document.createElement('style'); st.textContent = '.xlocked{opacity:.55;cursor:not-allowed}.xlocked .xlk{margin-right:5px;vertical-align:-1px}'; document.head.appendChild(st);
 })();
 
 // 프로젝트 목록: 저장하고 시작 화면으로

@@ -3025,10 +3025,11 @@ const mbParent = p => { p = mbNorm(p); const i = Math.max(p.lastIndexOf('\\'), p
 const mbKey = p => mbSep() === '\\' ? mbNorm(p).toLowerCase() : mbNorm(p);
 const mbBase = p => { const n = mbNorm(p); if (/^[A-Za-z]:\\?$/.test(n)) return n.slice(0, 2); return n.split(/[\\/]/).pop() || n; };
 const mbPcOk = () => !!window.showDirectoryPicker;
-const mbRootList = () => { if (!MB.roots) return []; return [{ name: '이 프로젝트', path: MB.roots.project, proj: true }, ...(mbPcOk() ? MB.roots.quick.map(q => ({ ...q, name: q.path === '/pc/+' ? '＋ PC 폴더 연결' : q.name })) : [])]; };
+const mbSmp = p => !!(MB.roots && MB.roots.sample && mbUnder(p, MB.roots.sample.path));
+const mbRootList = () => { if (!MB.roots) return []; return [...(MB.roots.sample ? [{ ...MB.roots.sample, smp: true }] : []), { name: '이 프로젝트', path: MB.roots.project, proj: true }, ...(mbPcOk() ? MB.roots.quick.map(q => ({ ...q, name: q.path === '/pc/+' ? '＋ PC 폴더 연결' : q.name })) : [])]; };
 const mbUnder = (p, root) => { const a = mbKey(p), b = mbKey(root); return a === b || a.startsWith(b.endsWith('\\') || b.endsWith('/') ? b : b + mbSep()); };
 function mbDefaultCur() { if (MBS.tab === 'project') return MB.roots.project; return (MB.roots.quick.find(q => q.name === '바탕 화면') || MB.roots.quick[0] || MB.roots.drives[0] || MB.roots.home).path; }
-function mbCur() { if (MBS.tab !== 'project' && !window.showDirectoryPicker) MBS.tab = 'project'; const c = MBS.cur[MBS.tab]; if (MBS.tab === 'project' && (!c || !mbUnder(c, MB.roots.project))) return MB.roots.project; return c || mbDefaultCur(); }
+function mbCur() { if (MBS.tab !== 'project' && !window.showDirectoryPicker && !mbSmp(MBS.cur[MBS.tab] || '')) MBS.tab = 'project'; const c = MBS.cur[MBS.tab]; if (MBS.tab === 'project' && (!c || !mbUnder(c, MB.roots.project))) return MB.roots.project; return c || mbDefaultCur(); }
 async function mbKids(p) { const k = mbKey(p); if (MB.kids[k]) return MB.kids[k]; const r = await api.mbList(p); MB.kids[k] = r.dirs || []; if (r.dirs && r.dirs.length) api.mbHasSub(r.dirs.map(d => d.path)).then(h => { for (const [pp, v] of Object.entries(h)) MB.hasSub[mbKey(pp)] = v; mbRenderTree(); }).catch(() => {}); else MB.hasSub[k] = false; return MB.kids[k]; }
 function mbExpandTo(p) { const roots = mbRootList(); const root = roots.filter(r => mbUnder(p, r.path)).sort((a, b) => b.path.length - a.path.length)[0]; if (!root) return; let q = mbParent(p); while (q && mbUnder(q, root.path)) { MBS.exp.add(mbKey(q)); if (mbKey(q) === mbKey(root.path)) break; q = mbParent(q); } MBS.exp.add(mbKey(root.path)); }
 async function mbGo(p, { push = true } = {}) {
@@ -3048,6 +3049,7 @@ async function mbGo(p, { push = true } = {}) {
 function mbLabel(p) {
   const j = a => a.filter(Boolean).join(' › '), proj = MB.roots && MB.roots.project;
   if (proj && mbUnder(p, proj)) return j(['이 프로젝트', ...mbNorm(p).slice(mbNorm(proj).length).split(/[\/]/)]);
+  if (mbSmp(p)) return j(['샘플 프로젝트', ...mbNorm(p).slice(mbNorm(MB.roots.sample.path).length).split('/')]);
   if (p === '/pc/+') return 'PC 폴더 연결하기';
   if (p === '/pc') return '연결한 PC 폴더';
   const m = /^\/pc\/([^/]+)(\/.*)?$/.exec(p);
@@ -3068,8 +3070,9 @@ function mbRenderTree() {
     out.push(`<div class="tn${k === curK ? ' on' : ''}" role="treeitem" data-p="${esc(n.path)}" style="--d:${d}" title="${esc(n.path)}"><span class="tw${open && !none ? ' open' : ''}${none ? ' none' : ''}" data-tw="1">▶</span>${FOLD}<span class="nm">${esc(n.name)}</span></div>`);
     if (open && !none) { if (kids) for (const c of kids) node(c, d + 1); else need.push(n.path); } };
   const roots = mbRootList();
+  for (const r of roots.filter(x => x.smp)) node(r, 0); // 맨 위: 연습용 샘플 파일 (읽기 전용 · 끌어 쓰면 프로젝트로 복사)
   for (const r of roots.filter(x => x.proj)) node(r, 0);
-  const pcs = roots.filter(x => !x.proj); if (pcs.length) { out.push('<div class="mb-sec" title="여기 파일을 타임라인이나 위 프로젝트 폴더로 끌어다 놓으면 프로젝트로 복사됩니다">내 PC 폴더</div>'); for (const r of pcs) node(r, 0); }
+  const pcs = roots.filter(x => !x.proj && !x.smp); if (pcs.length) { out.push('<div class="mb-sec" title="여기 파일을 타임라인이나 위 프로젝트 폴더로 끌어다 놓으면 프로젝트로 복사됩니다">내 PC 폴더</div>'); for (const r of pcs) node(r, 0); }
   const tr = $('mbTree'), st = tr.scrollTop, sl = tr.scrollLeft; tr.innerHTML = out.join(''); tr.scrollTop = st; tr.scrollLeft = sl;
   if (need.length && !mbTreeBusy) { mbTreeBusy = true; Promise.all(need.map(p => mbKids(p).catch(() => []))).then(() => { mbTreeBusy = false; mbRenderTree(); }); }
 }
@@ -3197,7 +3200,7 @@ function mbDrop(e) { const ps = [...(e.dataTransfer?.files || [])].map(f => api.
 // 프로젝트를 다 연 뒤에 폴더 목록을 읽음 (먼저 읽으면 아직 열리지 않은 프로젝트라 빈 폴더로 보임)
 const mbInit = () => api.mbRoots().then(r => { MB.roots = r; mbBar(); mbGo(mbCur(), { push: false }); }).catch(err => { $('mbGrid').innerHTML = `<div class="mb-empty">폴더 목록을 불러오지 못했습니다: ${esc(err.message)}</div>`; });
 // 점검용 (개발자 도구에서 상태 확인)
-window.__boardWeb = { snap: () => snapState(), get P() { return P; }, get INFO() { return INFO; }, renderSetPane: () => renderSetPane(), saveNow: k => saveNow(k), toast: (m, t) => toast(m, t), setTab: t => setTab(t) };
+window.__boardWeb = { snap: () => snapState(), get P() { return P; }, get INFO() { return INFO; }, renderSetPane: () => renderSetPane(), saveNow: k => saveNow(k), toast: (m, t, k) => toast(m, t, k), setTab: t => setTab(t) };
 window.__board = { aud: () => [...AUD.entries()].map(([k, el]) => [k, el.paused, +el.currentTime.toFixed(2)]), sel: () => ({ selReel, selTake, selUnit, selDlg }), C: () => C(), P: () => P, cur: () => cur, ES: () => ES, len: i => len(i), seekE: t => seekE(t), setCut: (i, o) => setCut(i, o), setTab: t => setTab(t), createUnit: (a, b) => createUnit(a, b), selUnit: () => selUnit, renderPlanVideo: (u, rel) => renderPlanVideo(u, rel), draftPrompt: id => draftPrompt(P.units.find(u => u.id === id)), buildExport: id => buildExport(P.units.find(u => u.id === id)), unitCuts: id => unitCuts(P.units.find(u => u.id === id)), MS: () => MS, markMS: () => markMS(), undo: () => undo(), redo: () => redo(), hist: () => [lenUndo.map(h => h.label), lenRedo.map(h => h.label)], tab: () => tab };
 api.load().then(info => { INFO = info; P = info.data; boot2(); mbInit(); }).catch(e => { document.body.innerHTML = `<pre style="color:#e26d5a;padding:20px">프로젝트를 열지 못했습니다\n${esc(e.message)}</pre>`; });
 })();

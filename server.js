@@ -35,6 +35,8 @@ http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
   if (p === '/app') { res.writeHead(301, { Location: '/app/' }); return res.end(); }
+  // 샘플(실무 작품) 파일은 앱·소개 화면 안에서만: 주소창에 직접 열어 저장하는 것은 막음
+  if (/^\/sample\/(files|landing)\//.test(p) && req.headers['sec-fetch-mode'] === 'navigate') { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('샘플 파일은 제작보드 안에서만 볼 수 있습니다.'); }
   if (p.endsWith('/')) p += 'index.html';
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
