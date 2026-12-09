@@ -652,6 +652,16 @@ B.pathOf = pathOf;
 // 영상 길이만 빨리 읽기 (썸네일 없이)
 const PDUR = new Map(); // 파일 패널에서 끌어올 때 놓일 길이를 미리 보여 주려고 (경로 → 길이)
 B.pathDur = async p => { if (PDUR.has(p)) return PDUR.get(p); const x = await fileAt(p); if (!x) return null; const v = await Promise.race([loadVideo(x.blob), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 8000))]); const d = v.duration; freeVideo(v); const r = isFinite(d) && d > 0 ? d : null; PDUR.set(p, r); return r; };
+// 영상에서 장면이 바뀌는 시간(초) 찾기 — 컷 자동 나누기에 씀. 작게 줄여서 프레임끼리 비교 (thr: 0~1, 클수록 확실히 바뀐 곳만)
+B.detectCuts = async (rel, thr = 0.3, onStep) => {
+  const bl = (await VFS.blob(rel)) || ((await fileAt(rel)) || {}).blob; if (!bl) throw new Error('파일을 찾을 수 없습니다');
+  const dur = await B.mediaDur(rel).catch(() => null);
+  const tick = setInterval(() => { if (!onStep || !ffLog || !dur) return; for (let k = ffLog.length - 1; k >= 0 && k > ffLog.length - 40; k--) { const m = /time=(\d+):(\d+):([\d.]+)/.exec(ffLog[k]); if (m) { onStep(Math.min(.99, ((+m[1]) * 3600 + (+m[2]) * 60 + (+m[3])) / dur)); break; } } }, 400);
+  let r; try { r = await runFF(['-i', '/in/src', '-an', '-sn', '-vf', `scale=192:-2,select='gt(scene,${thr})',showinfo`, '-f', 'null', '-'], { src: bl }, [], { allowFail: true }); } finally { clearInterval(tick); }
+  if (r.code !== 0 && !r.logs.some(l => /pts_time:/.test(l))) { ffKill(); throw new Error('영상을 읽지 못했습니다'); }
+  const ts = []; for (const l of r.logs) { const m = /pts_time:([\d.]+)/.exec(l); if (m) ts.push(+m[1]); }
+  return ts.sort((a, b) => a - b);
+};
 B.mediaDur = async rel => { const bl = await VFS.blob(rel); if (!bl) return null; const v = await Promise.race([loadVideo(bl), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 15000))]); const d = v.duration; freeVideo(v); return isFinite(d) && d > 0 ? d : null; };
 
 /* 컷 썸네일 */
