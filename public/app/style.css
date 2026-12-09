@@ -781,3 +781,10 @@ html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,h
 #dropGhost .dgb{display:block;height:calc(100% - 6px);margin-top:3px;border:2px dashed var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 16%,transparent);flex:none}
 #dropGhost .dgt{position:absolute;left:0;bottom:calc(100% + 2px);white-space:nowrap;font-size:11px;font-weight:600;background:var(--accent);color:#fff;padding:2px 7px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .blk.th.drop-fill{outline:2px solid var(--accent);outline-offset:-2px;filter:brightness(1.15)}
+/* 생성 단위별 묶음 잠금 버튼 */
+.blk.un .unlk{position:absolute;right:10px;top:3px;z-index:3;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dim);cursor:pointer;opacity:0;transition:opacity .12s,background .12s}
+.blk.un:hover .unlk,.blk.un .unlk:focus-visible,.blk.un .unlk.on{opacity:1}
+.blk.un .unlk:hover{background:color-mix(in srgb,var(--fg) 12%,transparent);color:var(--fg)}
+.blk.un .unlk.on{color:var(--accent)}
+.blk.un .unlk svg{width:13px;height:13px}
+.blk.un.ulocked{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent)}
