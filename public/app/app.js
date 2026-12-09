@@ -3298,7 +3298,7 @@ function premiereJob(scope) {
   const stamp = new Date(); const ds = `${stamp.getFullYear()}${String(stamp.getMonth() + 1).padStart(2, '0')}${String(stamp.getDate()).padStart(2, '0')}-${String(stamp.getHours()).padStart(2, '0')}${String(stamp.getMinutes()).padStart(2, '0')}`;
   return { seqName: `${P.title || '제작보드'} — ${scName}`, fileBase: `${scope === 'all' ? '전체' : sc}_${ds}`, W: arPx()[0], H: arPx()[1], v1, v2, v3, aud, a1Gen: !(P.amute && P.amute.a1), markers, durationF: F24(T1 - T0) };
 }
-$('bPremiere').onclick = () => { const sc = C()[cur].scene; $('premSceneName').textContent = '(' + sc + ' ' + (P.scenes.find(x => x.id === sc)?.title || '') + ')'; $('premStatus').textContent = ''; $('premModal').hidden = false; };
+$('bPremiere').onclick = () => { const sc = C()[cur].scene; $('premSceneName').textContent = '(' + sc + ' ' + (P.scenes.find(x => x.id === sc)?.title || '') + ')'; $('premStatus').textContent = ''; try { $('premBase').value = localStorage.getItem('jb-premBase:' + (P.title || '')) || ''; } catch {} $('premModal').hidden = false; };
 $('premCancel').onclick = () => { $('premModal').hidden = true; };
 $('premGo').onclick = async () => {
   const scope = document.querySelector('input[name="premScope"]:checked').value;
@@ -3308,6 +3308,7 @@ $('premGo').onclick = async () => {
   const files = [...new Set(P.units.map(u => u.pick).filter(Boolean))];
   await Promise.all(files.map(f => strips[f] ? null : api.takeStrip(f).then(r => { strips[f] = r || { duration: null, step: 1, frames: [] }; }).catch(() => {})));
   const job = premiereJob(scope);
+  job.base = $('premBase').value.trim(); try { localStorage.setItem('jb-premBase:' + (P.title || ''), job.base); } catch {}
   if (!$('premV1').checked) job.v1 = []; if (!$('premV2').checked) job.v2 = []; if ($('premV3') && !$('premV3').checked) job.v3 = []; if ($('premAu') && !$('premAu').checked) job.aud = Array.from({ length: AMAX }, () => []); if (!$('premMk').checked) job.markers = [];
   try {
     const r = await api.exportPremiere(job);

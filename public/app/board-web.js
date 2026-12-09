@@ -857,7 +857,10 @@ B.exportPremiere = async job => {
   }
   let clipN = 0;
   // 영상 경로: ZIP을 푼 폴더 기준 상대 경로 → 프리미어에서 ‘미디어 연결’로 첫 파일만 찾아 주면 나머지는 자동으로 연결됨
-  const pathUrl = rel => '../' + rel.split('/').map(encodeURIComponent).join('/');
+  // 영상 폴더 주소를 적었으면 그 폴더 기준 절대 경로 → 프리미어가 가져오자마자 영상을 찾음. 없으면 XML 기준 상대 경로 (미디어 연결 한 번)
+  const BASE = String(job.base || '').trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/').replace(/\/+$/, '');
+  const encSeg = s => /^[A-Za-z]:$/.test(s) ? s[0] + '%3a' : encodeURIComponent(s);
+  const pathUrl = rel => BASE ? 'file://localhost/' + BASE.replace(/^\/+/, '').split('/').map(encSeg).join('/') + '/' + rel.split('/').map(encodeURIComponent).join('/') : '../' + rel.split('/').map(encodeURIComponent).join('/');
   const fileXml = f => { if (f.written) return `<file id="${f.id}"/>`; f.written = true; const fr = Math.max(1, Math.round(f.m.duration * FPS));
     return `<file id="${f.id}"><name>${xe(f.name)}</name><pathurl>${xe(pathUrl(f.as))}</pathurl>${rateXml(FPS)}<duration>${fr}</duration>` +
       `<media>` + (f.m.video === false ? '' : `<video><samplecharacteristics>${rateXml(FPS)}<width>${f.m.width}</width><height>${f.m.height}</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance></samplecharacteristics></video>`) +
