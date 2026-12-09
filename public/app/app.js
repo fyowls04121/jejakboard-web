@@ -829,7 +829,7 @@ ${scenLocked() ? `  <section class="panel">
     <h3>배치도 <span class="spacer"></span><button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '인물·카메라 위치를 고치려면 누르세요' : '고친 내용은 바로 저장됩니다 — 다 됐으면 눌러서 잠그기'}">${planLocked() ? LOCK_ON + ' 잠김 · 눌러서 고치기' : LOCK_OFF + ' 고치는 중 · 다 됐으면 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
     ${psub('평면도 위에 인물과 카메라의 위치·방향을 표시합니다. 시간마다 저장하면 움직임이 됩니다.')}<div id="mapBox"></div>
   </section>
-  ${units.length ? units.map(u => `<section class="panel genbox" data-gu="${u.id}">${genBox('u', u)}</section>`).join('') : `<section class="panel genbox" id="cGen">${genBox('c', c)}</section>`}
+  ${units.length ? units.map(u => `<section class="panel genbox"><div data-gu="${u.id}">${genBox('u', u)}</div>${notesBox('u', u)}</section>`).join('') : `<section class="panel genbox"><div id="cGen">${genBox('c', c)}</div>${notesBox('c', c)}</section>`}
   <section class="panel">
     <h3>레퍼런스 <span class="spacer"></span><button class="btn sm" type="button" id="cCopyRefs" title="이 컷 레퍼런스 이름 목록을 복사">목록 복사</button><button class="btn sm" type="button" id="cPickRefs">레퍼런스 고르기</button></h3>
     ${psub('이 컷에 쓰는 인물·배경·소품 이미지입니다.')}${(c.refs || []).length ? refGroups(c.refs.filter(k => P.refs[k])) : '<div class="pempty">아직 없습니다 — ‘레퍼런스 고르기’로 이 컷에 쓸 이미지를 고르세요</div>'}
@@ -860,6 +860,7 @@ ${scenLocked() ? `  <section class="panel">
   $('cPickRefs').onclick = () => openPicker(c.refs || [], list => { c.refs = list; touch(); renderCutPane(); renderTimeline(); });
   $('cPlan').onchange = e => { histBefore(`${c.id} 배치도 바꾸기`); c.plan = e.target.value; touch(); renderMap(); };
   { const rr = () => { const box = $('cGen'); if (!box) return; box.innerHTML = genBox('c', c); bindGenBox(box, 'c', c, rr); }; bindGenBox($('cGen'), 'c', c, rr); }
+  pane.querySelectorAll('textarea[data-notes]').forEach(ta => { const o = ta.dataset.notes === 'c' ? c : P.units.find(x => x.id === ta.dataset.nk); if (o) ta.oninput = () => { o.notes = ta.value; touch(); }; });
   pane.querySelectorAll('[data-gu]').forEach(box => { const u = P.units.find(x => x.id === box.dataset.gu); if (!u) return; const rr = () => { box.innerHTML = genBox('u', u); bindGenBox(box, 'u', u, rr); }; bindGenBox(box, 'u', u, rr); });
   renderMap();
 }
@@ -1268,7 +1269,7 @@ function renderUnitPane0() {
       ${(!isImg(pr) && genOf('u', u)) ? '' : pKind('u', u)}<h3${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}>프롬프트<span class="spacer"></span><button class="btn sm" type="button" id="uDraft" title="컷 설명·대사로 참고용 초안을 씁니다 (형식은 모델에 맞게 고쳐 쓰세요)">컷 정보로 참고 초안</button><button class="btn sm" type="button" id="uLoad" title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" id="uCopy">복사</button></h3>
       ${(!isImg(pr) && genOf('u', u)) ? '' : psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 생성 패키지의 프롬프트.txt에 들어갑니다.')}
       <label class="f full"${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}><textarea id="uPrompt" style="min-height:220px">${esc(u.prompt)}</textarea></label>
-      <label class="f full" style="margin-top:6px">메모 (시드, 설정값, 수정할 점)<textarea id="uNotes" class="short">${esc(u.notes)}</textarea></label>
+      <label class="f full" style="margin-top:6px">메모 (시드, 설정값, 수정할 점) <span class="note">— 컷 정보 탭의 메모와 같은 칸</span><textarea id="uNotes" class="short">${esc(u.notes)}</textarea></label>
     </section>
     <section class="panel">
       ${isImg(pr) ? `<h3>만든 이미지 <span class="spacer"></span><button class="btn sm" type="button" id="uImgRef">＋ 이미지 가져오기 (레퍼런스로)</button></h3>
@@ -2744,6 +2745,8 @@ function genImgRow(kind, o, g, m, part) {
 const genRows = (kind, o, g, m, part) => [genVideoRow(kind, o, g, m, part), genImgRow(kind, o, g, m, part), ...genSlot(g, m, part).settings];
 // 프롬프트 칸: 모델마다 형식이 달라 정해진 형식 없음 — 각자 쓰는 모델에 맞게 다듬은 프롬프트를 붙여 넣고 고치는 곳
 const pKind = (kind, o) => { if (kind !== 'u') return `<div class="pkind">개별 컷 · ${esc(o.id)} 하나로 만듭니다</div>`; const n = unitCuts(o).length; return `<div class="pkind u">생성 단위 · ${esc(o.id)} — 컷 ${n}개를 한 번에 만듭니다</div>`; };
+// 메모: 생성 단위 탭 메모와 같은 칸 (컷이 생성 단위에 들어 있으면 그 단위의 메모, 아니면 컷 메모)
+const notesBox = (kind, o) => `<label class="f full pnotes">메모 (시드, 설정값, 수정할 점)${kind === 'u' ? ` <span class="note">— ${esc(o.id)} 생성 단위 탭의 메모와 같은 칸</span>` : ''}<textarea class="short" data-notes="${kind}" data-nk="${esc(o.id)}" placeholder="시드 · 설정값 · 다음에 고칠 점">${esc(o.notes || '')}</textarea></label>`;
 function promptBox(kind, o) {
   const ttl = `프롬프트`;
   return `${pKind(kind, o)}<h3>${ttl}<span class="spacer"></span><button class="btn sm" type="button" data-pload title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" data-pcopy>복사</button></h3>

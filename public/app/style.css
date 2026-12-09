@@ -793,3 +793,5 @@ html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,h
 .blk.au.lnk .lki{font-style:normal;font-size:10px;margin-right:3px;opacity:.8}
 /* 줄 잠금 자물쇠: 잠기면 강조색으로 채움 */
 .lbl .lk.on:not(.ulk){color:var(--accent);opacity:1}
+/* 컷 정보 탭 프롬프트 아래 메모 */
+.genbox .pnotes{margin-top:10px}
