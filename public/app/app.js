@@ -374,7 +374,7 @@ const sceneAt = t => (C()[cutAtE(Math.max(0, t) + 1e-3)] || {}).scene;
 const r4 = v => +(+v).toFixed(4);
 // 프로젝트 화면 비율 (P.ar) — 모니터 · 생성 패키지 프리비즈 영상 · 프리미어 시퀀스에 씀
 const ARS = [['16:9', 1920, 1080, '가로 (유튜브 · 영화)'], ['9:16', 1080, 1920, '세로 (쇼츠 · 릴스)'], ['1:1', 1080, 1080, '정사각'], ['4:5', 1080, 1350, '세로 피드'], ['4:3', 1440, 1080, '클래식 TV'], ['2.39:1', 1920, 804, '시네마스코프']];
-const arOf = () => ARS.find(a => a[0] === P.ar) || ARS[0];
+const arOf = () => (P && ARS.find(a => a[0] === P.ar)) || ARS[0]; // 프로젝트를 열기 전(P 없음)에도 불림 — 플로팅 보기를 쓰던 브라우저
 function applyAR() { const [, w, h] = arOf(); document.documentElement.style.setProperty('--arw', w); document.documentElement.style.setProperty('--arh', h); if (typeof placePip === 'function') try { placePip(); } catch {} }
 // 클립 화면 맞춤 (fm): 없음=맞추기(남는 곳 검게) · 'fill'=늘려 채우기(비율 무시) · 'cover'=잘라 채우기(넘치는 쪽 잘림)
 const FM_CSS = fm => fm === 'fill' ? 'fill' : fm === 'cover' ? 'cover' : 'contain';
