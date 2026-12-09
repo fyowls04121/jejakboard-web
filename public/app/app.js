@@ -399,7 +399,11 @@ function dlgAbs(list) { let ch = false; for (const d of list || []) if (d.t0 == 
 const sceneAt = t => (C()[cutAtE(Math.max(0, t) + 1e-3)] || {}).scene;
 const r4 = v => +(+v).toFixed(4);
 // 프로젝트 화면 비율 (P.ar) — 모니터 · 생성 패키지 프리비즈 영상 · 프리미어 시퀀스에 씀
-const ARS = [['16:9', 1920, 1080, '가로 (유튜브 · 영화)'], ['9:16', 1080, 1920, '세로 (쇼츠 · 릴스)'], ['1:1', 1080, 1080, '정사각'], ['4:5', 1080, 1350, '세로 피드'], ['4:3', 1440, 1080, '클래식 TV'], ['2.39:1', 1920, 804, '시네마스코프']];
+const ARS = [['16:9', 1920, 1080, '가로 (유튜브 · 영화)'], ['9:16', 1080, 1920, '세로 (쇼츠 · 릴스)'], ['1:1', 1080, 1080, '정사각'], ['4:5', 1080, 1350, '세로 피드'], ['4:3', 1440, 1080, '클래식 TV'], ['3:4', 1080, 1440, '세로 인물'], ['21:9', 2520, 1080, '울트라와이드'], ['2.39:1', 1920, 804, '시네마스코프']];
+// 해상도 (P.res) — 짧은 쪽 1080 · 1440 · 2160. 프리미어 시퀀스 크기에만 씀 (모니터는 비율만, 생성 패키지 프리비즈는 생성 모델 입력이라 1080 기준)
+const RES = [['hd', 'HD', 1080], ['2k', '2K', 1440], ['4k', '4K', 2160]];
+const resOf = () => (P && RES.find(r => r[0] === P.res)) || RES[0];
+const arPx = () => { const [, w, h] = arOf(), k = resOf()[2] / 1080, ev = v => Math.round(v * k / 2) * 2; return [ev(w), ev(h)]; };
 const arOf = () => (P && ARS.find(a => a[0] === P.ar)) || ARS[0]; // 프로젝트를 열기 전(P 없음)에도 불림 — 플로팅 보기를 쓰던 브라우저
 function applyAR() { const [, w, h] = arOf(); document.documentElement.style.setProperty('--arw', w); document.documentElement.style.setProperty('--arh', h); if (typeof placePip === 'function') try { placePip(); } catch {} }
 // 클립 화면 맞춤 (fm): 없음=맞추기(남는 곳 검게) · 'fill'=늘려 채우기(비율 무시) · 'cover'=잘라 채우기(넘치는 쪽 잘림)
@@ -830,7 +834,7 @@ ${scenLocked() ? `  <section class="panel">
     <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm" type="button" id="cAddCut" title="이 컷 바로 뒤에 빈 컷을 넣습니다">＋ 컷 추가</button><button class="btn sm lockbtn on" type="button" id="cScenLock" title="고친 내용은 바로 저장됩니다 — 다 됐으면 눌러서 잠그기">${LOCK_OFF} 고치는 중 · 다 됐으면 잠그기</button></div>
     <div class="form">
       <label class="f half">카메라 (샷)<input data-cf="shot" value="${esc(c.shot || '')}"></label>
-      <label class="f half">장소<input data-cf="loc" value="${esc(c.loc || '')}"></label>
+      <div class="f half"><span>장소 <span class="note">— ▾ 목록에서 고르기 · 직접 적기</span></span><div class="locrow"><input data-cf="loc" list="locList" value="${esc(c.loc || '')}" aria-label="장소"><button type="button" class="btn sm" id="cLocPick" title="저장해 둔 장소 · 다른 컷에 쓴 장소에서 고르기">▾</button></div><datalist id="locList">${locCat().map(v => `<option value="${esc(v)}">`).join('')}</datalist></div>
       <label class="f full">장면 설명 <span class="note">— &lt;꺾쇠&gt; 안 글은 편집 자막으로 따로 빠짐</span><textarea data-cf="desc">${esc(c.desc || '')}</textarea></label>
       <div class="f half"><span>등장 <span class="note">— ＋ 고르기 · 우클릭 빼기</span></span>${tagEditor(c, 'cast')}</div>
       <label class="f half">노래·효과음<input data-cf="snd" value="${esc(c.snd || '')}"></label>
@@ -862,6 +866,7 @@ ${scenLocked() ? `  <section class="panel">
   pane.querySelectorAll('.tagedit .tchip').forEach(ch => ch.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); const k = ch.dataset.tgk, v = ch.dataset.tgv; openMenu(e.clientX, e.clientY, v, [{ label: `이 컷에서 빼기`, fn: () => tagToggle(c, k, v, false) }, ...(k === 'cast' || costumeWho(v) ? [{ label: '색 바꾸기…', fn: () => charColorMenu(e.clientX, e.clientY, k === 'cast' ? v : costumeWho(v)) }] : [])]); }));
   const hOnce = () => { if (!editH) { histBefore('시나리오 고치기'); editH = true; } };
   pane.querySelectorAll('.drow [data-df]').forEach(el => { if (isLocked('dlg')) { el.readOnly = true; el.title = '대사 줄이 잠겨 있습니다'; } });
+  if ($('cLocPick')) $('cLocPick').onclick = e => locMenu(c, e.currentTarget);
   pane.querySelectorAll('[data-cf]').forEach(el => el.oninput = () => { hOnce(); const f = el.dataset.cf; if (f === 'cast') c.cast = el.value.split(/[,，]/).map(x => x.trim()).filter(Boolean); else c[f] = el.value; mksCache = null; touch(); });
   pane.querySelectorAll('.drow [data-df]').forEach(el => el.oninput = () => {
     const d = (P.dlg || []).find(x => x.key === el.closest('.drow').dataset.dek); if (!d) return; const f = el.dataset.df; hOnce();
@@ -1398,6 +1403,13 @@ function renderLibPane() {
 const costumeLines = c => String(c.costume || '').split('\n').map(x => x.trim()).filter(Boolean);
 const costumeWho = l => charNames0().find(x => l.includes(x));
 const charNames0 = () => { const o = []; for (const c of C()) for (const n of c.cast || []) if (n && n !== '-' && n !== '—' && !o.includes(n)) o.push(n); return o; };
+// 장소 목록: 저장해 둔 장소(P.tags.loc) + 다른 컷에 쓴 장소
+function locCat() { const out = [...((P.tags && P.tags.loc) || [])]; for (const c of C()) { const x = String(c.loc || '').trim(); if (x && !out.includes(x)) out.push(x); } return out; }
+function locMenu(c, btn) { const r = btn.getBoundingClientRect(), cur = String(c.loc || '').trim(), saved = (P.tags && P.tags.loc) || [], all = locCat();
+  const set = v => { histBefore(`${c.id} 장소: ${v || '비움'}`); c.loc = v; mksCache = null; touch(); renderCutPane(); };
+  const save = (v, on) => { histBefore(`장소 목록 ${on ? '추가' : '빼기'}: ${v}`); P.tags = { ...(P.tags || {}), loc: on ? [...saved, v] : saved.filter(x => x !== v) }; touch(); renderCutPane(); toast(on ? `‘${v}’를 장소 목록에 저장했습니다` : `‘${v}’를 장소 목록에서 뺐습니다`, 2000); };
+  openMenu(r.left, r.bottom + 4, '장소 고르기', [...(all.length ? all.map(v => ({ label: (v === cur ? '✓ ' : '') + v + (saved.includes(v) ? '' : '  (목록에 저장 안 됨)'), fn: () => set(v) })) : [{ label: '아직 장소가 없습니다 — 칸에 적고 아래 ‘목록에 저장’', dis: 1 }]),
+    { sep: 1 }, ...(cur && !saved.includes(cur) ? [{ label: `＋ ‘${cur}’ 장소 목록에 저장`, fn: () => save(cur, true) }] : []), ...(cur && saved.includes(cur) ? [{ label: `‘${cur}’ 장소 목록에서 빼기`, fn: () => save(cur, false) }] : []), ...(cur ? [{ label: '이 컷 장소 비우기', fn: () => set('') }] : [])]); }
 function tagCat(kind) { const T = (P.tags && P.tags[kind]) || [], out = [...T]; for (const c of C()) for (const v of kind === 'cast' ? (c.cast || []) : costumeLines(c)) { const x = String(v).trim(); if (x && x !== '-' && x !== '—' && !out.includes(x)) out.push(x); } return out; }
 function tagUse(kind, v) { return C().filter(c => kind === 'cast' ? (c.cast || []).includes(v) : costumeLines(c).includes(v)).length; }
 function tagToggle(c, kind, v, on) {
@@ -1427,7 +1439,8 @@ let modelDetOpen = false, addKind = null;
 function renderSetPane() {
   const pane = $('pane-set');
   pane.innerHTML = `<section class="panel"><h3>프로젝트</h3>${psub('이 브라우저 안에만 저장됩니다. 중요한 작업은 ZIP으로 받아 두세요.')}
-    <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px" id="sArRow"><span class="note" style="white-space:nowrap">화면 비율</span>${ARS.map(a => `<button type="button" class="btn sm${a === arOf() ? ' primary' : ''}" data-ar="${a[0]}" title="${a[1]}×${a[2]} · ${a[3]}">${a[0]}</button>`).join('')}<span class="note">${arOf()[1]}×${arOf()[2]} — 모니터 · 생성 패키지 프리비즈 영상 · 프리미어 시퀀스 크기</span></div>
+    <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px" id="sArRow"><span class="note" style="white-space:nowrap">화면 비율</span>${ARS.map(a => `<button type="button" class="btn sm${a === arOf() ? ' primary' : ''}" data-ar="${a[0]}" title="${a[1]}×${a[2]} · ${a[3]}">${a[0]}</button>`).join('')}<span class="note">모니터 · 생성 패키지 프리비즈 영상(${arOf()[1]}×${arOf()[2]}) · 프리미어 시퀀스</span></div>
+    <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px" id="sResRow"><span class="note" style="white-space:nowrap">해상도</span>${RES.map(r => `<button type="button" class="btn sm${r === resOf() ? ' primary' : ''}" data-res="${r[0]}">${r[1]} <span class="note">${r[2]}p</span></button>`).join('')}<span class="note">프리미어 시퀀스 ${arPx()[0]}×${arPx()[1]} — 생성 패키지의 프리비즈 영상은 생성 모델에 넣는 참조라 1080 기준 그대로</span></div>
     <div class="row" style="margin-bottom:6px"><label class="note" for="sProjName" style="white-space:nowrap">프로젝트 이름</label><input class="tgin" id="sProjName" value="${esc(projName())}"><button class="btn sm primary" type="button" id="sRename">이름 바꾸기</button></div>
     <p class="note" style="margin:0 0 8px" id="sWebUse">저장 공간 확인 중…</p><div class="row" id="sOutRow" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"></div><div class="row"><button class="btn sm" type="button" id="sOpen">프로젝트 ZIP으로 받기</button><button class="btn sm" type="button" id="sChange">프로젝트 목록 · 새 프로젝트</button></div>
     ${phint('파일은 서버로 올라가지 않습니다. 브라우저의 사이트 데이터를 지우면 프로젝트도 함께 지워지니, 다른 컴퓨터로 옮기거나 보관할 때는 ‘프로젝트 ZIP으로 받기’를 쓰세요.')}</section>
@@ -1471,6 +1484,7 @@ function renderSetPane() {
   $('sLog').onclick = async () => { const r = await api.openLog(); $('sLogMsg').textContent = r === 'none' ? '기록된 오류가 없습니다' : ''; };
   $('sChange').onclick = async () => { const r = await api.changeDir(); if (r) { INFO = r; P = r.data; boot2(); } };
   pane.querySelectorAll('[data-ar]').forEach(b => b.onclick = () => setAR(b.dataset.ar));
+  pane.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { const k = b.dataset.res, before = P.res; if ((before || 'hd') === k) return; const put = v => { if (v && v !== 'hd') P.res = v; else delete P.res; renderSetPane(); }; histBefore('해상도 바꾸기', null, { undo: () => put(before), redo: () => put(k) }); put(k); touch(true); toast(`해상도 ${resOf()[1]} — 프리미어 시퀀스 ${arPx()[0]}×${arPx()[1]}`, 2500); });
   $('sAutoSplit').onclick = () => autoSplitCuts(C().map((c, i) => i));
   $('sPrevis').onclick = async () => { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('3D 프리비즈를 연결했습니다 (Ctrl+Z로 되돌리기)'); };
   pane.querySelectorAll('[data-pk]').forEach(inp => inp.onchange = () => { const p = P.presets[inp.dataset.pk], f = inp.dataset.pf; let v = inp.value; if (f === 'fixed') v = v.split(/[,\s]+/).map(Number).filter(n => n > 0); else if (f !== 'name' && f !== 'note') v = +v; p[f] = v; touch(); renderTimeline(); if (p.custom && api.saveMyModel) api.saveMyModel(inp.dataset.pk, p); });
@@ -3280,7 +3294,7 @@ function premiereJob(scope) {
   }
   const scName = scope === 'all' ? '전체' : sc + ' ' + (P.scenes.find(x => x.id === sc)?.title || '');
   const stamp = new Date(); const ds = `${stamp.getFullYear()}${String(stamp.getMonth() + 1).padStart(2, '0')}${String(stamp.getDate()).padStart(2, '0')}-${String(stamp.getHours()).padStart(2, '0')}${String(stamp.getMinutes()).padStart(2, '0')}`;
-  return { seqName: `${P.title || '제작보드'} — ${scName}`, fileBase: `${scope === 'all' ? '전체' : sc}_${ds}`, W: arOf()[1], H: arOf()[2], v1, v2, v3, aud, a1Gen: !(P.amute && P.amute.a1), markers, durationF: F24(T1 - T0) };
+  return { seqName: `${P.title || '제작보드'} — ${scName}`, fileBase: `${scope === 'all' ? '전체' : sc}_${ds}`, W: arPx()[0], H: arPx()[1], v1, v2, v3, aud, a1Gen: !(P.amute && P.amute.a1), markers, durationF: F24(T1 - T0) };
 }
 $('bPremiere').onclick = () => { const sc = C()[cur].scene; $('premSceneName').textContent = '(' + sc + ' ' + (P.scenes.find(x => x.id === sc)?.title || '') + ')'; $('premStatus').textContent = ''; $('premModal').hidden = false; };
 $('premCancel').onclick = () => { $('premModal').hidden = true; };

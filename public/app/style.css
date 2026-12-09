@@ -765,7 +765,7 @@ html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,h
 .ibtn.tldel.none,.ibtn.tlfit.none{opacity:.4}.ibtn.tlfit.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
 
 /* 새 프로젝트 화면 비율 고르기 */
-.arpick .jb-dlg-card{max-width:560px}.argrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.arpick .jb-dlg-card{max-width:560px}.argrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .arbtn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;cursor:pointer;font:inherit;transition:border-color .15s,background-color .15s}
 .arbtn:hover,.arbtn:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);outline:none}.arbtn:active{transform:scale(.97)}
 .arbtn .arshape{display:block;border:1.6px solid currentColor;border-radius:3px;margin:4px 0 6px;opacity:.85}.arbtn b{font-size:15px}.arbtn span:not(.arshape){font-size:12px;opacity:.8}
@@ -798,3 +798,6 @@ html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,h
 
 /* 생성 영상 조각 고름 (자르기 후) */
 #tlInner .blk.gv.gpsel{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 1px var(--accent)}
+
+/* 컷 정보 — 장소 칸 + 고르기 단추 */
+.locrow{display:flex;gap:6px;align-items:stretch}.locrow input{flex:1;min-width:0}.locrow .btn{flex:none;min-width:34px}
