@@ -841,12 +841,10 @@ ${scenLocked() ? `  <section class="panel">
       <div class="f full"><span>의상 <span class="note">— ＋ 고르기 · 우클릭 빼기 (목록은 레퍼런스 탭)</span></span>${tagEditor(c, 'costume')}</div>
     </div>
     <h3 style="margin-top:10px">대사 <span class="note">(이 컷에서 시작하는 대사)</span><span class="spacer"></span><button class="btn sm" type="button" id="cDlgAdd"${isLocked('dlg') ? ' disabled title="대사 줄이 잠겨 있습니다"' : ''}>＋ 대사 추가</button></h3>
-    <div class="dedit">${dlgSorted().filter(d => { const a = dlgRange(d)[0]; return a >= ES[i] - 1e-3 && (a < ES[i] + L - 1e-3 || (i === C().length - 1 && a <= ES[i] + L)); }).map(d => { const r = dlgTrD(d) || { en: '', back: '' }; return `<div class="drow" data-dek="${d.key}">
-      <input class="dwho" data-df="who" value="${esc(d.who)}" placeholder="누가" style="color:${whoColor(d.who)}">
-      <input class="dtext" data-df="text" value="${esc(d.text)}" placeholder="대사 (속마음은 (괄호))">
-      <button class="btn sm danger ghostbtn" type="button" data-ddel="${d.key}" title="이 대사 지우기">지우기</button>
-      <span class="lg">EN</span><input class="dtext" data-df="en" value="${esc(r.en || '')}" placeholder="영어 대사">
-      <span class="lg">해석</span><input class="dtext" data-df="back" value="${esc(r.back || '')}" placeholder="영어를 다시 한국어로"></div>`; }).join('') || '<p class="note">이 컷에서 시작하는 대사가 없습니다.</p>'}</div>
+    <div class="dedit">${dlgSorted().filter(d => { const a = dlgRange(d)[0]; return a >= ES[i] - 1e-3 && (a < ES[i] + L - 1e-3 || (i === C().length - 1 && a <= ES[i] + L)); }).map(d => `<div class="drow" data-dek="${d.key}">
+      <div class="whorow"><input class="dwho" data-df="who" list="whoList" value="${esc(d.who)}" placeholder="누가" style="color:${whoColor(d.who)}"><button type="button" class="btn sm" data-dwho="${d.key}" title="등장인물에서 고르기">▾</button></div>
+      <textarea class="dtext" data-df="text" rows="${Math.max(1, String(d.text || '').split('\n').length)}" placeholder="대사 — Shift+Enter · Ctrl+Enter로 줄바꿈 (다른 언어나 번역도 아랫줄에 자유롭게)">${esc(d.text)}</textarea>
+      <button class="btn sm danger ghostbtn" type="button" data-ddel="${d.key}" title="이 대사 지우기">지우기</button></div>`).join('') || '<p class="note">이 컷에서 시작하는 대사가 없습니다.</p>'}</div><datalist id="whoList">${charNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
   </section>
 `}  <section class="panel">
     <h3>배치도 <span class="spacer"></span><button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '인물·카메라 위치를 고치려면 누르세요' : '고친 내용은 바로 저장됩니다 — 다 됐으면 눌러서 잠그기'}">${planLocked() ? LOCK_ON + ' 잠김 · 눌러서 고치기' : LOCK_OFF + ' 고치는 중 · 다 됐으면 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
@@ -870,9 +868,13 @@ ${scenLocked() ? `  <section class="panel">
   pane.querySelectorAll('[data-cf]').forEach(el => el.oninput = () => { hOnce(); const f = el.dataset.cf; if (f === 'cast') c.cast = el.value.split(/[,，]/).map(x => x.trim()).filter(Boolean); else c[f] = el.value; mksCache = null; touch(); });
   pane.querySelectorAll('.drow [data-df]').forEach(el => el.oninput = () => {
     const d = (P.dlg || []).find(x => x.key === el.closest('.drow').dataset.dek); if (!d) return; const f = el.dataset.df; hOnce();
-    if (d.en == null && d.back == null && (f === 'en' || f === 'back' || f === 'text')) { const r = dlgTr(d.text); d.en = r ? r.en : ''; d.back = r ? r.back : ''; }
+    if (f === 'text') { d.en = ''; d.back = ''; el.rows = Math.max(1, el.value.split('\n').length); } // 대사는 한 칸 — 따로 둔 번역은 비움 (필요하면 아랫줄에 직접)
     d[f] = el.value; if (f === 'who') el.style.color = whoColor(d.who); touch();
   });
+  pane.querySelectorAll('.drow textarea[data-df]').forEach(el => el.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if (e.shiftKey || e.ctrlKey || e.metaKey) { const s = el.selectionStart, t = el.selectionEnd; el.setRangeText('\n', s, t, 'end'); el.dispatchEvent(new Event('input', { bubbles: true })); } else el.blur(); }));
+  pane.querySelectorAll('[data-dwho]').forEach(b => b.onclick = () => { const d = (P.dlg || []).find(x => x.key === b.dataset.dwho); if (!d) return; const r = b.getBoundingClientRect(), names = charNames();
+    const set = v => { if (lockGuard('dlg')) return; histBefore(`대사 누가: ${v || '비움'}`); d.who = v; touch(); renderCutPane(); const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; };
+    openMenu(r.left, r.bottom + 4, '누가 — 등장인물', [...(names.length ? names.map(n => ({ label: (n === d.who ? '✓ ' : '') + n, fn: () => set(n) })) : [{ label: '아직 등장인물이 없습니다 — 칸에 직접 적으세요', dis: 1 }]), ...(d.who ? [{ sep: 1 }, { label: '비우기', fn: () => set('') }] : [])]); });
   pane.querySelectorAll('.drow [data-df]').forEach(el => el.onchange = () => { const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; });
   if ($('cDlgAdd')) $('cDlgAdd').onclick = () => { if (lockGuard('dlg')) return; histBefore('대사 추가'); const d = { key: 'd' + ukey(), who: '', text: '', en: '', back: '', t0: +ES[i].toFixed(4), t1: +Math.min(EDUR, ES[i] + 2).toFixed(4) }; (P.dlg = P.dlg || []).push(d); touch(); renderCutPane(); const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; const el = pane.querySelector(`.drow[data-dek="${d.key}"] [data-df="who"]`); if (el) el.focus(); };
   pane.querySelectorAll('[data-gounit]').forEach(b => b.onclick = () => { selUnit = b.dataset.gounit; setTab('unit'); renderTimeline(); });

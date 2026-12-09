@@ -433,7 +433,7 @@ footer.status .saved{min-width:96px;text-align:right}
 .lockbtn.on{border-color:var(--accent);color:var(--accent)}
 .scen-edit{outline:1px dashed var(--accent);outline-offset:-1px}
 .dedit{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.drow{display:grid;grid-template-columns:90px 1fr auto;gap:4px 6px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.drow{display:grid;grid-template-columns:120px 1fr auto;gap:4px 6px;align-items:start;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 .drow input{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:4px 6px;color:var(--fg);font-size:12.5px;width:100%;min-width:0}
 .drow .dwho{font-weight:600}
 .drow .lg{font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:3px;padding:0 3px;text-align:center}
@@ -801,3 +801,10 @@ html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,h
 
 /* 컷 정보 — 장소 칸 + 고르기 단추 */
 .locrow{display:flex;gap:6px;align-items:stretch}.locrow input{flex:1;min-width:0}.locrow .btn{flex:none;min-width:34px}
+
+/* 대사 — 누가(고르기·직접) + 한 칸 대사 (여러 줄) */
+.drow .whorow{display:flex;gap:4px;min-width:0}.drow .whorow input{flex:1}.drow .whorow .btn{flex:none;padding:0 6px}
+.drow textarea.dtext{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:4px 6px;color:var(--fg);font:inherit;font-size:12.5px;line-height:1.45;width:100%;min-width:0;resize:vertical;min-height:28px}
+.drow textarea[readonly]{opacity:.6}
+.drow{grid-template-columns:minmax(0,200px) 1fr auto;grid-template-areas:"who . del" "txt txt txt"}
+.drow .whorow{grid-area:who}.drow textarea.dtext{grid-area:txt}.drow .ghostbtn{grid-area:del;align-self:center}
