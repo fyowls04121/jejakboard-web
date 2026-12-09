@@ -774,3 +774,10 @@ html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,h
 .blk.th.shell{background:transparent!important;border:1.5px dashed color-mix(in srgb,var(--dim) 70%,transparent)!important;box-shadow:none!important}
 .blk.th.shell>*{display:none}
 .blk.th.shell.msel,.blk.th.shell.rsel{border-color:var(--accent)!important}
+/* Alt 끌어 여러 개 복사: 놓일 자리 미리 보기 */
+.blk.mcghost{opacity:.55;pointer-events:none;outline:1.5px dashed var(--accent);outline-offset:-1.5px;z-index:5}
+/* 끌어올 때 놓일 자리 미리 보기 */
+#dropGhost{position:absolute;z-index:9;pointer-events:none;display:flex;align-items:center}
+#dropGhost .dgb{display:block;height:calc(100% - 6px);margin-top:3px;border:2px dashed var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 16%,transparent);flex:none}
+#dropGhost .dgt{position:absolute;left:0;bottom:calc(100% + 2px);white-space:nowrap;font-size:11px;font-weight:600;background:var(--accent);color:#fff;padding:2px 7px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.blk.th.drop-fill{outline:2px solid var(--accent);outline-offset:-2px;filter:brightness(1.15)}

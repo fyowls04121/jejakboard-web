@@ -609,6 +609,15 @@ function paint() {
   const ph = $('ph'); if (ph) { const x = phX().toFixed(1) + 'px'; if (ph.style.left !== x) ph.style.left = x; }
   mapTick();
 }
+// ↑↓: 프리미어처럼 편집점(컷 시작 · 컷 끝 · 맨 뒤 클립 끝)으로 이동 — 마지막 컷에서 ↓는 타임라인 끝, 컷 중간에서 ↑는 그 컷 시작
+function jumpEdit(d) {
+  const pts = [...new Set([...ES, EDUR, PEND].map(r4))].sort((a, b) => a - b), eps = FR * .6;
+  const t = d > 0 ? pts.find(p => p > et + eps) : [...pts].reverse().find(p => p < et - eps);
+  if (t == null) return;
+  const i = Math.min(C().length - 1, cutAtE(Math.min(t, EDUR - 1e-4)));
+  if (t >= EDUR - 1e-4) { seekE(t); if (cur !== i) setCut(i, { scroll: false }); scrollTo(t); }
+  else setCut(i, { seek: true });
+}
 function seekE(t, quiet) {
   et = Math.max(0, Math.min(PEND - FR * .5, t));
   const i = cutAtE(et); if (i !== cur) { if (quiet) { cur = i; if (tab === 'cut') renderCutPane(); markTimeline(); markScenes(); } else setCut(i, { scroll: false }); }
@@ -684,8 +693,7 @@ document.addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
   if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'c' || e.key === 'C' || e.key === 'v' || e.key === 'V')) { setTool(e.key.toLowerCase()); return; }
   if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
-  else if (e.key === 'ArrowDown') { e.preventDefault(); setCut(cur + 1, { seek: true }); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); setCut(cur - 1, { seek: true }); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); jumpEdit(e.key === 'ArrowDown' ? 1 : -1); }
   else if (e.key === 'ArrowRight' && document.activeElement.id !== 'scrub') { e.preventDefault(); seekE(et + FR * (e.shiftKey ? 5 : 1)); }
   else if (e.key === 'ArrowLeft' && document.activeElement.id !== 'scrub') { e.preventDefault(); seekE(et - FR * (e.shiftKey ? 5 : 1)); }
   else if (e.key === '.') seekE(et + FR);
@@ -1615,8 +1623,53 @@ function dropTarget(e) {
   }
   return null;
 }
+// ── 끌어올 때 놓일 자리 미리 보기: 어느 줄 · 어느 시간(또는 어느 컷)부터 · 대략 길이 ──
+// 파일 패널에서 끄는 파일은 길이를 미리 읽어 두고(DRAGI), PC에서 끄는 파일은 놓기 전에는 길이를 알 수 없어 개수·종류만 씀
+let DRAGI = null;
+function dragKinds(e) {
+  if (DRAGI) return DRAGI.items;
+  const its = [...(e.dataTransfer?.items || [])].filter(x => x.kind === 'file');
+  return its.map(x => ({ kind: /^video\//.test(x.type) ? 'video' : /^image\//.test(x.type) ? 'image' : /^audio\//.test(x.type) ? 'audio' : 'other', dur: null }));
+}
+const ghostEl = () => { let g = $('dropGhost'); if (!g) { $('tlInner').insertAdjacentHTML('beforeend', '<div id="dropGhost"><span class="dgb"></span><span class="dgt"></span></div>'); g = $('dropGhost'); } return g; };
+function clearDropGhost() { const g = $('dropGhost'); if (g) g.remove(); tlEl.querySelectorAll('.blk.drop-fill').forEach(b => b.classList.remove('drop-fill')); }
+function showDropGhost(e, d) {
+  tlEl.querySelectorAll('.blk.drop-fill').forEach(b => b.classList.remove('drop-fill'));
+  const tr = e.target.closest('.trk'); if (!d || !tr || e.target.closest('.screen')) { const g = $('dropGhost'); if (g) g.remove(); return; }
+  const lane = tr.querySelector('.lane') || tr, ib = $('tlInner').getBoundingClientRect(), lb = lane.getBoundingClientRect(), x0 = lb.left - ib.left + $('tlInner').scrollLeft * 0;
+  const items = dragKinds(e).filter(x => x.kind !== 'other'), n = items.length || 1;
+  const sum = (def, list = items) => { let s = 0, unk = false; for (const x of list) { if (x.kind === 'image') s += def; else if (x.dur) s += x.dur; else { s += def; unk = true; } } return { s, unk }; };
+  const durTxt = ({ s, unk }) => unk ? (s > 0 && items.some(x => x.dur) ? `약 ${fs2(s)}초 이상` : '길이는 놓으면 파일 길이대로') : `길이 ${fs2(s)}초`;
+  let t = 0, w = 0, txt = '';
+  if (d.kind === 'reel') {
+    if (isShell()) { t = 0; const r = sum(3); w = r.s; txt = `3D 프리비즈 · 첫 컷부터 ${n > 1 ? `${n}개 컷으로` : '한 컷으로'} 넣기 — ${durTxt(r)}`; }
+    else {
+      const blk = e.target.closest('.blk[data-i]'), tx = Math.max(0, laneX(e) / pps); const i = blk ? +blk.dataset.i : tx >= EDUR - 1e-3 ? C().length : cutAtE(tx);
+      const inN = Math.max(0, Math.min(n, C().length - i)), over = items.slice(inN);
+      for (let k = i; k < i + inN; k++) { const b = tlEl.querySelector(`.trk.thumbs .blk[data-i="${k}"]`); if (b) b.classList.add('drop-fill'); }
+      if (inN) { t = ES[i]; w = ES[i + inN - 1] + len(i + inN - 1) - t; }
+      if (over.length) { const r = sum(3, over); if (!inN) t = EDUR; w += r.s; }
+      const one = items.length === 1 && items[0].kind === 'video';
+      txt = i >= C().length ? `3D 프리비즈 · 맨 끝에 새 컷 ${n}개로 붙이기 — ${durTxt(sum(3))}`
+        : `3D 프리비즈 · ${C()[i].id}${inN > 1 ? `부터 ${inN}개 컷에 차례로` : '에'} 넣기${over.length ? ` + 끝에 새 컷 ${over.length}개` : ''} — 컷 길이가 ${one && items[0].dur ? `${fs2(items[0].dur)}초(영상 길이)로` : '영상 길이대로'} 바뀜${one ? ' · 놓으면 이 컷에 넣을지 전체 프리비즈로 쓸지 물어봄' : ''}`;
+    }
+  } else if (d.kind === 'audio') {
+    const isV = d.tr === 0; t = snapAt(d.t, false, null, null).t; const r = sum(5); w = r.s;
+    txt = `${isV ? '연출 레퍼런스' : TRNAME['a' + d.tr] || '오디오'} · ${fs2(t)}초부터${n > 1 ? ` ${n}개 이어서` : ''} — ${durTxt(r)}`;
+  } else if (d.kind === 'take-new') {
+    t = Math.max(0, snapAt(d.t, false, null, null).t);
+    const near = P.units.filter(u => u.pick).map(u => takeRange(u)[1]).filter(b => Math.abs(b - t) < 1); if (near.length) t = Math.max(...near);
+    const endAll = Math.max(EDUR, ...P.units.filter(u => u.pick).map(u => takeRange(u)[1])); if (t > endAll) t = endAll;
+    const r = sum(5); w = r.s; txt = `AI 생성 최종 영상 · ${fs2(t)}초부터 새 생성 단위${n > 1 ? ` ${n}개로 이어서` : '로'} — ${durTxt(r)}`;
+  } else if (d.kind === 'take') {
+    const [a, b] = unitRange(d.u); t = a; w = b - a; txt = `${d.u.id}에 테이크${n > 1 ? ` ${n}개` : ''}로 넣기 — 마지막 것이 골라짐`;
+  } else { const g = $('dropGhost'); if (g) g.remove(); return; }
+  const g = ghostEl(); g.style.left = (x0 + t * pps) + 'px'; g.style.top = (lb.top - ib.top) + 'px'; g.style.height = lb.height + 'px'; g.querySelector('.dgb').style.width = Math.max(6, w * pps) + 'px'; g.querySelector('.dgt').textContent = txt;
+  const dg = g.querySelector('.dgt'), tlr = tlEl.getBoundingClientRect(), gl = g.getBoundingClientRect().left, lw = dg.offsetWidth; let off = 0; // 안내 글이 화면 밖으로 잘리지 않게
+  if (gl + lw > tlr.right - 10) off = tlr.right - 10 - (gl + lw); if (gl + off < tlr.left + 112) off = tlr.left + 112 - gl; dg.style.left = off + 'px';
+}
 let dropHi = null;
-const clearDropHi = () => { if (dropHi) dropHi.classList.remove('drop-hi'); dropHi = null; };
+const clearDropHi = () => { if (dropHi) dropHi.classList.remove('drop-hi'); dropHi = null; clearDropGhost(); };
 document.addEventListener('dragover', e => {
   if (!hasFiles(e)) return; e.preventDefault();
   if (e.target.closest('#mb')) { if (fromMB(e)) { const t = mbMoveTarget(e); e.dataTransfer.dropEffect = t ? 'move' : 'none'; const el = t && t.el; if (el !== dropHi) { clearDropHi(); if (el) { el.classList.add('drop-hi'); dropHi = el; } } return; } e.dataTransfer.dropEffect = 'copy'; const g = $('mbGrid'); if (g !== dropHi) { clearDropHi(); g.classList.add('drop-hi'); dropHi = g; } return; }
@@ -1624,7 +1677,9 @@ document.addEventListener('dragover', e => {
   const d = dropTarget(e); e.dataTransfer.dropEffect = d && d.kind !== 'none' ? 'copy' : 'none';
   const hi = d && d.kind === 'audio' && d.tr === 0 ? tlEl.querySelector('.trk.vref .lane') : d && d.kind === 'take-new' ? tlEl.querySelector('.trk.gen .lane') : d && d.kind === 'take' ? (tlEl.querySelector(`.trk.gen [data-u="${d.u.id}"]`) || e.target.closest('.screen')) : d && d.kind === 'reel' ? (e.target.closest('.screen') || tlEl.querySelector('.trk.thumbs .lane')) : null;
   if (hi !== dropHi) { clearDropHi(); if (hi) { hi.classList.add('drop-hi'); dropHi = hi; } }
+  showDropGhost(e, d);
 });
+document.addEventListener('dragend', () => { DRAGI = null; clearDropHi(); });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) clearDropHi(); });
 document.addEventListener('drop', async e => {
   if (!hasFiles(e)) return; e.preventDefault(); clearDropHi();
@@ -1866,7 +1921,7 @@ function splitMarks(m, f) {
 function splitCutAt(i, t) {
   const c = C()[i], L = len(i), u = t - ES[i]; if (u < FR || u > L - FR) return false;
   const f = u / L, uPos = P.units.map(x => unitRange(x));
-  const nb = clone(c); let id = c.id + 'b', n = 98; while (C().some(x => x.id === id)) id = c.id + String.fromCharCode(++n); nb.id = id;
+  const nb = clone(c); nb.id = newCutId(i); // 자른 뒤쪽 조각: 다음 컷과의 사이 번호 (C0010 → C0015)
   const s0 = hasSrc(i) ? srcAt(i, u) : null;
   if (s0 != null) { const so = c.srcOut; c.srcOut = r4(s0); nb.srcIn = r4(Math.min(s0, so - FR)); nb.srcOut = so; }
   const la = r4(u), lb = r4(L - u);
@@ -1888,11 +1943,13 @@ function cutRemoveCore(i) { // 기록 없이 컷 하나 빼고 뒤를 당김
   return L;
 }
 // 컷 추가: 지금 컷 바로 뒤에 빈 컷(3초, 프리비즈 없음)을 끼워 넣고 뒤를 밈
-function newCutId(i) {
-  const c = C()[i], m = /^(.*_C)(\d+)(.*)$/.exec(c.id), has = id => C().some(x => x.id === id);
-  if (m && !m[3]) {
-    const n = +m[2], nx = C()[i + 1], mn = nx && nx.scene === c.scene ? /^(.*_C)(\d+)$/.exec(nx.id) : null, hi = mn && mn[1] === m[1] ? +mn[2] : Infinity;
-    for (const k of [Math.floor(n / 10) * 10 + 10, Math.floor((n + hi) / 2)]) { const id = m[1] + String(k).padStart(m[2].length, '0'); if (k > n && k < hi && !has(id)) return id; }
+function newCutId(i) { // i번 컷 바로 뒤에 들어갈 새 컷 번호: 다음 컷 번호와의 사이 숫자(C0010 → C0015) · 자리가 없으면 글자(C0010a)
+  const c = C()[i], m = /^(.*_C)(\d+)([a-z]*)$/i.exec(c.id), has = id => C().some(x => x.id === id);
+  if (m) {
+    const n = +m[2]; let hi = Infinity;
+    for (let j = i + 1; j < C().length; j++) { const mn = /^(.*_C)(\d+)/i.exec(C()[j].id); if (mn && mn[1] === m[1]) { hi = +mn[2]; break; } }
+    for (const k of [Math.floor(n / 10) * 10 + 10, Math.floor((n + hi) / 2), n + 1]) { if (!isFinite(k)) continue; const id = m[1] + String(k).padStart(m[2].length, '0'); if (k > n && k < hi && !has(id)) return id; }
+    let ch = 97, id = m[1] + m[2] + 'a'; while (has(id) && ch < 122) id = m[1] + m[2] + String.fromCharCode(++ch); if (!has(id)) return id;
   }
   let id = c.id + 'a', ch = 97; while (has(id)) id = c.id + String.fromCharCode(++ch); return id;
 }
@@ -1915,7 +1972,7 @@ function removeCut(i) { const c = C()[i]; msClear(); MS.cuts.add(c.id); deleteSe
 // Alt+끌기로 프리비즈 컷 복사: 놓은 컷 경계(k번째)에 끼워 넣고 뒤를 밈
 function dupCutCore(i, k) {
   const c = C()[i], L = len(i), T = k < ES.length ? ES[k] : EDUR, uPos = P.units.map(x => unitRange(x));
-  const nb = clone(c); let n = 99, id = c.id + 'c'; while (C().some(x => x.id === id)) id = c.id + String.fromCharCode(++n); nb.id = id; nb.dialog = [];
+  const nb = clone(c); let id; if (k > 0) id = newCutId(k - 1); else { let n = 97; id = c.id + 'a'; while (C().some(x => x.id === id)) id = c.id + String.fromCharCode(++n); } nb.id = id; nb.dialog = []; // 놓인 자리 앞뒤 컷 사이 번호
   C().splice(k, 0, nb); layout();
   const sh = t => t >= T - 1e-4 ? t + L : t;
   P.units.forEach((x, q) => { x.a = posToAnchor(sh(uPos[q][0])); x.b = posToAnchor(sh(uPos[q][1])); });
@@ -1962,7 +2019,7 @@ function blkReset(g) { const el = $('insln'); if (el) el.remove(); for (const x 
 /* 타임라인 복사 · 붙여넣기: Ctrl+C로 고른 클립을 담고 Ctrl+V로 재생 위치에 붙임.
    영상(3D 프리비즈 컷 · 연출 레퍼런스 · 생성 영상)끼리, 오디오(A1~A3 · 생성 영상 소리)끼리 — 마지막으로 누른 줄에 붙임 */
 let TLCB = null;
-function tlCopy() {
+function tlCopy(quiet) {
   const it = [];
   C().forEach((c, i) => { if (MS.cuts.has(c.id)) it.push({ k: 'v', src: 'cut', id: c.id, t0: ES[i], len: len(i) }); });
   for (const x of P.audio || []) if (MS.auds.has(x.key)) it.push({ k: x.tr === 0 ? 'v' : 'a', src: 'aud', tr: x.tr, file: x.file, name: x.name, t0: x.t0, len: x.t1 - x.t0, in: x.in || 0, dur: x.dur, label: x.label });
@@ -1971,12 +2028,13 @@ function tlCopy() {
     if (MS.a1.has(u.key)) it.push({ k: 'a', src: 'gen', tr: 1, file: take.file, name: take.name, t0: a, len: b - a, in: u.tin || 0 }); }
   if (!it.length) return toast('복사할 클립을 먼저 고르세요 (3D 프리비즈 · 연출 레퍼런스 · AI 생성 최종 영상 · 오디오)', 2500);
   const t0 = Math.min(...it.map(x => x.t0)); it.forEach(x => { x.off = x.t0 - t0; }); TLCB = it;
+  if (quiet) return it;
   toast(`클립 ${it.length}개 복사 — 붙일 줄을 누르고 재생 위치를 옮긴 뒤 Ctrl+V (영상끼리 · 오디오끼리)`, 3000);
 }
-function tlPaste() {
+function tlPaste(o = {}) { // o.T: 붙일 시간 · o.keep: 원래 줄 그대로 (Alt 끌기 복사) · o.pre: 되돌리기 기준
   if (!TLCB || !TLCB.length) return toast('먼저 클립을 고르고 Ctrl+C로 복사하세요', 2000);
-  const vT = ['thumbs', 'vref', 'gen'].includes(lastTrk) ? lastTrk : null, aT = /^aud[123]$/.test(lastTrk || '') ? +lastTrk.slice(3) : null;
-  const pre = snapState(), T = et, why = new Set(), added = []; let n = 0; msClear();
+  const vT = !o.keep && ['thumbs', 'vref', 'gen'].includes(lastTrk) ? lastTrk : null, aT = !o.keep && /^aud[123]$/.test(lastTrk || '') ? +lastTrk.slice(3) : null;
+  const pre = o.pre || snapState(), T = o.T != null ? Math.max(0, o.T) : et, why = new Set(), added = []; let n = 0; msClear();
   const srcOf = x => { if (x.src !== 'cut') return x; const i = cutIdx(x.id); if (i < 0) return null; const c = C()[i]; if (c.still) return { ...x, file: c.still, name: x.id + ' 3D 프리비즈 이미지', in: 0 }; if (!hasSrc(i) || !srcRel(i)) return null; return { ...x, file: srcRel(i), name: x.id + ' 3D 프리비즈', in: c.srcIn, len: Math.min(x.len, srcLen(i)) }; };
   // 3D 프리비즈 줄: 프리비즈 컷만 — 재생 위치에서 가장 가까운 컷 경계에 끼워 넣음
   const cutsIn = TLCB.filter(x => x.k === 'v' && x.src === 'cut' && (vT || 'thumbs') === 'thumbs');
@@ -1998,7 +2056,7 @@ function tlPaste() {
   }
   if (!n) return toast('붙이지 못했습니다' + (why.size ? ' — ' + [...why].join(' · ') : ''), 3000);
   if (added.length) renumberUnits();
-  histBefore(`클립 ${n}개 붙여넣기`, pre); refreshAfterFx(); relayout(); markMS(); if (tab === 'cut') renderCutPane();
+  histBefore(o.keep ? `클립 ${n}개 Alt 끌어 복사` : `클립 ${n}개 붙여넣기`, pre); refreshAfterFx(); relayout(); markMS(); if (tab === 'cut') renderCutPane();
   toast(`클립 ${n}개를 ${fs2(T)}초에 붙였습니다${why.size ? ' (건너뜀: ' + [...why].join(' · ') + ')' : ''} (Ctrl+Z로 되돌리기)`, 3500);
 }
 function splitUnitAt(u, t) { const [a, b] = unitRange(u); if (t < a + FR || t > b - FR) return false; const nu = clone(u); nu.key = ukey(); nu.id = u.id + '_'; nu.a = posToAnchor(t); nu.b = u.b; nu.tin = r4((u.tin || 0) + (t - a)); u.b = posToAnchor(t); P.units.push(nu); return true; }
@@ -2119,7 +2177,7 @@ $('tlInner').addEventListener('contextmenu', e => {
 
 /* scrubbing + trimming + unit drawing */
 const tlEl = $('tl');
-let tlMode = null, tlWas = false, tlMoved = false, udraw = null, ddrag = null, adrag = null, cdup = null, gdrag = null, cmove = null, lastTrk = null;
+let tlMode = null, tlWas = false, tlMoved = false, udraw = null, ddrag = null, adrag = null, cdup = null, mcopy = null, gdrag = null, cmove = null, lastTrk = null;
 // 대사 끝을 컷 경계·다른 대사 끝·재생 위치에 붙임 (Alt는 안 붙임)
 // 스냅: 컷 경계·끝·재생 선·생성 단위 끝·대사 끝 (12px 안이면 붙음, 붙은 곳에 세로선 표시)
 let snapHitT = null; const SNAPPX = 12;
@@ -2175,6 +2233,10 @@ function snapEdge(t, free, selfU) { const r = snapAt(t, free, null, selfU || nul
 tlEl.addEventListener('pointerdown', e => {
   { const tk = e.target.closest('.trk'); if (tk) lastTrk = [...tk.classList].find(c => TRK_OF[c]) || lastTrk; }
   if (e.button > 0) return; tlMoved = false;
+  if (e.altKey && msSize() > 1) { const sb = e.target.closest('.blk.msel'); if (sb && !sb.closest('.trk.units') && !sb.closest('.blk.dl')) {
+    const keepCB = TLCB, it = tlCopy(true); TLCB = keepCB; if (it && it.length) {
+      const ghosts = [...$('tlInner').querySelectorAll('.blk.msel')].filter(b => !b.closest('.trk.units') && !b.classList.contains('dl')).map(b => { const g = b.cloneNode(true); g.classList.add('mcghost'); g.classList.remove('msel'); b.parentElement.appendChild(g); return { g, l: b.offsetLeft }; });
+      mcopy = { x0: laneX(e), it, ghosts, t0: Math.min(...it.map(x => x.t0)), dt: 0, pre: snapState() }; tlMode = 'mcopy'; tlEl.setPointerCapture(e.pointerId); e.preventDefault(); return; } } }
   const h = e.target.closest('.handle');
   if (h && isLocked('previs')) { lockGuard('previs'); e.preventDefault(); return; }
   if (h) { const i = +h.dataset.h; const now = performance.now();
@@ -2250,6 +2312,11 @@ tlEl.addEventListener('pointermove', e => {
     else { const L = g.b - g.a; let na = g.a + (t - g.t0); na = snapMove(na, L, false, g.d, null); na = Math.max(0, Math.min(Math.max(EDUR, g.b) - L, na)); if (g.grp) { na = g.a + grpClamp(g.grp, g.a, g.b, false, na - g.a); grpApply(g.grp, na - g.a); } a = na; b = na + L; }
     g.d.t0 = r4(a); g.d.t1 = r4(b); delete g.d.a; delete g.d.b;
     const keep = tlEl.scrollLeft; renderTimeline(); tlEl.scrollLeft = keep;
+  }
+  else if (tlMode === 'mcopy' && mcopy) {
+    const dt = Math.max(-mcopy.t0, (laneX(e) - mcopy.x0) / pps); mcopy.dt = dt; document.body.classList.add('dragging');
+    for (const { g, l } of mcopy.ghosts) g.style.left = (l + dt * pps) + 'px';
+    let el = $('insln'); if (!el) { $('tlInner').insertAdjacentHTML('beforeend', '<div id="insln"></div>'); el = $('insln'); } el.style.left = ((mcopy.t0 + dt) * pps) + 'px'; el.dataset.t = `클립 ${mcopy.it.length}개 복사 → ${fs2(mcopy.t0 + dt)}초`;
   }
   else if (tlMode === 'cdup') {
     const t = laneX(e) / pps; if (!cdup.moved && Math.abs(t * pps - (ES[cdup.i] + len(cdup.i) / 2) * pps) < 3 && cdup.k == null) { cdup.k = null; }
@@ -2345,6 +2412,9 @@ function tlEnd() {
     document.body.classList.remove('dragging'); toast(`${C()[i].id} 길이 ${fs2(nl)}초 (Ctrl+Z로 되돌리기)`);
   }
   if (tlMode === 'ucreate' && udraw) { const d = udraw; udraw = null; const g = $('ughost'); if (g) g.remove(); if (d.far) createUnit(d.fa, d.fb, d.raw >= d.a ? 'a' : 'b'); }
+  if (tlMode === 'mcopy' && mcopy) { const m = mcopy; mcopy = null; tlMode = null; document.body.classList.remove('dragging'); m.ghosts.forEach(x => x.g.remove()); const el = $('insln'); if (el) el.remove();
+    if (Math.abs(m.dt * pps) >= 4) { const keepCB = TLCB; TLCB = m.it; tlPaste({ T: m.t0 + m.dt, keep: true, pre: m.pre }); TLCB = keepCB; }
+    setTimeout(() => { tlMoved = false; }, 0); return; }
   if (tlMode === 'cdup' && cdup) { const g = cdup; cdup = null; tlMode = null; document.body.classList.remove('dragging'); const el = $('insln'); if (el) el.remove(); if (g.moved && g.k != null) dupCutAt(g.i, g.k, g.pre); setTimeout(() => { tlMoved = false; }, 0); return; }
   if (tlMode === 'gmove' && gdrag) { const g = gdrag; gdrag = null; tlMode = null; document.body.classList.remove('dragging');
     if (g.moved && !g.locked && g.grp && !sameState(g.pre, snapState())) { histBefore(`${g.grp.length + 1}개 함께 옮기기`, g.pre); touch(); toast(`고른 ${g.grp.length + 1}개를 함께 옮겼습니다 (Ctrl+Z로 되돌리기)`, 2500); }
@@ -3368,7 +3438,9 @@ $('mbGrid').addEventListener('click', e => { const it = e.target.closest('.mbi')
   mbMarkSel(); });
 $('mbGrid').addEventListener('dblclick', e => { const it = e.target.closest('.mbi'); if (!it) return; if (it.dataset.dir) mbGo(it.dataset.path); else mbPreview(it); });
 $('mbGrid').addEventListener('dragstart', e => { const it = e.target.closest('.mbi:not(.dir)'); if (!it) return; const k = mbKey(it.dataset.path); if (!MB.sel.has(k)) { MB.sel.clear(); MB.sel.add(k); MB.last = k; mbMarkSel(); }
-  const paths = mbSelPaths(); e.dataTransfer.setData('application/x-jb-paths', JSON.stringify(paths)); e.dataTransfer.setData('text/plain', paths.join('\n')); e.dataTransfer.effectAllowed = 'copyMove';
+  const paths = mbSelPaths(); e.dataTransfer.setData('application/x-jb-paths', JSON.stringify(paths));
+  DRAGI = { items: paths.map(p => ({ p, kind: isImgF(p) ? 'image' : AUDIO_RE.test(p) && !VIDEO_RE.test(p) ? 'audio' : VIDEO_RE.test(p) ? 'video' : 'other', dur: null })) };
+  if (api.pathDur) DRAGI.items.slice(0, 12).forEach(x => { if (x.kind === 'video' || x.kind === 'audio') api.pathDur(x.p).then(v => { x.dur = v; }).catch(() => {}); }); e.dataTransfer.setData('text/plain', paths.join('\n')); e.dataTransfer.effectAllowed = 'copyMove';
   const img = it.querySelector('img'); if (img) e.dataTransfer.setDragImage(img, 20, 12); });
 $('mbGrid').addEventListener('contextmenu', e => { const it = e.target.closest('.mbi'); e.preventDefault(); if (!it) return; const p = it.dataset.path;
   if (it.dataset.dir) return openMenu(e.clientX, e.clientY, mbBase(p), [{ label: '열기', fn: () => mbGo(p) }, { label: '내려받기', fn: () => api.mbReveal(p) }, ...mbEditItems([p], true)]);

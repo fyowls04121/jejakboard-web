@@ -650,6 +650,8 @@ B.setPrevisPath = async p => {
 };
 B.pathOf = pathOf;
 // 영상 길이만 빨리 읽기 (썸네일 없이)
+const PDUR = new Map(); // 파일 패널에서 끌어올 때 놓일 길이를 미리 보여 주려고 (경로 → 길이)
+B.pathDur = async p => { if (PDUR.has(p)) return PDUR.get(p); const x = await fileAt(p); if (!x) return null; const v = await Promise.race([loadVideo(x.blob), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 8000))]); const d = v.duration; freeVideo(v); const r = isFinite(d) && d > 0 ? d : null; PDUR.set(p, r); return r; };
 B.mediaDur = async rel => { const bl = await VFS.blob(rel); if (!bl) return null; const v = await Promise.race([loadVideo(bl), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 15000))]); const d = v.duration; freeVideo(v); return isFinite(d) && d > 0 ? d : null; };
 
 /* 컷 썸네일 */
