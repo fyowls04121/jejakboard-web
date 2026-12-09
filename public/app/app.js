@@ -110,7 +110,7 @@ window.addEventListener('blur', () => { ptrDown = false; });
 // 입력칸을 벗어나면 그 칸에서 고친 것을 한 단계로 끊음 (다른 칸 입력과 섞이지 않게)
 document.addEventListener('focusout', e => { if (autoT && e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) setTimeout(() => { if (autoT && !ptrDown) autoCommit(); }, 0); }, true);
 function histSync() { clearTimeout(autoT); autoT = null; histResync = false; histBase = snapState(); }
-const HFN = { prompt: '프롬프트', notes: '메모', refs: '레퍼런스', marks: '배치도', plan: '평면도', status: '상태', len: '길이', fit: '맞춤', srcIn: '3D 프리비즈 구간', srcOut: '3D 프리비즈 구간', src: '3D 프리비즈 영상', still: '3D 프리비즈 이미지', fm: '화면 맞춤', goff: 'AI 생성 최종 영상 위치', tin: 'AI 생성 최종 영상 시작점', pick: '고른 테이크', label: '레이블 색', shot: '샷', loc: '장소', desc: '설명', cast: '등장', costume: '의상', snd: '소리', tool: '모델', extraRefs: '레퍼런스', excludeRefs: '레퍼런스', takes: '생성 영상', pick: '고른 테이크', a: '구간', b: '구간', noAudio: '소리' };
+const HFN = { prompt: '프롬프트', notes: '메모', refs: '레퍼런스', marks: '배치도', plan: '평면도', status: '상태', len: '길이', fit: '맞춤', srcIn: '3D 프리비즈 구간', srcOut: '3D 프리비즈 구간', src: '3D 프리비즈 영상', still: '3D 프리비즈 이미지', fm: '화면 맞춤', goff: 'AI 생성 최종 영상 위치', tin: 'AI 생성 최종 영상 시작점', pick: '고른 테이크', label: '레이블 색', shot: '샷', loc: '장소', desc: '설명', cast: '등장', costume: '의상', snd: '소리', tool: '모델', extraRefs: '레퍼런스', excludeRefs: '레퍼런스', takes: 'AI 생성 최종 영상', pick: '고른 테이크', a: '구간', b: '구간', noAudio: '소리' };
 const HTN = { refs: '레퍼런스 목록', tags: '태그', charColors: '인물 색', scenes: '씬 정보', presets: '생성형 AI 모델 설정', locks: '줄 잠금', lockScen: '시나리오 잠금', ar: '화면 비율', arSet: '화면 비율', arAsked: '화면 비율', arPick: '화면 비율', lockPlan: '배치도 잠금', title: '제목', audio: '오디오', amute: '오디오 음소거', dlg: '대사', previs: '3D 프리비즈', units: '생성 단위', cuts: '컷', nextUnit: '생성 단위' };
 function histLabel(oldJ, newJ) {
   try {
@@ -354,7 +354,7 @@ function deleteSelection() {
   if (MS.units.size) { if (isLocked('units')) skipped.add('units'); else { const before = P.units.length; P.units = P.units.filter(u => !MS.units.has(u.key)); n += before - P.units.length; selUnit = null; renumberUnits(); } }
   // 프리비즈 컷: 컷 삭제 (뒤가 당겨짐) — 3D 프리비즈만 빼려면 우클릭 › ‘3D 프리비즈 빼기’
   const cutsB = clone(C()); let cutN = 0;
-  if (MS.cuts.size) { if (isLocked('previs')) skipped.add('previs'); else { for (let i = C().length - 1; i >= 0; i--) if (MS.cuts.has(C()[i].id) && C().length > 1) { cutRemoveCore(i); cutN++; n++; } if (cutN) { renumberUnits(); if (cur >= C().length) cur = C().length - 1; selReel = null; } } }
+  if (MS.cuts.size) { if (isLocked('previs')) skipped.add('previs'); else { for (let i = C().length - 1; i >= 0; i--) if (MS.cuts.has(C()[i].id) && C().length > 1) { cutRemoveCore(i); cutN++; n++; } if (!cutN && C().length === 1 && MS.cuts.has(C()[0].id) && !isShell()) { blankShell(C()[0]); cutN++; n++; layout(); toast('컷은 하나가 늘 남아 있어야 해서, 마지막 컷은 지우는 대신 빈칸으로 비웠습니다 (Ctrl+Z로 되돌리기)', 4500); } if (cutN) { renumberUnits(); if (cur >= C().length) cur = C().length - 1; selReel = null; } } }
   if (skipped.size) toast(`잠긴 줄은 건너뜀: ${[...skipped].map(t => TRNAME[t]).join(', ')}`, 3000);
   if (!n) return;
   const put = v => { for (const [k, x] of Object.entries(v)) { const u = P.units.find(y => y.key === k); if (u) { u.takes = clone(x.takes); u.pick = x.pick; } } };
@@ -1481,7 +1481,7 @@ function renderTimeline() {
     let extra = ''; if (changed && fit(i) === 'hold' && L > S) extra = `<span class="hold" style="left:${S / L * 100}%"></span>`;
     const tag = S == null ? (c.still ? ' 이미지' : ' 프리비즈 없음') : !changed ? '' : fit(i) === 'speed' ? ` ×${(S / L).toFixed(2)}` : (L > S ? ' 정지' : ' 자름');
     const bw = Math.max(3, L * pps - 2), tw = img ? Math.min(bw, 96) : 0; // 보여 줄 그림이 없으면 검은 칸 없이
-    return blk(i, 'th clip' + (changed ? ' edited' : '') + (S == null && !c.still ? ' noreel' : '') + (selReel === i ? ' rsel' : '') + (MS.cuts.has(c.id) ? ' msel' : ''), `${img ? `<span class="cth" style="width:${tw}px">${img}</span>` : ''}${extra}${bw > tw + 14 ? `<span class="cnm" style="left:${tw + 5}px">${esc(c.id)}${c.shot ? ' · ' + esc(c.shot) : ''}</span>` : `<span class="cap">${c.id.slice(4)}</span>`}${bw > tw + 50 ? `<span class="dur">${fs2(L)}s${tag}</span>` : ''}`, ` title="${c.id} · ${fs2(L)}초${tag}\n우클릭: 레이블 색 · 줄 잠금"`, `--lc:${labelCut(c)}`) + `<span class="handle" data-h="${i}" style="left:${(ES[i] + L) * pps - 6}px" title="끌어서 길이 조절"></span>`;
+    return blk(i, 'th clip' + (isShell() ? ' shell' : '') + (changed ? ' edited' : '') + (S == null && !c.still ? ' noreel' : '') + (selReel === i ? ' rsel' : '') + (MS.cuts.has(c.id) ? ' msel' : ''), `${img ? `<span class="cth" style="width:${tw}px">${img}</span>` : ''}${extra}${bw > tw + 14 ? `<span class="cnm" style="left:${tw + 5}px">${esc(c.id)}${c.shot ? ' · ' + esc(c.shot) : ''}</span>` : `<span class="cap">${c.id.slice(4)}</span>`}${bw > tw + 50 ? `<span class="dur">${fs2(L)}s${tag}</span>` : ''}`, ` title="${c.id} · ${fs2(L)}초${tag}\n우클릭: 레이블 색 · 줄 잠금"`, `--lc:${labelCut(c)}`) + `<span class="handle" data-h="${i}" style="left:${(ES[i] + L) * pps - 6}px" title="끌어서 길이 조절"></span>`;
   };
   // 생성 단위가 겹치면 대사처럼 줄을 나눔 (생성 영상·A1도 같은 줄)
   const uRow = {}; { const ends = []; [...P.units].sort((x, y) => unitRange(x)[0] - unitRange(y)[0]).forEach(u => { const [a, b] = unitRange(u); let r = ends.findIndex(e => e <= a + 1e-3); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = b; uRow[u.key] = r; }); uRow.n = Math.max(1, ends.length); }
@@ -1535,7 +1535,7 @@ function renderTimeline() {
     lane('scn', '씬', scn),
     dlgLane(),
     lane('units', '생성 단위', units + uAdd, uRow.n > 1 ? { h: uRow.n * UH + 6, rh: UH } : {}),
-    lane('thumbs', '3D 프리비즈', C().map((c, i) => thumb(i)).join('')),
+    lane('thumbs', '3D 프리비즈', isShell() ? thumb(0) + `<span class="lanehint" style="left:${Math.round(len(0) * pps) + 10}px">3D 프리비즈 영상 · 이미지를 여기로 끌어다 놓기 — 컷마다 따로 만든 영상은 여러 개를 한꺼번에 놓으면 차례로 컷이 됩니다</span>` : C().map((c, i) => thumb(i)).join('')),
     lane('vref', '연출 레퍼런스', vref),
     lane('gen', 'AI 생성 최종 영상', gen || '<span class="lanehint">AI로 만든 최종 영상(또는 이미지)을 여기로 끌어다 놓기 — 그 자리에 생성 단위가 함께 만들어집니다</span>', uRow.n > 1 ? { h: uRow.n * GH + 6, rh: GH } : {}),
     lane('stl', '상태', P.units.map(u => { const [a, b] = unitRange(u), st = u.status || '대기'; return `<button type="button" class="blk stb su" data-su="${u.id}" style="left:${a * pps + 1}px;width:${Math.max(4, (b - a) * pps - 2)}px;--sc:${STC[st] || 'var(--dim)'}${uRow.n > 1 ? `;top:${3 + uRow[u.key] * 24}px;height:19px;bottom:auto` : ''}" title="${u.id} · ${esc(st)} — 누르면 상태 바꾸기 (이 생성 단위의 컷 전체)"><span class="ln st"><i class="dot"></i><span class="stt">${(b - a) * pps > 90 ? u.id + ' · ' : ''}${esc(st)}</span></span></button>`; }).join('') || '<span class="lanehint">생성 단위를 만들면 단위마다 상태가 여기 나옵니다</span>', { gap: 1, ...(uRow.n > 1 ? { h: uRow.n * 24 + 6, rh: 24 } : {}) }),
@@ -1681,6 +1681,9 @@ function setPrevisUndoable(r) {
   put(after); touch(true); applyVideo(true);
 }
 // 타임라인 끝에 빈 컷 하나 붙이기 (기록 없이 · 생성 영상 · 이미지를 이어 놓다 모자랄 때)
+// 아무것도 안 넣은 컷 하나만 남은 상태 = 빈 3D 프리비즈 줄 (속으로는 컷 하나를 두되 점선 빈칸으로 보임)
+const isShell = () => C().length === 1 && !srcUrl(0) && !C()[0].still && !P.units.length && !['desc', 'shot', 'loc', 'snd', 'prompt', 'notes', 'plan'].some(k => String(C()[0][k] || '').trim()) && !(C()[0].dialog || []).length && !(C()[0].refs || []).length;
+function blankShell(c) { Object.assign(c, { desc: '', shot: '', loc: '', snd: '', dialog: [], cast: [], srcIn: P.previs ? 0 : null, srcOut: P.previs ? 3 : null, len: P.previs ? null : 3, fit: 'speed', status: '대기', tool: '', prompt: '', notes: '', refs: [], plan: '', marks: {}, costume: '' }); delete c.src; delete c.still; delete c.fm; }
 function appendCutCore(L) { const i = C().length - 1, c = C()[i]; const nb = { ...clone(c), id: newCutId(i), desc: '', shot: '', loc: '', snd: '', dialog: [], cast: [], srcIn: null, srcOut: null, src: undefined, still: undefined, fm: undefined, len: r4(L), status: '대기', tool: '', prompt: '', notes: '', refs: [], plan: '', marks: {}, costume: '' }; delete nb.still; C().push(nb); layout(); return nb; }
 async function dropTakesSeq(paths, t0) {
   if (lockGuard('gen') || lockGuard('units')) return;
@@ -2419,7 +2422,7 @@ document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(
 const MON = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('jb-mon2') || '{}') || {}; } catch {} return { mode: ['stack', 'pip', 'side'].includes(o.mode) ? o.mode : 'side', swap: !!o.swap, fx: o.fx ?? 1, fy: o.fy ?? 1, w: o.w ?? .34 }; })();
 const saveMon = () => { try { localStorage.setItem('jb-mon2', JSON.stringify(MON)); } catch {} };
 const monEls = () => { const p = $('pvScreen'), g = $('gvScreen'); return MON.swap ? { prim: g, sec: p } : { prim: p, sec: g }; };
-for (const [id, t] of [['pvScreen', '프리비즈'], ['gvScreen', '생성 영상']]) { const sp = document.createElement('span'); sp.className = 'mlabel'; sp.textContent = t; $(id).appendChild(sp); }
+for (const [id, t] of [['pvScreen', '3D 프리비즈'], ['gvScreen', 'AI 생성 최종 영상']]) { const sp = document.createElement('span'); sp.className = 'mlabel'; sp.textContent = t; $(id).appendChild(sp); }
 function applyMon() {
   const L = $('leftMon'); L.dataset.mon = MON.mode; L.dataset.swap = MON.swap ? '1' : '0';
   const { prim, sec } = monEls(); prim.classList.add('prim'); prim.classList.remove('sec'); sec.classList.add('sec'); sec.classList.remove('prim');

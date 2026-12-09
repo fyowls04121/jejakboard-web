@@ -770,3 +770,7 @@ html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,h
 .arbtn:hover,.arbtn:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);outline:none}.arbtn:active{transform:scale(.97)}
 .arbtn .arshape{display:block;border:1.6px solid currentColor;border-radius:3px;margin:4px 0 6px;opacity:.85}.arbtn b{font-size:15px}.arbtn span:not(.arshape){font-size:12px;opacity:.8}
 @media (max-width:520px){.argrid{grid-template-columns:repeat(2,1fr)}}
+/* 빈 3D 프리비즈 줄: 남아 있는 빈 컷 하나는 점선 빈칸으로 */
+.blk.th.shell{background:transparent!important;border:1.5px dashed color-mix(in srgb,var(--dim) 70%,transparent)!important;box-shadow:none!important}
+.blk.th.shell>*{display:none}
+.blk.th.shell.msel,.blk.th.shell.rsel{border-color:var(--accent)!important}
