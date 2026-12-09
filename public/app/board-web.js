@@ -462,16 +462,21 @@ async function pcConnect() {
 
 /* ================= window.board ================= */
 const B = {};
+B.loadStage = '';
 B.load = async () => {
+  B.loadStage = '브라우저 파일 연결(서비스 워커) 준비';
   await swReady;
+  B.loadStage = '이 브라우저에 저장된 프로젝트 목록 읽기';
   await pcRestore().catch(() => {});
   const last = localStorage.getItem('jb-web-pid');
   // 저장 안 한 새 프로젝트는 다시 열 때(새로고침)만 남기고 나머지는 정리 · 예전 샘플(이전 버전·예전 작품 샘플)도 정리
   const reopen = !SAMPLE && !NEW && !START ? last : null;
   for (const p of await projList()) if ((p.draft && p.id !== reopen) || (isSampleTitle(p.title) && p.title !== SAMPLE_TITLE)) { try { await projDrop(p.id); } catch {} }
   const L = await projList();
+  B.loadStage = '프로젝트 열기';
   if (SAMPLE) { try { return await openSample(); } catch (e) { busy(null); return welcome('샘플을 열지 못했습니다: ' + e.message); } }
   if (NEW) { try { return await createBlank(); } catch (e) { return welcome('새 프로젝트를 만들지 못했습니다: ' + e.message); } }
+  B.loadStage = '';
   if (last && L.some(x => x.id === last) && !START) { try { return await (L.find(x => x.id === last).title === SAMPLE_TITLE ? openSample() : openProject(last)); } catch {} }
   return welcome();
 };
@@ -974,7 +979,13 @@ const swReady = (async () => {
   await navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' });
   await navigator.serviceWorker.ready;
   if (!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 3000); });
-  if (!navigator.serviceWorker.controller) { location.reload(); await new Promise(() => {}); }
+  if (!navigator.serviceWorker.controller) {
+    // 강력 새로 고침(Ctrl+Shift+R)·개발자 도구의 'Bypass for network'는 서비스 워커를 건너뜀 → 한 번만 다시 열고, 그래도 안 되면 알림 (무한 새로 고침 방지)
+    if (sessionStorage.getItem('jb-sw-retry')) { sessionStorage.removeItem('jb-sw-retry'); throw new Error('브라우저가 이 페이지의 파일 연결(서비스 워커)을 건너뛰었습니다. Ctrl+Shift+R(강력 새로 고침) 대신 F5로 새로 고쳐 주세요. 개발자 도구를 열어 두었다면 Application → Service workers의 ‘Bypass for network’를 꺼 주세요.');
+    }
+    sessionStorage.setItem('jb-sw-retry', '1'); location.reload(); await new Promise(() => {});
+  }
+  sessionStorage.removeItem('jb-sw-retry');
 })();
 
 window.board = B;

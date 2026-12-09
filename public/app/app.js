@@ -3387,5 +3387,15 @@ const mbInit = () => api.mbRoots().then(r => { MB.roots = r; mbBar(); mbGo(mbCur
 // 점검용 (개발자 도구에서 상태 확인)
 window.__boardWeb = { snap: () => snapState(), get P() { return P; }, get INFO() { return INFO; }, renderSetPane: () => renderSetPane(), saveNow: k => saveNow(k), toast: (m, t, k) => toast(m, t, k), setTab: t => setTab(t) };
 window.__board = { aud: () => [...AUD.entries()].map(([k, el]) => [k, el.paused, +el.currentTime.toFixed(2)]), sel: () => ({ selReel, selTake, selUnit, selDlg }), C: () => C(), P: () => P, cur: () => cur, ES: () => ES, len: i => len(i), seekE: t => seekE(t), setCut: (i, o) => setCut(i, o), setTab: t => setTab(t), createUnit: (a, b) => createUnit(a, b), selUnit: () => selUnit, renderPlanVideo: (u, rel) => renderPlanVideo(u, rel), draftPrompt: id => draftPrompt(P.units.find(u => u.id === id)), buildExport: id => buildExport(P.units.find(u => u.id === id)), unitCuts: id => unitCuts(P.units.find(u => u.id === id)), MS: () => MS, markMS: () => markMS(), undo: () => undo(), redo: () => redo(), hist: () => [lenUndo.map(h => h.label), lenRedo.map(h => h.label)], tab: () => tab };
-api.load().then(info => { INFO = info; P = info.data; boot2(); mbInit(); if (P.arPick) arPicker(); }).catch(e => { document.body.innerHTML = `<pre style="color:#e26d5a;padding:20px">프로젝트를 열지 못했습니다\n${esc(e.message)}</pre>`; });
+// 열기가 오래 멈추면 빈 화면 대신 어디서 멈췄는지와 빠져나갈 길을 보여 줌
+let loadDone = false;
+const loadWatch = setTimeout(() => { if (loadDone || document.getElementById('wl') || document.getElementById('loadStuck')) return;
+  const d = document.createElement('div'); d.id = 'loadStuck'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(20,24,30,.55)';
+  d.innerHTML = `<div style="max-width:520px;padding:22px 24px;border-radius:14px;background:var(--panel,#2a2f37);color:var(--text,#e8ebf0);box-shadow:0 10px 40px rgba(0,0,0,.4);font-size:14px;line-height:1.6">
+    <b style="font-size:16px">화면을 여는 데 시간이 오래 걸리고 있습니다</b>
+    <p style="margin:8px 0 4px">멈춘 단계: ${esc((api.loadStage) || '시작 준비')}</p>
+    <p style="margin:0 0 14px;opacity:.8">이 사이트를 연 다른 탭이 큰 작업(내보내기 등)을 하고 있으면 끝날 때까지 기다립니다. 다른 탭을 닫고 새로 고쳐 보세요. 그래도 안 되면 시작 화면에서 프로젝트를 다시 고를 수 있습니다.</p>
+    <button type="button" class="btn" onclick="location.reload()">새로 고침</button> <button type="button" class="btn" onclick="location.href='/app/?start'">시작 화면으로</button></div>`;
+  document.body.appendChild(d); }, 12000);
+api.load().then(info => { loadDone = true; clearTimeout(loadWatch); document.getElementById('loadStuck')?.remove(); INFO = info; P = info.data; boot2(); mbInit(); if (P.arPick) arPicker(); }).catch(e => { document.body.innerHTML = `<pre style="color:#e26d5a;padding:20px">프로젝트를 열지 못했습니다\n${esc(e.message)}</pre>`; });
 })();
