@@ -561,12 +561,12 @@ B.addRefPaths = async (group, paths) => {
   return out;
 };
 async function importTakeFiles(unitFolder, files) {
-  files = checkSize(files.filter(f => VIDEO_RE.test(f.name))); if (!files.length) return [];
+  files = checkSize(files.filter(f => VIDEO_RE.test(f.name) || /\.(png|jpe?g|webp)$/i.test(f.name))); if (!files.length) return [];
   if (!(await checkProjectRoom(files.reduce((a, f) => a + f.size, 0)))) return [];
   const out = []; for (const f of files) { const rel = await uniqueRel('생성영상/' + unitFolder + '/' + sanitize(f.name)); await VFS.put(rel, f); out.push({ file: rel, name: baseOf(rel), at: Date.now() }); }
   return out;
 }
-B.importTakes = async folder => importTakeFiles(folder, await pickFiles(ACC_VIDEO, true));
+B.importTakes = async folder => importTakeFiles(folder, await pickFiles(ACC_VIDEO + ',' + ACC_IMAGE, true));
 B.importTakePaths = async (folder, paths) => { const fs = []; for (const p of paths || []) { const x = await fileAt(p); if (!x) continue; if (x.rel && x.rel.startsWith('생성영상/' + folder + '/')) continue; fs.push(new File([x.blob], x.name)); } return importTakeFiles(folder, fs); };
 B.setPrevisPath = async p => {
   const x = await fileAt(p); if (!x || !VIDEO_RE.test(x.name)) throw new Error('영상 파일을 찾을 수 없습니다');
