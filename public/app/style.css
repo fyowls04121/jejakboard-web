@@ -830,3 +830,6 @@ body.cl-dragging,body.cl-dragging *{cursor:grabbing!important;user-select:none!i
 .addcutpop input{width:100%;font:inherit;font-family:var(--mono,monospace);font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
 .addcutpop .acp-n{margin:8px 0 10px;line-height:1.45}
 .addcutpop .acp-b{display:flex;justify-content:flex-end;gap:6px}
+
+/* 프리미어 영상 폴더 주소: 비었거나 잘못되면 표시 */
+.premb.bad input{border-color:var(--warn)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 35%,transparent)}

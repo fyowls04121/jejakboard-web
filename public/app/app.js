@@ -3571,7 +3571,12 @@ function premiereJob(scope) {
 }
 $('bPremiere').onclick = () => { const sc = C()[cur].scene; $('premSceneName').textContent = '(' + sc + ' ' + (P.scenes.find(x => x.id === sc)?.title || '') + ')'; $('premStatus').textContent = ''; try { $('premBase').value = localStorage.getItem('jb-premBase:' + (P.title || '')) || ''; } catch {} $('premModal').hidden = false; };
 $('premCancel').onclick = () => { $('premModal').hidden = true; };
+$('premBase').addEventListener('input', () => { const l = $('premBase').closest('.premb'); if (l) l.classList.remove('bad'); });
 $('premGo').onclick = async () => {
+  const bv = $('premBase').value.trim().replace(/^["']|["']$/g, ''), lab = $('premBase').closest('.premb');
+  const bad = !bv ? '영상 폴더 주소를 먼저 적어 주세요 — 비어 있으면 프리미어가 XML을 열지 못합니다' : !/^([A-Za-z]:[\\/]|\\\\|\/)/.test(bv) ? '영상 폴더 주소는 C:\\… 처럼 드라이브부터 쓴 전체 주소여야 합니다 (탐색기 주소창에서 복사)' : '';
+  if (lab) lab.classList.toggle('bad', !!bad);
+  if (bad) { $('premStatus').innerHTML = `<span class="warn">${bad}</span>`; $('premBase').focus(); return; }
   const scope = document.querySelector('input[name="premScope"]:checked').value;
   $('premGo').disabled = true; $('premStatus').textContent = '만드는 중…';
   const offP = api.on ? api.on('premiere:progress', d => { $('premStatus').textContent = d.msg; }) : null;
@@ -3579,7 +3584,7 @@ $('premGo').onclick = async () => {
   const files = [...new Set(P.units.map(u => u.pick).filter(Boolean))];
   await Promise.all(files.map(f => strips[f] ? null : api.takeStrip(f).then(r => { strips[f] = r || { duration: null, step: 1, frames: [] }; }).catch(() => {})));
   const job = premiereJob(scope);
-  job.base = $('premBase').value.trim(); try { localStorage.setItem('jb-premBase:' + (P.title || ''), job.base); } catch {}
+  job.base = bv; try { localStorage.setItem('jb-premBase:' + (P.title || ''), job.base); } catch {}
   if (!$('premV1').checked) job.v1 = []; if (!$('premV2').checked) job.v2 = []; if ($('premV3') && !$('premV3').checked) job.v3 = []; if ($('premAu') && !$('premAu').checked) job.aud = Array.from({ length: AMAX }, () => []); if (!$('premMk').checked) job.markers = [];
   try {
     const r = await api.exportPremiere(job);

@@ -859,8 +859,8 @@ B.exportPremiere = async job => {
     }
   }
   let clipN = 0;
-  // 영상 경로: ZIP을 푼 폴더 기준 상대 경로 → 프리미어에서 ‘미디어 연결’로 첫 파일만 찾아 주면 나머지는 자동으로 연결됨
-  // 영상 폴더 주소를 적었으면 그 폴더 기준 절대 경로 → 프리미어가 가져오자마자 영상을 찾음. 없으면 XML 기준 상대 경로 (미디어 연결 한 번)
+  // 영상 경로: 적어 준 영상 폴더 주소 기준 절대 경로 (file://localhost/C%3a/…) — 프리미어 2024는 상대 경로(../)면 가져오기를 아무 말 없이 건너뜀
+  // 주소가 없을 때만 상대 경로 (화면에서는 주소 없이 만들 수 없게 막음)
   const BASE = String(job.base || '').trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/').replace(/\/+$/, '');
   const encSeg = s => /^[A-Za-z]:$/.test(s) ? s[0] + '%3a' : encodeURIComponent(s);
   const pathUrl = rel => BASE ? 'file://localhost/' + BASE.replace(/^\/+/, '').split('/').map(encSeg).join('/') + '/' + rel.split('/').map(encodeURIComponent).join('/') : '../' + rel.split('/').map(encodeURIComponent).join('/');
