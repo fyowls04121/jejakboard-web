@@ -2071,6 +2071,57 @@ function splitCutAt(i, t) {
   layout(); P.units.forEach((x, k) => { x.a = posToAnchor(uPos[k][0]); x.b = posToAnchor(uPos[k][1]); });
   return true;
 }
+// 컷 잇기: 잘못 자른 두 컷을 하나로 — 같은 영상이 끊김 없이 이어질 때만 (빈 컷끼리는 언제나)
+function joinWhy(i) {
+  const a = C()[i], b = C()[i + 1]; if (!a || !b) return '뒤에 이을 컷이 없습니다';
+  const sa = hasSrc(i), sb = hasSrc(i + 1);
+  if (!sa && !sb) return (a.still || b.still) && JSON.stringify(a.still || null) !== JSON.stringify(b.still || null) ? '다른 이미지가 들어간 컷입니다' : null;
+  if (sa !== sb) return '한쪽에만 영상이 있는 컷입니다';
+  if (srcRel(i) !== srcRel(i + 1)) return '서로 다른 영상의 컷입니다';
+  if (fit(i) !== fit(i + 1)) return '길이 맞추는 방식이 다른 컷입니다';
+  if (Math.abs(a.srcOut - b.srcIn) > FR * 1.5) return '영상이 이어지지 않는 컷입니다 (사이가 빠졌거나 순서가 바뀜)';
+  if (fit(i) === 'hold' && len(i) > srcLen(i) + FR * 1.5) return '앞 컷 끝이 멈춘 화면이라 이을 수 없습니다';
+  return null;
+}
+function joinMarks(A, B, f) {
+  const out = {}, ks = p => hasKeys(p) ? p.keys : [{ t: 0, x: p.x, y: p.y, a: p.a }, { t: 1, x: p.x, y: p.y, a: p.a }];
+  for (const k of new Set([...Object.keys(A || {}), ...Object.keys(B || {})])) {
+    const pa = A && A[k], pb = B && B[k];
+    if (!pa || !pb) { out[k] = clone(pa || pb); continue; }
+    if (!hasKeys(pa) && !hasKeys(pb) && pa.x === pb.x && pa.y === pb.y && pa.a === pb.a) { out[k] = clone(pa); continue; }
+    const ka = ks(pa).map(q => ({ ...q, t: +(q.t * f).toFixed(4) })), kb = ks(pb).map(q => ({ ...q, t: +(f + q.t * (1 - f)).toFixed(4) }));
+    const la = ka[ka.length - 1], fb = kb[0]; if (fb && la && Math.abs(fb.t - la.t) < 1e-3 && fb.x === la.x && fb.y === la.y && fb.a === la.a) kb.shift();
+    const keys = [...ka, ...kb]; out[k] = { ...clone(pa), x: keys[0].x, y: keys[0].y, a: keys[0].a, keys };
+  }
+  return out;
+}
+function joinCutCore(i) { // 기록 없이 i번과 i+1번 컷을 하나로 (앞 컷 번호가 남음)
+  const a = C()[i], b = C()[i + 1], La = len(i), Lb = len(i + 1), uPos = P.units.map(x => unitRange(x));
+  const dPos = (P.dlg || []).map(d => d.t0 == null ? dlgRange(d) : null);
+  a.marks = joinMarks(a.marks, b.marks, La / (La + Lb));
+  if (hasSrc(i)) a.srcOut = b.srcOut;
+  a.len = r4(La + Lb);
+  a.dialog = [...(a.dialog || []), ...(b.dialog || [])];
+  const skip = new Set(['id', 'srcIn', 'srcOut', 'len', 'marks', 'dialog', 'status', 'fit', 'src', 'still']);
+  for (const k of Object.keys(b)) { if (skip.has(k)) continue; const va = a[k], vb = b[k];
+    if (Array.isArray(va) && Array.isArray(vb)) { const seen = new Set(va.map(v => JSON.stringify(v))); a[k] = [...va, ...vb.filter(v => !seen.has(JSON.stringify(v)))]; }
+    else if (va == null || va === '') a[k] = clone(vb); }
+  if (!hasLinked({ c: a.id })) for (const x of P.audio || []) if (x.link && x.link.c === b.id) x.link.c = a.id;
+  MS.cuts.delete(b.id); C().splice(i + 1, 1); layout();
+  { const S = srcLen(i); if (S != null && Math.abs(a.len - S) < FR / 2) a.len = null; }
+  layout(); P.units.forEach((x, k) => { x.a = posToAnchor(uPos[k][0]); x.b = posToAnchor(uPos[k][1]); });
+  (P.dlg || []).forEach((d, k) => { if (dPos[k]) { d.a = posToAnchor(dPos[k][0]); d.b = posToAnchor(dPos[k][1]); } });
+}
+function joinCuts(ids) { // 고른 컷들(이웃끼리)을 하나로 — 이을 수 없는 곳은 건너뜀
+  if (lockGuard('previs')) return;
+  const idx = ids.map(id => C().findIndex(c => c.id === id)).filter(i => i >= 0).sort((p, q) => p - q); if (!idx.length) return;
+  const pairs = idx.length === 1 ? [idx[0]] : idx.slice(0, -1).filter((v, k) => idx[k + 1] === v + 1);
+  const ok = pairs.filter(i => !joinWhy(i)); if (!ok.length) return toast('이을 수 없습니다: ' + (joinWhy(pairs[0]) || '이웃한 컷을 고르세요'), 4000);
+  const first = C()[ok[0]].id; histBefore('컷 잇기');
+  for (const i of ok.slice().reverse()) joinCutCore(i);
+  touch(true); renderTimeline(); renderPane(); applyVideo(true);
+  toast(`컷 ${ok.length + 1}개를 하나로 이었습니다 → ${first}${ok.length < pairs.length ? ` (이을 수 없는 ${pairs.length - ok.length}곳은 그대로)` : ''} · Ctrl+Z로 되돌리기`, 4000);
+}
 // 컷 삭제: 컷을 시나리오에서 빼고 뒤를 당김 (생성 단위는 컷을 따라가고, 뒤쪽 대사·오디오도 같은 만큼 당김)
 function cutRemoveCore(i) { // 기록 없이 컷 하나 빼고 뒤를 당김
   const A = ES[i], L = len(i), uPos = P.units.map(x => unitRange(x));
@@ -2201,6 +2252,29 @@ function tlPaste(o = {}) { // o.T: 붙일 시간 · o.keep: 원래 줄 그대로
 function splitUnitAt(u, t) { if (u.lock) return false; const [a, b] = unitRange(u); if (t < a + FR || t > b - FR) return false; const nu = clone(u); nu.key = ukey(); nu.id = u.id + '_'; nu.a = posToAnchor(t); nu.b = u.b; nu.tin = r4((u.tin || 0) + (t - a)); u.b = posToAnchor(t); P.units.push(nu); return true; }
 function splitDlgAt(d, t) { const [a, b] = dlgRange(d); if (t < a + FR || t > b - FR) return false; const nd = clone(d); nd.key = 'd' + ukey(); d.t1 = r4(t); nd.t0 = r4(t); nd.t1 = r4(b); P.dlg.push(nd); return true; }
 function splitAudAt(x, t) { if (t < x.t0 + FR || t > x.t1 - FR) return false; const nx = clone(x); nx.key = 'a' + ukey(); delete x.link; delete nx.link; nx.in = r4((x.in || 0) + (t - x.t0) * (x.rate || 1)); nx.t0 = r4(t); x.t1 = r4(t); P.audio.push(nx); return true; } // 자르면 영상과의 연결은 풀림
+// 오디오(연출 레퍼런스 포함) 잇기: 같은 줄·같은 파일이 빈틈 없이 이어지는 이웃 클립
+function audNext(x, dir) { // dir 1: 뒤, -1: 앞
+  return (P.audio || []).find(y => y !== x && y.tr === x.tr && y.file === x.file && Math.abs((y.rate || 1) - (x.rate || 1)) < 1e-3 && (y.row || 0) === (x.row || 0) &&
+    (dir > 0 ? Math.abs(y.t0 - x.t1) < FR * 1.5 && Math.abs((y.in || 0) - ((x.in || 0) + (x.t1 - x.t0) * (x.rate || 1))) < FR * 1.5
+             : Math.abs(x.t0 - y.t1) < FR * 1.5 && Math.abs((x.in || 0) - ((y.in || 0) + (y.t1 - y.t0) * (y.rate || 1))) < FR * 1.5)) || null;
+}
+const joinAudIt = x => [[-1, '앞'], [1, '뒤']].filter(([d]) => audNext(x, d)).map(([d, w]) => ({ label: `⛓ ${w} 클립과 하나로 잇기`, fn: () => joinAud(x, d) }));
+function joinAud(x, dir) {
+  const y = audNext(x, dir); if (!y) return toast('이어 붙일 수 있는 이웃 클립이 없습니다 (같은 파일을 잘라 붙어 있는 클립만)', 3500);
+  if (lockGuard('a' + x.tr)) return;
+  const [p, q] = dir > 0 ? [x, y] : [y, x]; histBefore('클립 잇기');
+  p.t1 = q.t1; delete p.link;
+  P.audio = P.audio.filter(z => z !== q); MS.auds.delete(q.key);
+  touch(true); layout(); renderTimeline(); applyVideo(true); toast('클립 두 개를 하나로 이었습니다 (Ctrl+Z로 되돌리기)');
+}
+// 생성 영상 조각 잇기: 자른 곳을 없앰 — 옆 조각이 지운 조각이면 되살려 이음
+function joinGen(u, i, dir) {
+  const tk = tkOf(u), ps = gPieces(u), p = ps[i], q = ps[i + dir]; if (!tk || !p || !q) return false;
+  const o = takeRange(u)[0] - (u.tin || 0), lo = Math.min(p.a, q.a) - o, hi = Math.max(p.b, q.b) - o;
+  tk.sp = (tk.sp || []).filter(s => s <= lo + 1e-3 || s >= hi - 1e-3);
+  tk.gaps = (tk.gaps || []).filter(([x, y]) => !(x >= lo - 1e-3 && y <= hi + 1e-3));
+  if (!tk.sp.length) delete tk.sp; if (!tk.gaps.length) delete tk.gaps; return true;
+}
 function razorAt(e) {
   const t = razorT(e), all = e.shiftKey, trk = e.target.closest('.trk'); if (!trk && !all) return;
   const kind = all ? 'all' : trk.classList.contains('thumbs') || trk.classList.contains('stl') ? 'previs' : trk.classList.contains('aud1') && e.target.closest('.blk.au[data-ak]') ? 'a1' : trk.classList.contains('gen') || trk.classList.contains('aud1') ? 'gen' : trk.classList.contains('units') ? 'unit' : trk.classList.contains('dlgs') ? 'dlg' : trk.classList.contains('vref') ? 'a0' : trk.classList.contains('aud2') ? 'a2' : trk.classList.contains('aud3') ? 'a3' : null;
@@ -2286,9 +2360,9 @@ $('tlInner').addEventListener('contextmenu', e => {
     return;
   }
   const th = e.target.closest('.trk.thumbs .blk[data-i]');
-  if (th) { const c = C()[+th.dataset.i], i = +th.dataset.i, sel = MS.cuts.has(c.id) && MS.cuts.size > 1 ? C().filter(x => MS.cuts.has(x.id)) : [c]; const lk = sel.map(x => ({ c: x.id })).filter(l => linkSpan({ link: l }) && !hasLinked(l)); return openMenu(X, Y, `${c.id} (프리비즈)`, [...delIt('cut', c.id, '컷 삭제 — 뒤가 당겨짐'), ...(lk.length ? [{ label: `🔊 ${sel.length > 1 ? `고른 컷 ${lk.length}개의 ` : ''}영상 소리를 오디오 줄에 넣기`, fn: () => linkAudioFor(lk) }] : []), renIt(c, c.id, '3D 프리비즈 클립'), ...(sel.some(x => canAutoSplit(C().indexOf(x))) ? [{ label: `✂ 장면이 바뀌는 곳마다 컷 자동 나누기${sel.length > 1 ? ` (고른 컷 ${sel.length}개)` : ''}`, fn: () => autoSplitCuts(sel.map(x => C().indexOf(x))) }] : []), ...((hasSrc(i) && srcUrl(i)) || c.still ? fitMenu(c, c.id) : []), ...(hasSrc(i) ? [{ label: '3D 프리비즈만 빼기 (컷은 남기고 검은 화면)', fn: () => deleteReel(i) }] : []), ...(c.still ? [{ label: '넣은 이미지 빼기', fn: () => { if (lockGuard('previs')) return; histBefore(`${c.id} 이미지 빼기`); delete c.still; touch(); re(); applyVideo(true); } }] : []), { sep: 1 }, ...pal(labelCut(c), 'cut', c), { sep: 1 }, lockIt]); }
+  if (th) { const c = C()[+th.dataset.i], i = +th.dataset.i, sel = MS.cuts.has(c.id) && MS.cuts.size > 1 ? C().filter(x => MS.cuts.has(x.id)) : [c]; const lk = sel.map(x => ({ c: x.id })).filter(l => linkSpan({ link: l }) && !hasLinked(l)); return openMenu(X, Y, `${c.id} (프리비즈)`, [...delIt('cut', c.id, '컷 삭제 — 뒤가 당겨짐'), ...(lk.length ? [{ label: `🔊 ${sel.length > 1 ? `고른 컷 ${lk.length}개의 ` : ''}영상 소리를 오디오 줄에 넣기`, fn: () => linkAudioFor(lk) }] : []), renIt(c, c.id, '3D 프리비즈 클립'), ...(() => { if (sel.length > 1) { const ix = sel.map(x => C().indexOf(x)).sort((p, q) => p - q), nb = ix.slice(0, -1).some((v, k) => ix[k + 1] === v + 1); return [{ label: `⛓ 고른 컷 ${sel.length}개 하나로 잇기`, dis: !nb, fn: () => joinCuts(sel.map(x => x.id)) }]; } const wb = joinWhy(i), wa = i > 0 ? joinWhy(i - 1) : '앞에 이을 컷이 없습니다'; return [{ label: wa ? `⛓ 앞 컷과 잇기 — ${wa}` : `⛓ 앞 컷(${C()[i - 1].id})과 하나로 잇기`, dis: !!wa, fn: () => joinCuts([C()[i - 1].id, c.id]) }, { label: wb ? `⛓ 뒤 컷과 잇기 — ${wb}` : `⛓ 뒤 컷(${C()[i + 1].id})과 하나로 잇기`, dis: !!wb, fn: () => joinCuts([c.id, C()[i + 1].id]) }]; })(), ...(sel.some(x => canAutoSplit(C().indexOf(x))) ? [{ label: `✂ 장면이 바뀌는 곳마다 컷 자동 나누기${sel.length > 1 ? ` (고른 컷 ${sel.length}개)` : ''}`, fn: () => autoSplitCuts(sel.map(x => C().indexOf(x))) }] : []), ...((hasSrc(i) && srcUrl(i)) || c.still ? fitMenu(c, c.id) : []), ...(hasSrc(i) ? [{ label: '3D 프리비즈만 빼기 (컷은 남기고 검은 화면)', fn: () => deleteReel(i) }] : []), ...(c.still ? [{ label: '넣은 이미지 빼기', fn: () => { if (lockGuard('previs')) return; histBefore(`${c.id} 이미지 빼기`); delete c.still; touch(); re(); applyVideo(true); } }] : []), { sep: 1 }, ...pal(labelCut(c), 'cut', c), { sep: 1 }, lockIt]); }
   const gb = e.target.closest('.trk.gen .blk[data-u]');
-  if (gb) { const u = P.units.find(x => x.id === gb.dataset.u); if (!u) return; return openMenu(X, Y, `${u.id} AI 생성 최종 영상`, [...(u.pick ? delIt('gen', u.key, 'AI 생성 최종 영상 빼기 (파일은 남음)') : []), ...(u.pick ? (() => { const tk = (u.takes || []).find(t => t.file === u.pick); return tk ? [renIt(tk, u.id + ' · ' + tk.name, 'AI 생성 최종 영상'), ...(tk.sp || tk.gaps ? [{ label: '↺ 생성 영상 자른 곳·지운 조각 모두 되돌리기', fn: () => { if (lockGuard('gen')) return; histBefore(`${u.id} 생성 영상 자르기 되돌리기`); delete tk.sp; delete tk.gaps; GP = null; touch(); re(); applyVideo(true); } }] : []), ...(u.noAudio && !isImgF(tk.file) ? [{ label: '🔈 소리 다시 넣기 (A1)', fn: () => { if (lockGuard('a1')) return; histBefore(`${u.id} 소리 다시 넣기`); delete u.noAudio; touch(); re(); applyVideo(true); } }] : [])] : []; })() : []), ...(u.pick ? fitMenu(u, u.id + ' 생성 영상') : []), ...pal(labelGen(u), 'gen', u), { sep: 1 }, lockIt]); }
+  if (gb) { const u = P.units.find(x => x.id === gb.dataset.u); if (!u) return; return openMenu(X, Y, `${u.id} AI 생성 최종 영상`, [...(u.pick ? delIt('gen', u.key, 'AI 생성 최종 영상 빼기 (파일은 남음)') : []), ...(u.pick ? (() => { const tk = (u.takes || []).find(t => t.file === u.pick); return tk ? [renIt(tk, u.id + ' · ' + tk.name, 'AI 생성 최종 영상'), ...(() => { const gi = gb.dataset.gp != null ? +gb.dataset.gp : null, ps = gPieces(u); if (gi == null || ps.length < 2) return []; const jl = d => { const q = ps[gi + d]; if (!q) return null; return { label: `⛓ ${d < 0 ? '앞' : '뒤'} 조각과 하나로 잇기${q.gone ? ' (지운 조각 되살림)' : ''}`, fn: () => { if (lockGuard('gen')) return; histBefore(`${u.id} 생성 영상 조각 잇기`); joinGen(u, gi, d); GP = null; touch(); re(); applyVideo(true); toast('조각을 하나로 이었습니다 (Ctrl+Z로 되돌리기)'); } }; }; return [jl(-1), jl(1)].filter(Boolean); })(), ...(tk.sp || tk.gaps ? [{ label: '↺ 생성 영상 자른 곳·지운 조각 모두 되돌리기', fn: () => { if (lockGuard('gen')) return; histBefore(`${u.id} 생성 영상 자르기 되돌리기`); delete tk.sp; delete tk.gaps; GP = null; touch(); re(); applyVideo(true); } }] : []), ...(u.noAudio && !isImgF(tk.file) ? [{ label: '🔈 소리 다시 넣기 (A1)', fn: () => { if (lockGuard('a1')) return; histBefore(`${u.id} 소리 다시 넣기`); delete u.noAudio; touch(); re(); applyVideo(true); } }] : [])] : []; })() : []), ...(u.pick ? fitMenu(u, u.id + ' 생성 영상') : []), ...pal(labelGen(u), 'gen', u), { sep: 1 }, lockIt]); }
   const ub = e.target.closest('.trk.units .blk[data-u]');
   if (ub) {
     const u = P.units.find(x => x.id === ub.dataset.u); if (!u) return; const cur0 = u.status || '대기';
@@ -2299,7 +2373,7 @@ $('tlInner').addEventListener('contextmenu', e => {
     return openMenu(X, Y, '생성 단위', [{ label: `＋ 여기에 생성 단위 추가 (${limOf(curTool()).pr.name})`, fn: () => addUnitAt(t) }, { label: sp ? `＋ 선택한 구간으로 생성 단위 만들기 (${fs2(sp[1] - sp[0])}초)` : '＋ 선택한 구간으로 만들기 — 먼저 끌어서 고르기', dis: !sp, fn: addUnitFromSel }, { sep: 1 }, lockIt]);
   }
   const vb = e.target.closest('.trk.vref .blk.au[data-ak]');
-  if (vb) { const x = (P.audio || []).find(y => y.key === vb.dataset.ak); if (!x) return; return openMenu(X, Y, x.name, [...delIt('aud', x.key, '연출 레퍼런스 삭제'), ...(!isImgF(x.file) && !hasLinked({ v: x.key }) ? [{ label: '🔊 이 영상 소리를 오디오 줄에 넣기', fn: () => linkAudioFor([{ v: x.key }]) }] : []), renIt(x, x.name, '연출 레퍼런스'), ...fitMenu(x, x.name), { sep: 1 }, ...pal(labelAud(x), 'aud', x), { sep: 1 }, lockIt]); }
+  if (vb) { const x = (P.audio || []).find(y => y.key === vb.dataset.ak); if (!x) return; return openMenu(X, Y, x.name, [...delIt('aud', x.key, '연출 레퍼런스 삭제'), ...(!isImgF(x.file) && !hasLinked({ v: x.key }) ? [{ label: '🔊 이 영상 소리를 오디오 줄에 넣기', fn: () => linkAudioFor([{ v: x.key }]) }] : []), renIt(x, x.name, '연출 레퍼런스'), ...joinAudIt(x), ...fitMenu(x, x.name), { sep: 1 }, ...pal(labelAud(x), 'aud', x), { sep: 1 }, lockIt]); }
   if (e.target.closest('.trk.vref')) return openMenu(X, Y, '연출 레퍼런스 줄', [lockIt, { sep: 1 }, { label: '참고 영상은 왼쪽 파일 패널이나 탐색기에서 여기로 끌어다 놓으세요', dis: true }]);
   const mbtn = e.target.closest('.trk.aud');
   if (mbtn) {
@@ -2307,7 +2381,7 @@ $('tlInner').addEventListener('contextmenu', e => {
     const muteIt = { label: mu ? `🔈 ${TRNAME[tk]} 소리 켜기` : `🔇 ${TRNAME[tk]} 음소거`, fn: () => { histBefore(`${TRNAME[tk]} ${mu ? '소리 켜기' : '음소거'}`); P.amute = { ...(P.amute || {}), [tk]: !mu }; touch(); re(); applyVideo(true); } };
     const a1b = e.target.closest('.blk.a1[data-u]'), ab = e.target.closest('.blk.au[data-ak]');
     if (a1b) { const u = P.units.find(x => x.id === a1b.dataset.u); if (!u) return; return openMenu(X, Y, `${u.id} 생성 영상 소리`, [...(MS.a1.has(u.key) && msSize() > 1 ? delIt('a1', u.key, '') : []), ...(() => { const tk = (u.takes || []).find(t => t.file === u.pick); return tk ? [renIt(tk, u.id + ' · ' + tk.name, 'AI 생성 최종 영상')] : []; })(), ...(u.noAudio ? [{ label: '🔈 소리 다시 넣기', fn: () => { if (lockGuard('a1')) return; histBefore(`${u.id} 소리 다시 넣기`); delete u.noAudio; touch(); re(); applyVideo(true); } }] : [{ label: '소리 빼기', fn: () => { if (lockGuard('a1')) return; histBefore(`${u.id} 소리 빼기`); u.noAudio = true; touch(); re(); applyVideo(true); } }]), { sep: 1 }, ...pal(labelA1(u), 'a1', u), { sep: 1 }, muteIt, lockIt]); }
-    if (ab) { const x = (P.audio || []).find(y => y.key === ab.dataset.ak); if (!x) return; return openMenu(X, Y, x.cname || x.name, [...delIt('aud', x.key, '오디오 삭제'), renIt(x, x.name, '오디오'), { label: '내려받기', fn: () => api.mbReveal(INFO.dir + (mbSep ? mbSep() : '\\') + x.file.split('/').join(mbSep ? mbSep() : '\\')) }, { sep: 1 }, ...pal(labelAud(x), 'aud', x), { sep: 1 }, muteIt, lockIt]); }
+    if (ab) { const x = (P.audio || []).find(y => y.key === ab.dataset.ak); if (!x) return; return openMenu(X, Y, x.cname || x.name, [...delIt('aud', x.key, '오디오 삭제'), renIt(x, x.name, '오디오'), ...joinAudIt(x), { label: '내려받기', fn: () => api.mbReveal(INFO.dir + (mbSep ? mbSep() : '\\') + x.file.split('/').join(mbSep ? mbSep() : '\\')) }, { sep: 1 }, ...pal(labelAud(x), 'aud', x), { sep: 1 }, muteIt, lockIt]); }
     const allL = allVideoLinks().filter(l => !hasLinked(l));
     return openMenu(X, Y, TRNAME[tk], [muteIt, lockIt, { sep: 1 }, { label: allL.length ? `🔊 3D 프리비즈 · 연출 레퍼런스 영상 소리 모두 넣기 (${allL.length}개)` : '🔊 영상 소리는 모두 들어가 있습니다', dis: !allL.length, fn: () => linkAudioFor(allL) }, ...(tk !== 'a1' ? [{ label: '오디오는 왼쪽 파일 패널이나 탐색기에서 여기로 끌어다 놓으세요', dis: true }] : [])]);
   }
@@ -3610,7 +3684,7 @@ function mbDrop(e) { const ps = [...(e.dataTransfer?.files || [])].map(f => api.
 const mbInit = () => api.mbRoots().then(r => { MB.roots = r; mbBar(); mbGo(mbCur(), { push: false }); }).catch(err => { $('mbGrid').innerHTML = `<div class="mb-empty">폴더 목록을 불러오지 못했습니다: ${esc(err.message)}</div>`; });
 // 점검용 (개발자 도구에서 상태 확인)
 window.__boardWeb = { snap: () => snapState(), get P() { return P; }, get INFO() { return INFO; }, renderSetPane: () => renderSetPane(), saveNow: k => saveNow(k), toast: (m, t, k) => toast(m, t, k), setTab: t => setTab(t) };
-window.__board = { aud: () => [...AUD.entries()].map(([k, el]) => [k, el.paused, +el.currentTime.toFixed(2)]), sel: () => ({ selReel, selTake, selUnit, selDlg }), C: () => C(), P: () => P, cur: () => cur, ES: () => ES, len: i => len(i), seekE: t => seekE(t), setCut: (i, o) => setCut(i, o), setTab: t => setTab(t), createUnit: (a, b) => createUnit(a, b), selUnit: () => selUnit, renderPlanVideo: (u, rel) => renderPlanVideo(u, rel), draftPrompt: id => draftPrompt(P.units.find(u => u.id === id)), buildExport: id => buildExport(P.units.find(u => u.id === id)), unitCuts: id => unitCuts(P.units.find(u => u.id === id)), MS: () => MS, markMS: () => markMS(), undo: () => undo(), redo: () => redo(), hist: () => [lenUndo.map(h => h.label), lenRedo.map(h => h.label)], tab: () => tab };
+window.__board = { jn: { joinCuts, joinWhy, joinGen, joinAud, audNext, splitCutAt, splitGenAt, splitAudAt, gPieces }, aud: () => [...AUD.entries()].map(([k, el]) => [k, el.paused, +el.currentTime.toFixed(2)]), sel: () => ({ selReel, selTake, selUnit, selDlg }), C: () => C(), P: () => P, cur: () => cur, ES: () => ES, len: i => len(i), seekE: t => seekE(t), setCut: (i, o) => setCut(i, o), setTab: t => setTab(t), createUnit: (a, b) => createUnit(a, b), selUnit: () => selUnit, renderPlanVideo: (u, rel) => renderPlanVideo(u, rel), draftPrompt: id => draftPrompt(P.units.find(u => u.id === id)), buildExport: id => buildExport(P.units.find(u => u.id === id)), unitCuts: id => unitCuts(P.units.find(u => u.id === id)), MS: () => MS, markMS: () => markMS(), undo: () => undo(), redo: () => redo(), hist: () => [lenUndo.map(h => h.label), lenRedo.map(h => h.label)], tab: () => tab };
 // 이미 넣어 둔 파일 형식 검사 — 열고 몇 초 뒤 뒤에서 조용히 (처음 한 번만 오래 걸리고, 그다음부터는 새 파일만 봄)
 async function scanOldMedia() {
   if (!api.scanMedia) return;
