@@ -895,7 +895,6 @@ ${scenLocked() ? `  <section class="panel">
       <div class="whorow"><input class="dwho" data-df="who" list="whoList" value="${esc(d.who)}" placeholder="누가" style="color:${whoColor(d.who)}"><button type="button" class="btn sm" data-dwho="${d.key}" title="등장인물에서 고르기">▾</button></div>
       <textarea class="dtext" data-df="text" rows="${Math.max(1, String(d.text || '').split('\n').length)}" placeholder="대사 — Shift+Enter · Ctrl+Enter로 줄바꿈 (다른 언어나 번역도 아랫줄에 자유롭게)">${esc(d.text)}</textarea>
       <button class="btn sm danger ghostbtn" type="button" data-ddel="${d.key}" title="이 대사 지우기">지우기</button></div>`).join('') || '<p class="note">이 컷에서 시작하는 대사가 없습니다.</p>'}</div><datalist id="whoList">${charNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-    <div class="savebar"><span class="note">적는 대로 이 브라우저에 바로 저장됩니다</span><span class="spacer"></span><button class="btn primary" type="button" data-csave>저장</button><button class="btn" type="button" data-clock>${LOCK_ON} 잠그기</button></div>
   </section>
 `}  <section class="panel">
     <h3>배치도 <span class="spacer"></span>${planLocked() ? '' : '<button class="btn sm primary" type="button" data-csave title="지금 내용을 저장합니다 (Ctrl+S)">저장</button>'}<button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '인물·카메라 위치를 고치려면 누르세요' : '저장하고 잠가서 실수로 고치지 않게 합니다'}">${planLocked() ? LOCK_ON + ' 잠김 · 눌러서 고치기' : LOCK_ON + ' 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
@@ -910,7 +909,6 @@ ${scenLocked() ? `  <section class="panel">
   $('cScenLock').onclick = () => { const was = scenLocked(); P.lockScen = !was; mksCache = null; touch(true); renderCutPane(); const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; if (!was) saveNow(); toast(was ? '잠금을 풀었습니다 — 고친 다음 ‘저장’ · ‘잠그기’를 누르세요 (적는 대로 바로 저장도 됩니다)' : '저장하고 잠갔습니다'); };
   if ($('cAddCut')) $('cAddCut').onclick = () => addCutAfter(cur);
   pane.querySelectorAll('[data-csave]').forEach(b => b.onclick = () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); saveNow('manual'); });
-  pane.querySelectorAll('[data-clock]').forEach(b => b.onclick = () => $('cScenLock').click());
   if ($('cScene')) $('cScene').onchange = e => setCutScene(cur, e.target.value);
   if ($('cSceneTitle')) $('cSceneTitle').oninput = e => { let s0 = (P.scenes = P.scenes || []).find(x => x.id === c.scene); if (!s0) P.scenes.push(s0 = { id: c.scene, title: '', costume: '' }); hOnce0(); s0.title = e.target.value; touch(); renderScenes(); };
   if ($('cSceneTitle')) $('cSceneTitle').onchange = () => { const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; };
