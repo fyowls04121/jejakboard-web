@@ -108,7 +108,10 @@ async function mediaProblem(blob, name) {
   if (!(await playTest(blob, kind))) return kind === 'audio' ? '이 브라우저에서 재생할 수 없는 소리 형식입니다' : '이 브라우저에서 재생할 수 없는 영상 형식(코덱)입니다';
   // 내보내기(생성 패키지 · 프리미어 · 프리비즈 잘라 붙이기)에서 쓰는 변환기로 첫 장면을 실제로 풀어 봄
   const sel = kind === 'audio' ? ['-map', '0:a:0', '-t', '0.2'] : ['-map', '0:v:0', '-frames:v', '1'];
-  let r; try { r = await runFF(['-i', '/in/src', ...sel, '-f', 'null', '-'], { src: blob }, [], { allowFail: true }); } catch { return null; } // 변환기를 못 불러온 경우는 막지 않음
+  const probe = async () => { try { return await runFF(['-i', '/in/src', ...sel, '-f', 'null', '-'], { src: blob }, [], { allowFail: true }); } catch { return null; } };
+  const read = x => !!x && /Input #0/.test(x.logs.join('\n')); // 변환기가 파일을 실제로 열었는지
+  let r = await probe(); if (!r) return null; // 변환기를 못 불러온 경우는 막지 않음
+  if (!read(r)) { ffKill(); r = await probe(); if (!read(r)) return null; } // 앞 작업(생성 패키지 등) 뒤 변환기가 엉킨 경우: 새로 띄워 한 번 더 — 그래도 못 열면 파일 탓이 아니므로 막지 않음
   // 종료 코드는 앞서 실패한 작업 뒤에 틀리게 나올 수 있어서 로그로 판정 (실제로 풀린 장면·소리가 있고 오류 줄이 없어야 통과)
   const L = r.logs.join('\n'), head = L.split(/Output #0/)[0];
   const bad = /Error while decoding|Could not find codec|not found|Invalid data found|does not contain any stream|matches no streams/i.test(L);
