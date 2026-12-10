@@ -1879,8 +1879,11 @@ function showDropGhost(e, d) {
 }
 let dropHi = null;
 const clearDropHi = () => { if (dropHi) dropHi.classList.remove('drop-hi'); dropHi = null; clearDropGhost(); };
+// 끄는 동안 브라우저에 따라 e.target이 body로 오는 경우가 있어(dragenter를 안 받으면) 실제 커서 아래 요소로 바로잡음
+function dropAim(e) { if (!(e.clientX || e.clientY)) return; const el = document.elementFromPoint(e.clientX, e.clientY); if (el && el !== e.target) try { Object.defineProperty(e, 'target', { value: el, configurable: true }); } catch {} }
+document.addEventListener('dragenter', e => { if (hasFiles(e)) e.preventDefault(); });
 document.addEventListener('dragover', e => {
-  if (!hasFiles(e)) return; e.preventDefault();
+  if (!hasFiles(e)) return; e.preventDefault(); dropAim(e);
   if (e.target.closest('#mb')) { if (fromMB(e)) { const t = mbMoveTarget(e); e.dataTransfer.dropEffect = t ? 'move' : 'none'; const el = t && t.el; if (el !== dropHi) { clearDropHi(); if (el) { el.classList.add('drop-hi'); dropHi = el; } } return; } e.dataTransfer.dropEffect = 'copy'; const g = $('mbGrid'); if (g !== dropHi) { clearDropHi(); g.classList.add('drop-hi'); dropHi = g; } return; }
   if (dragImgOnly(e) && !mediaTrkOf(e)) { const tg = imgTarget(e); e.dataTransfer.dropEffect = tg ? 'copy' : 'none'; const hi = tg ? (e.target.closest('#pane-lib [data-refg]') || e.target.closest('#pane-lib,#pane-cut') || (tg.cut >= 0 && tlEl.querySelector(`.blk.th[data-i="${tg.cut}"]`))) : null; if (hi !== dropHi) { clearDropHi(); if (hi) { hi.classList.add('drop-hi'); dropHi = hi; } } return; }
   const d = dropTarget(e); e.dataTransfer.dropEffect = d && d.kind !== 'none' ? 'copy' : 'none';
@@ -1891,7 +1894,7 @@ document.addEventListener('dragover', e => {
 document.addEventListener('dragend', () => { DRAGI = null; clearDropHi(); });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) clearDropHi(); });
 document.addEventListener('drop', async e => {
-  if (!hasFiles(e)) return; e.preventDefault(); clearDropHi();
+  if (!hasFiles(e)) return; e.preventDefault(); dropAim(e); clearDropHi();
   if (e.target.closest('#mb')) { if (!fromMB(e)) mbDrop(e); else { const t = mbMoveTarget(e); if (t) { let ps = []; try { ps = JSON.parse(e.dataTransfer.getData('application/x-jb-paths') || '[]'); } catch {} mbMoveTo(ps, t.dir); } } return; }
   const imgs = dropImgs(e), files = dropFiles(e), mt = mediaTrkOf(e);
   if (imgs.length && mt) {
@@ -1901,7 +1904,7 @@ document.addEventListener('drop', async e => {
   }
   if (imgs.length && !files.length) { const tg = imgTarget(e); if (!tg) return toast('이미지는 타임라인의 컷 · 컷 정보 탭 · 레퍼런스 탭에 놓으세요', 3500); return dropImages(e, imgs, tg); }
   const d = dropTarget(e);
-  if (!d) return;
+  if (!d) { if (e.target.closest('#tl, .screen')) toast('여기에는 놓을 수 없습니다 — 3D 프리비즈 · 생성 단위 · AI 생성 최종 영상 · 연출 레퍼런스 · 오디오 줄이나 화면 위에 놓으세요', 3500); return; }
   if (d.kind === 'none') return toast(d.msg, 3000);
   if (d.kind === 'audio') return dropAudio(e, d);
   if (!files.length) return toast('영상(mp4·mov·m4v·webm)이나 이미지(png·jpg·webp) 파일만 놓을 수 있습니다', 3500);
@@ -3870,7 +3873,9 @@ $('mbGrid').addEventListener('dragstart', e => { const it = e.target.closest('.m
 $('mbGrid').addEventListener('contextmenu', e => { const it = e.target.closest('.mbi'); e.preventDefault(); if (!it) return; const p = it.dataset.path;
   if (it.dataset.dir) return openMenu(e.clientX, e.clientY, mbBase(p), [{ label: '열기', fn: () => mbGo(p) }, { label: '내려받기', fn: () => api.mbReveal(p) }, ...mbEditItems([p], true)]);
   const k = mbKey(p); if (!MB.sel.has(k)) { MB.sel.clear(); MB.sel.add(k); MB.last = k; mbMarkSel(); } const ps = mbSelPaths();
+  const pv = ps.length && ps.every(x => VIDEO_RE.test(x) || isImgF(x)), blkC = () => tlEl.querySelector(`.trk.thumbs .blk[data-i="${cur}"]`) || tlEl;
   openMenu(e.clientX, e.clientY, ps.length > 1 ? `${ps.length}개 고름` : mbBase(p), [{ label: '미리 보기', fn: () => mbPreview(it) },
+    ...(pv ? [{ label: `3D 프리비즈 줄에 넣기 — ${C()[cur] ? C()[cur].id : '지금 컷'}부터`, fn: () => dropPrevisSeq({ target: blkC(), clientX: 0, clientY: 0 }, ps) }] : []),
     ...(MBS.tab === 'browser' ? [{ label: `프로젝트로 가져오기${ps.length > 1 ? ` (${ps.length}개)` : ''}`, fn: () => mbImport(ps) }] : []),
     { label: '내려받기', fn: () => api.mbReveal(p) }, { label: '경로 복사', fn: () => { navigator.clipboard.writeText(ps.join('\n')).then(() => toast('경로를 복사했습니다', 1500)).catch(() => {}); } }, ...mbEditItems(ps, false)]); });
 $('mbTree').addEventListener('contextmenu', e => { const tn = e.target.closest('.tn'); e.preventDefault(); if (!tn) return; const p = tn.dataset.p; openMenu(e.clientX, e.clientY, mbBase(p), [{ label: '열기', fn: () => mbGo(p) }, { label: '내려받기', fn: () => api.mbReveal(p) }, ...(mbKey(p) !== mbKey(MB.roots.project) ? mbEditItems([p], true) : [])]); });
