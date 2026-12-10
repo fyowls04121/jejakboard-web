@@ -1788,9 +1788,9 @@ $('tlInner').addEventListener('click', e => {
 
 /* 끌어다 놓기: 영상 파일을 생성 영상·생성 단위 줄(또는 생성 영상 모니터)에 놓으면 그 단위의 테이크로, 프리비즈 줄(또는 프리비즈 모니터)에 놓으면 3D 프리비즈로 */
 const VIDEO_RE = /\.(mp4|mov|m4v|webm)$/i;
-const dropFiles = e => { let inner = null; try { inner = JSON.parse(e.dataTransfer?.getData('application/x-jb-paths') || 'null'); } catch {} if (Array.isArray(inner) && inner.length) return inner.map(p => ({ p })).filter(x => VIDEO_RE.test(x.p)); return [...(e.dataTransfer?.files || [])].map(f => ({ f, p: api.pathOf ? api.pathOf(f) : f.path })).filter(x => x.p && VIDEO_RE.test(x.p)); };
+const dropFiles = e => { let inner = null; try { inner = jbPaths(e); } catch {} if (Array.isArray(inner) && inner.length) return inner.map(p => ({ p })).filter(x => VIDEO_RE.test(x.p)); return [...(e.dataTransfer?.files || [])].map(f => ({ f, p: api.pathOf ? api.pathOf(f) : f.path })).filter(x => x.p && VIDEO_RE.test(x.p)); };
 const IMG_RE = /\.(png|jpe?g|webp)$/i;
-const dropImgs = e => { let inner = null; try { inner = JSON.parse(e.dataTransfer?.getData('application/x-jb-paths') || 'null'); } catch {} if (Array.isArray(inner) && inner.length) return inner.filter(p => IMG_RE.test(p)); return [...(e.dataTransfer?.files || [])].map(f => api.pathOf ? api.pathOf(f) : f.path).filter(p => p && IMG_RE.test(p)); };
+const dropImgs = e => { let inner = null; try { inner = jbPaths(e); } catch {} if (Array.isArray(inner) && inner.length) return inner.filter(p => IMG_RE.test(p)); return [...(e.dataTransfer?.files || [])].map(f => api.pathOf ? api.pathOf(f) : f.path).filter(p => p && IMG_RE.test(p)); };
 const mediaTrkOf = e => { const t = e.target.closest && e.target.closest('#tl .trk'); return t && /\b(vref|gen|units|thumbs)\b/.test(t.className) ? t : null; };
 const dragImgOnly = e => { if (fromMB(e)) return !!(typeof DRAGI !== 'undefined' && DRAGI && DRAGI.items.length && DRAGI.items.every(x => x.kind === 'image')); const it = [...(e.dataTransfer?.items || [])].filter(x => x.kind === 'file'); return it.length > 0 && it.every(x => /^image\//.test(x.type)); };
 // 이미지를 놓을 자리: 타임라인(그 시간의 컷) · 컷 정보 탭(지금 컷) · 레퍼런스 탭(컷 없이)
@@ -1815,8 +1815,11 @@ async function dropImages(e, paths, tg) {
   if (tg.group && GROUPS.includes(tg.group)) return go(tg.group);
   openMenu(e.clientX, e.clientY, `이미지 ${paths.length}개 — 어떤 레퍼런스인가요?`, GROUPS.map(g => ({ label: g, fn: () => go(g) })));
 }
-const hasFiles = e => { const t = [...(e.dataTransfer?.types || [])]; return t.includes('Files') || t.includes('application/x-jb-paths'); };
-const fromMB = e => [...(e.dataTransfer?.types || [])].includes('application/x-jb-paths');
+let DRAGI = null;
+// 파일 패널에서 끄는 중이면 DRAGI가 있음 — 일부 Chrome은 끄는 동안 형식(types)을 비워 보내서, 형식 대신 이것으로 판단
+const hasFiles = e => { if (DRAGI) return true; const t = [...(e.dataTransfer?.types || [])]; return t.includes('Files') || t.includes('application/x-jb-paths'); };
+const fromMB = e => { const t = [...(e.dataTransfer?.types || [])]; return t.includes('application/x-jb-paths') || (!!DRAGI && !t.includes('Files')); }; // PC에서 끄는 파일(Files)이면 패널 것이 아님
+function jbPaths(e) { let a = null; try { a = JSON.parse(e.dataTransfer?.getData('application/x-jb-paths') || 'null'); } catch {} if (Array.isArray(a) && a.length) return a; return DRAGI && !(e.dataTransfer?.files || []).length && DRAGI.items.length ? DRAGI.items.map(x => x.p) : null; }
 function dropTarget(e) {
   const tr = e.target.closest('.trk'), onMonG = e.target.closest('#gvScreen'), onMonP = !onMonG && e.target.closest('#pvScreen');
   if (onMonP) return { kind: 'reel' };
@@ -1834,7 +1837,6 @@ function dropTarget(e) {
 }
 // ── 끌어올 때 놓일 자리 미리 보기: 어느 줄 · 어느 시간(또는 어느 컷)부터 · 대략 길이 ──
 // 파일 패널에서 끄는 파일은 길이를 미리 읽어 두고(DRAGI), PC에서 끄는 파일은 놓기 전에는 길이를 알 수 없어 개수·종류만 씀
-let DRAGI = null;
 function dragKinds(e) {
   if (DRAGI) return DRAGI.items;
   const its = [...(e.dataTransfer?.items || [])].filter(x => x.kind === 'file');
@@ -1902,7 +1904,7 @@ document.addEventListener('dragleave', e => { if (!e.relatedTarget) clearDropHi(
 document.addEventListener('drop', e => { dropIn(e).catch(err => toast('놓지 못했습니다: ' + err.message, 6000)); });
 async function dropIn(e) {
   if (!hasFiles(e)) return; e.preventDefault(); dropAim(e); clearDropHi();
-  if (e.target.closest('#mb')) { if (!fromMB(e)) mbDrop(e); else { const t = mbMoveTarget(e); if (t) { let ps = []; try { ps = JSON.parse(e.dataTransfer.getData('application/x-jb-paths') || '[]'); } catch {} mbMoveTo(ps, t.dir); } } return; }
+  if (e.target.closest('#mb')) { if (!fromMB(e)) mbDrop(e); else { const t = mbMoveTarget(e); if (t) { let ps = []; try { ps = (jbPaths(e) || []); } catch {} mbMoveTo(ps, t.dir); } } return; }
   const imgs = dropImgs(e), files = dropFiles(e), mt = mediaTrkOf(e);
   if (imgs.length && mt) {
     if (mt.classList.contains('vref')) return dropAudio(e, { kind: 'audio', tr: 0, t: Math.max(0, laneX(e) / pps) });
@@ -1984,7 +1986,7 @@ async function dropTakesSeq(paths, t0) {
 // 3D 프리비즈 줄에 이미지: 놓은 컷부터 차례로 그 컷의 정지 화면이 됨 (프로젝트 ‘프리비즈’ 폴더로 복사)
 // 3D 프리비즈 줄에 영상 · 이미지 놓기: 놓은 컷부터 차례로 한 컷에 한 파일 (영상은 컷 길이를 그 영상 길이로, 모자라면 끝에 컷을 붙임)
 // 영상 한 개만 놓으면: 이 컷의 영상으로 넣을지, 프리비즈 전체(한 편을 컷마다 나눠 쓰기)로 바꿀지 물어봄
-const rawPaths = e => { let a = null; try { a = JSON.parse(e.dataTransfer?.getData('application/x-jb-paths') || 'null'); } catch {} return Array.isArray(a) && a.length ? a : [...(e.dataTransfer?.files || [])].map(f => api.pathOf ? api.pathOf(f) : f.path); }; // 놓은 순서 그대로
+const rawPaths = e => { let a = null; try { a = jbPaths(e); } catch {} return Array.isArray(a) && a.length ? a : [...(e.dataTransfer?.files || [])].map(f => api.pathOf ? api.pathOf(f) : f.path); }; // 놓은 순서 그대로
 async function dropPrevisSeq(e, paths) {
   if (lockGuard('previs')) return;
   paths = paths.filter(p => p && (VIDEO_RE.test(p) || isImgF(p)));
@@ -2033,7 +2035,7 @@ async function dropStills(e, paths) {
 const AUDIO_RE = /\.(mp3|wav|m4a|aac|ogg|flac|mp4|mov|m4v|webm)$/i;
 async function dropAudio(e, d) {
   if (lockGuard('a' + d.tr)) return;
-  let inner = null; try { inner = JSON.parse(e.dataTransfer?.getData('application/x-jb-paths') || 'null'); } catch {}
+  let inner = null; try { inner = jbPaths(e); } catch {}
   const isV = d.tr === 0, what = isV ? '연출 레퍼런스' : '오디오';
   const paths = (Array.isArray(inner) && inner.length ? inner : [...(e.dataTransfer?.files || [])].map(f => api.pathOf ? api.pathOf(f) : f.path)).filter(p => p && (isV ? VIDEO_RE.test(p) || isImgF(p) : AUDIO_RE.test(p)));
   if (!paths.length) return toast(isV ? '영상(mp4·mov·m4v·webm)이나 이미지(png·jpg·webp) 파일만 놓을 수 있습니다' : '오디오(mp3·wav·m4a 등)나 영상 파일만 놓을 수 있습니다', 3000);
