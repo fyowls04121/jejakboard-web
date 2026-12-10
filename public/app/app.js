@@ -164,6 +164,7 @@ function undo() { histFlush(); if (!lenUndo.length) return toast('되돌릴 편�
 function redo() { histFlush(); if (!lenRedo.length) return toast('다시 실행할 편집이 없습니다'); const h = lenRedo.pop(); lenUndo.push({ s: snapState(), label: h.label, fx: h.fx }); applyState(h.s); if (h.fx) { h.fx.redo(); refreshAfterFx(); } histSync(); toast(`다시 실행: ${h.label}`); }
 function refreshAfterFx() { gvUnit = undefined; touch(); const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; if (tab === 'unit') renderUnitPane(); applyVideo(true); }
 function touch(now) {
+  if (typeof renumberCuts === 'function' && renumberCuts()) renumRefresh();
   if (histBase !== null || histResync) autoSoon();
   $('savedMsg').textContent = '저장 대기…';
   clearTimeout(saveT);
@@ -785,18 +786,65 @@ function renderListPane0() {
   const uHead = u => { const [a0, b0] = unitRange(u), pr = preset(u), st = u.status || '대기', n = unitCuts(u).length, bad = unitIssues(u).some(x => x[0] === 'bad');
     return `<div class="cl-ug${u.id === selUnit ? ' sel' : ''}" data-gounit="${u.id}" style="--lc:${labelUnit(u)}" title="${u.id} 자세히 — 모델 · 레퍼런스 · 프롬프트 · 생성 영상"><button class="cl-fold" type="button" data-fold="${u.id}" aria-expanded="${!listFold.has(u.id)}" title="${u.id} 컷 접기·펴기"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button><b>${u.id}</b><span class="cl-um">${esc(pr ? pr.name : '모델 없음')}</span><span class="cl-un${bad ? ' bad' : ''}">${n}컷${bad ? ' · 모델 길이 제한 확인' : ''}</span><span class="cl-go">자세히 ›</span></div>`; };
   C().forEach((c, i) => {
-    if (c.scene !== sc) { sc = c.scene; gu = undefined; const s = P.scenes.find(x => x.id === sc) || {}, n = C().filter(x => x.scene === sc).length; rows += `<div class="cl-sc"><b>${esc(sc || '씬 없음')}</b> ${esc(s.title || '')} <span class="note">${n}컷</span></div>`; }
+    if (c.scene !== sc) { sc = c.scene; gu = undefined; const s = P.scenes.find(x => x.id === sc) || {}, n = C().filter(x => x.scene === sc).length; rows += `<div class="cl-sc" data-scn="${esc(sc || '')}" title="끌어서 씬 순서 바꾸기"><span class="grip" aria-hidden="true">⋮⋮</span><b>${esc(sc || '씬 없음')}</b> ${esc(s.title || '')} <span class="note">${n}컷</span></div>`; }
     const us = uOf[i] || [], g = us[0] || null;
     if (g !== gu) { gu = g; rows += g ? uHead(g) : !P.units.length ? '' : `<div class="cl-ug none"><button class="cl-fold" type="button" data-fold="_none" aria-expanded="${!listFold.has('_none')}" title="접기·펴기"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>생성 단위에 안 묶인 컷</div>`; }
     const meta = [c.shot, c.loc, (c.cast || []).length ? castOf(c).join(', ') : ''].filter(Boolean).map(esc).join(' · ');
-    rows += `<div data-ci="${i}" class="cl-r${g ? ' inu' : ''}${i === cur ? ' sel' : ''}"${P.units.length && listFold.has(g ? g.id : '_none') ? ' hidden' : ''} style="--lc:${labelCut(c)}" title="누르면 이 컷으로 이동 · 두 번 누르면 컷 정보"><div class="cl-top"><b class="mono">${esc(c.id.replace(/^S\d+_/, ''))}</b><span class="cl-m">${meta}</span><span class="mono cl-l">${fs2(len(i))}s</span>${us.slice(1).map(u => `<span class="chip" data-gounit="${u.id}" title="이 컷은 ${u.id}에도 걸쳐 있습니다">+${u.id}</span>`).join('')}</div><div class="cl-x">${esc(c.desc || '—')}</div></div>`;
+    rows += `<div data-ci="${i}" class="cl-r${g ? ' inu' : ''}${i === cur ? ' sel' : ''}"${P.units.length && listFold.has(g ? g.id : '_none') ? ' hidden' : ''} style="--lc:${labelCut(c)}" title="누르면 이 컷으로 이동 · 두 번 누르면 컷 정보 · 위아래로 끌어 순서 바꾸기"><div class="cl-top"><span class="grip" aria-hidden="true">⋮⋮</span><b class="mono">${esc(c.id.replace(/^S\d+_/, ''))}</b><span class="cl-m">${meta}</span><span class="mono cl-l">${fs2(len(i))}s</span>${us.slice(1).map(u => `<span class="chip" data-gounit="${u.id}" title="이 컷은 ${u.id}에도 걸쳐 있습니다">+${u.id}</span>`).join('')}</div><div class="cl-x">${esc(c.desc || '—')}</div></div>`;
   });
-  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개 <span class="cnt">· 생성 단위 ${P.units.length}개</span><span class="spacer"></span><button class="btn sm" type="button" data-addcut title="지금 컷 바로 뒤에 빈 컷을 넣습니다">＋ 컷 추가</button>${P.units.length ? `<button class="btn sm" type="button" data-foldall title="생성 단위 안의 컷을 한 번에 접거나 폅니다">${listAllFolded() ? '모두 펴기' : '모두 접기'}</button>` : ''}</h3>
-    ${psub(P.units.length ? `씬과 컷 순서대로 봅니다 (생성 단위에 묶인 컷 ${covered}/${N} · 편집 길이 ${fmt(EDUR)}). 컷을 두 번 누르면 컷 정보, 단위 줄을 누르면 생성 단위로 갑니다.` : `씬과 컷 순서대로 봅니다 (편집 길이 ${fmt(EDUR)}). ‘＋ 컷 추가’로 컷을 늘리고, 컷을 두 번 누르면 장면 설명 · 대사를 적습니다.`)}${rows}</section>`;
+  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개 <span class="cnt">· 생성 단위 ${P.units.length}개</span><span class="spacer"></span><button class="btn sm" type="button" data-addcut title="지금 컷 바로 뒤에 빈 컷을 넣습니다">＋ 컷 추가</button><button class="btn sm" type="button" data-addscene title="지금 씬 바로 뒤에 새 씬(빈 컷 하나)을 만듭니다">＋ 씬 추가</button>${P.units.length ? `<button class="btn sm" type="button" data-foldall title="생성 단위 안의 컷을 한 번에 접거나 폅니다">${listAllFolded() ? '모두 펴기' : '모두 접기'}</button>` : ''}</h3>
+    ${psub(P.units.length ? `씬과 컷 순서대로 봅니다 (생성 단위에 묶인 컷 ${covered}/${N} · 편집 길이 ${fmt(EDUR)}). 컷이나 씬 줄을 위아래로 끌어 순서를 바꾸고, 컷을 두 번 누르면 컷 정보, 단위 줄을 누르면 생성 단위로 갑니다.` : `씬과 컷 순서대로 봅니다 (편집 길이 ${fmt(EDUR)}). ‘＋ 컷 추가’ · ‘＋ 씬 추가’로 늘리고, 컷이나 씬 줄을 위아래로 끌어 순서를 바꿉니다${numOn() ? ' — 번호는 자동으로 다시 매겨집니다' : ''}. 컷을 두 번 누르면 장면 설명 · 대사를 적습니다.`)}${rows}</section>`;
 }
 function markList() { if (tab !== 'list') return; document.querySelectorAll('#pane-list .cl-ug[data-gounit]').forEach(r => r.classList.toggle('sel', r.dataset.gounit === selUnit)); document.querySelectorAll('#pane-list .cl-r[data-ci]').forEach(r => r.classList.toggle('sel', +r.dataset.ci === cur)); const r = document.querySelector('#pane-list .cl-r.sel'); if (r && playing) r.scrollIntoView({ block: 'nearest' }); }
-$('pane-list').addEventListener('click', e => { const fb = e.target.closest('[data-fold]'); if (fb) { e.stopPropagation(); const id = fb.dataset.fold; listFold.has(id) ? listFold.delete(id) : listFold.add(id); saveFold(); renderListPane(); return; } if (e.target.closest('[data-addcut]')) { addCutAfter(cur); return; } if (e.target.closest('[data-foldall]')) { const all = listAllFolded(); listFold = all ? new Set() : new Set(foldIds()); saveFold(); renderListPane(); return; } const nb = e.target.closest('[data-lnew]'); if (nb) { setTab('unit'); const b = $(nb.dataset.lnew); if (b) b.click(); return; } const g = e.target.closest('[data-gounit]'); if (g) { selUnit = g.dataset.gounit; const u = P.units.find(x => x.id === selUnit); setTab('unit'); renderTimeline(); if (u) seekE(unitRange(u)[0]); return; } const r = e.target.closest('.cl-r[data-ci]'); if (r) setCut(+r.dataset.ci, { seek: true }); });
+$('pane-list').addEventListener('click', e => { const fb = e.target.closest('[data-fold]'); if (fb) { e.stopPropagation(); const id = fb.dataset.fold; listFold.has(id) ? listFold.delete(id) : listFold.add(id); saveFold(); renderListPane(); return; } if (e.target.closest('[data-addcut]')) { addCutAfter(cur); return; } if (e.target.closest('[data-addscene]')) { addScene(); return; } if (LDX) { LDX = false; return; } if (e.target.closest('[data-foldall]')) { const all = listAllFolded(); listFold = all ? new Set() : new Set(foldIds()); saveFold(); renderListPane(); return; } const nb = e.target.closest('[data-lnew]'); if (nb) { setTab('unit'); const b = $(nb.dataset.lnew); if (b) b.click(); return; } const g = e.target.closest('[data-gounit]'); if (g) { selUnit = g.dataset.gounit; const u = P.units.find(x => x.id === selUnit); setTab('unit'); renderTimeline(); if (u) seekE(unitRange(u)[0]); return; } const r = e.target.closest('.cl-r[data-ci]'); if (r) setCut(+r.dataset.ci, { seek: true }); });
 $('pane-list').addEventListener('dblclick', e => { const r = e.target.closest('.cl-r[data-ci]'); if (r) { setCut(+r.dataset.ci, { seek: true }); setTab('cut'); } });
+// 컷 목록 끌어서 순서 바꾸기 — 컷 줄: 놓은 자리의 씬으로 들어감 · 씬 줄: 씬 통째로 · 끌면서 휠·가장자리로 스크롤
+let LD = null, LDX = false;
+function ldScroller() { let el = $('pane-list'); while (el && el !== document.body) { const st = getComputedStyle(el); if (/(auto|scroll)/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 2) return el; el = el.parentElement; } return $('pane-list'); }
+function ldTarget(y) {
+  const pane = $('pane-list'), rows = [...pane.querySelectorAll('.cl-r[data-ci]')].filter(r => !r.hidden && r.offsetParent);
+  if (LD.sc != null) { // 씬: 씬 경계에만
+    const heads = [...pane.querySelectorAll('.cl-sc[data-scn]')];
+    for (const h of heads) { const ix = sceneIdx(h.dataset.scn || undefined), rs = rows.filter(r => ix.includes(+r.dataset.ci)); if (!ix.length) continue;
+      const top = h.getBoundingClientRect().top, bot = (rs[rs.length - 1] || h).getBoundingClientRect().bottom; if (y < (top + bot) / 2) return { k: ix[0], y: top - 2 }; }
+    const lr = rows[rows.length - 1]; return { k: C().length, y: lr ? lr.getBoundingClientRect().bottom + 1 : 0 };
+  }
+  const hd = [...pane.querySelectorAll('.cl-sc[data-scn]')].find(h => { const b = h.getBoundingClientRect(); return y >= b.top && y < b.bottom; });
+  if (hd) { const hs = hd.dataset.scn || undefined, ix = sceneIdx(hs); if (ix.length) { const r0 = rows.find(r => +r.dataset.ci === ix[0]); return { k: ix[0], scene: hs, y: (r0 || hd).getBoundingClientRect().top - 2 }; } }
+  let best = null, bd = Infinity;
+  for (const r of rows) { const b = r.getBoundingClientRect(), ci = +r.dataset.ci;
+    if (y >= b.top && y < b.bottom) { const up = y < (b.top + b.bottom) / 2; return { k: up ? ci : ci + 1, scene: C()[ci].scene, y: up ? b.top - 2 : b.bottom + 1 }; }
+    const d = Math.min(Math.abs(y - b.top), Math.abs(y - b.bottom)); if (d < bd) { bd = d; const up = y < b.top; best = { k: up ? ci : ci + 1, scene: C()[ci].scene, y: up ? b.top - 2 : b.bottom + 1 }; } }
+  return best;
+}
+function ldShow() {
+  if (!LD || !LD.on) return; const t = ldTarget(LD.ly); LD.t = t; let ln = $('clIns'); if (!ln) { document.body.insertAdjacentHTML('beforeend', '<div id="clIns"></div>'); ln = $('clIns'); }
+  const pr = $('pane-list').getBoundingClientRect(); if (!t) { ln.style.display = 'none'; return; }
+  const same = LD.sc != null ? false : (t.k === LD.i || t.k === LD.i + 1) && t.scene === C()[LD.i].scene;
+  Object.assign(ln.style, { display: same ? 'none' : '', top: t.y + 'px', left: pr.left + 14 + 'px', width: pr.width - 28 + 'px' });
+  ln.dataset.t = LD.sc != null ? '' : t.scene && t.scene !== C()[LD.i].scene ? `${t.scene}로` : '';
+}
+function ldEnd(apply) {
+  const d = LD; LD = null; cancelAnimationFrame(d && d.raf || 0); const ln = $('clIns'); if (ln) ln.remove(); document.body.classList.remove('cl-dragging');
+  $('pane-list').querySelectorAll('.cl-drag').forEach(x => x.classList.remove('cl-drag'));
+  if (!d || !d.on || !apply || !d.t) return; LDX = true; setTimeout(() => { LDX = false; }, 0);
+  if (d.sc != null) listMoveScene(d.sc || undefined, d.t.k); else listMoveCut(d.i, d.t.k, d.t.scene);
+}
+$('pane-list').addEventListener('pointerdown', e => {
+  if (e.button !== 0) return; const row = e.target.closest('.cl-r[data-ci], .cl-sc[data-scn]'); if (!row || e.target.closest('button,[data-gounit],input,textarea')) return;
+  LD = { row, x: e.clientX, y: e.clientY, ly: e.clientY, on: false, sc: row.matches('.cl-sc') ? row.dataset.scn : null, i: row.dataset.ci != null ? +row.dataset.ci : null };
+});
+window.addEventListener('pointermove', e => {
+  if (!LD) return; LD.ly = e.clientY;
+  if (!LD.on) { if (Math.hypot(e.clientX - LD.x, e.clientY - LD.y) < 6) return; if (isLocked('previs')) { LD = null; lockGuard('previs'); return; }
+    LD.on = true; document.body.classList.add('cl-dragging'); if (LD.sc != null) $('pane-list').querySelectorAll('.cl-sc[data-scn], .cl-r[data-ci]').forEach(r => { if (r === LD.row || (r.dataset.ci != null && C()[+r.dataset.ci].scene === (LD.sc || undefined))) r.classList.add('cl-drag'); }); else LD.row.classList.add('cl-drag');
+    const sc = ldScroller(); const tick = () => { if (!LD) return; const b = sc.getBoundingClientRect(), y = LD.ly; let v = 0; if (y < b.top + 48) v = -Math.ceil((b.top + 48 - y) / 4); else if (y > b.bottom - 48) v = Math.ceil((y - b.bottom + 48) / 4); if (v) { sc.scrollTop += v; ldShow(); } LD.raf = requestAnimationFrame(tick); }; LD.raf = requestAnimationFrame(tick); }
+  e.preventDefault(); ldShow();
+});
+window.addEventListener('pointerup', () => { if (LD) ldEnd(true); });
+window.addEventListener('pointercancel', () => { if (LD) ldEnd(false); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && LD && LD.on) { ldEnd(false); e.stopPropagation(); } }, true);
+$('pane-list').addEventListener('scroll', () => ldShow(), true);
 let listRT = null; const listLater = () => { if (tab !== 'list') return; clearTimeout(listRT); listRT = setTimeout(() => { if (tab === 'list') renderListPane(); }, 150); };
 
 /* 패널 공통: 제목 아래 한 줄 설명(sub) · 긴 설명은 접어 둠(hint) */
@@ -831,8 +879,10 @@ ${scenLocked() ? `  <section class="panel">
     </dl>
   </section>
 ` : `  <section class="panel scen-edit">
-    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm" type="button" id="cAddCut" title="이 컷 바로 뒤에 빈 컷을 넣습니다">＋ 컷 추가</button><button class="btn sm lockbtn on" type="button" id="cScenLock" title="고친 내용은 바로 저장됩니다 — 다 됐으면 눌러서 잠그기">${LOCK_OFF} 고치는 중 · 다 됐으면 잠그기</button></div>
+    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm" type="button" id="cAddCut" title="이 컷 바로 뒤에 빈 컷을 넣습니다">＋ 컷 추가</button><button class="btn sm primary" type="button" data-csave title="지금 내용을 저장합니다 (Ctrl+S) — 고친 내용은 바로바로 저장도 됩니다">저장</button><button class="btn sm lockbtn on" type="button" id="cScenLock" title="저장하고 잠가서 실수로 고치지 않게 합니다">${LOCK_ON} 잠그기</button></div>
     <div class="form">
+      <label class="f half">씬<select class="sel" id="cScene">${[...new Set([...(P.scenes || []).map(x => x.id), ...C().map(x => x.scene)])].filter(x => sceneIdx(x).length).map(x => `<option value="${esc(x)}"${x === c.scene ? ' selected' : ''}>${esc(x)}${(P.scenes || []).find(y => y.id === x)?.title ? ' — ' + esc(P.scenes.find(y => y.id === x).title) : ''}</option>`).join('')}<option value="__new">＋ 새 씬으로 (지금 씬 바로 뒤)</option></select></label>
+      <label class="f half">씬 제목<input id="cSceneTitle" value="${esc(sc.title || '')}" placeholder="예: 교실, 오후"></label>
       <label class="f half">카메라 (샷)<input data-cf="shot" value="${esc(c.shot || '')}"></label>
       <div class="f half"><span>장소 <span class="note">— ▾ 목록에서 고르기 · 직접 적기</span></span><div class="locrow"><input data-cf="loc" list="locList" value="${esc(c.loc || '')}" aria-label="장소"><button type="button" class="btn sm" id="cLocPick" title="저장해 둔 장소 · 다른 컷에 쓴 장소에서 고르기">▾</button></div><datalist id="locList">${locCat().map(v => `<option value="${esc(v)}">`).join('')}</datalist></div>
       <label class="f full">장면 설명 <span class="note">— &lt;꺾쇠&gt; 안 글은 편집 자막으로 따로 빠짐</span><textarea data-cf="desc">${esc(c.desc || '')}</textarea></label>
@@ -845,9 +895,10 @@ ${scenLocked() ? `  <section class="panel">
       <div class="whorow"><input class="dwho" data-df="who" list="whoList" value="${esc(d.who)}" placeholder="누가" style="color:${whoColor(d.who)}"><button type="button" class="btn sm" data-dwho="${d.key}" title="등장인물에서 고르기">▾</button></div>
       <textarea class="dtext" data-df="text" rows="${Math.max(1, String(d.text || '').split('\n').length)}" placeholder="대사 — Shift+Enter · Ctrl+Enter로 줄바꿈 (다른 언어나 번역도 아랫줄에 자유롭게)">${esc(d.text)}</textarea>
       <button class="btn sm danger ghostbtn" type="button" data-ddel="${d.key}" title="이 대사 지우기">지우기</button></div>`).join('') || '<p class="note">이 컷에서 시작하는 대사가 없습니다.</p>'}</div><datalist id="whoList">${charNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="savebar"><span class="note">적는 대로 이 브라우저에 바로 저장됩니다</span><span class="spacer"></span><button class="btn primary" type="button" data-csave>저장</button><button class="btn" type="button" data-clock>${LOCK_ON} 잠그기</button></div>
   </section>
 `}  <section class="panel">
-    <h3>배치도 <span class="spacer"></span><button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '인물·카메라 위치를 고치려면 누르세요' : '고친 내용은 바로 저장됩니다 — 다 됐으면 눌러서 잠그기'}">${planLocked() ? LOCK_ON + ' 잠김 · 눌러서 고치기' : LOCK_OFF + ' 고치는 중 · 다 됐으면 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
+    <h3>배치도 <span class="spacer"></span>${planLocked() ? '' : '<button class="btn sm primary" type="button" data-csave title="지금 내용을 저장합니다 (Ctrl+S)">저장</button>'}<button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '인물·카메라 위치를 고치려면 누르세요' : '저장하고 잠가서 실수로 고치지 않게 합니다'}">${planLocked() ? LOCK_ON + ' 잠김 · 눌러서 고치기' : LOCK_ON + ' 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
     ${psub('평면도 위에 인물과 카메라의 위치·방향을 표시합니다. 시간마다 저장하면 움직임이 됩니다.')}<div id="mapBox"></div>
   </section>
   ${units.length ? units.map(u => `<section class="panel genbox"><div data-gu="${u.id}">${genBox('u', u)}</div>${notesBox('u', u)}</section>`).join('') : `<section class="panel genbox"><div id="cGen">${genBox('c', c)}</div>${notesBox('c', c)}</section>`}
@@ -856,13 +907,18 @@ ${scenLocked() ? `  <section class="panel">
     ${psub('이 컷에 쓰는 인물·배경·소품 이미지입니다.')}${(c.refs || []).length ? refGroups(c.refs.filter(k => P.refs[k])) : '<div class="pempty">아직 없습니다 — ‘레퍼런스 고르기’로 이 컷에 쓸 이미지를 고르세요</div>'}
   </section>`;
   // events
-  $('cScenLock').onclick = () => { const was = scenLocked(); P.lockScen = !was; mksCache = null; touch(true); renderCutPane(); const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; toast(was ? '시나리오 편집 잠금을 풀었습니다 — 고친 내용은 바로 저장됩니다' : '저장하고 잠갔습니다'); };
+  $('cScenLock').onclick = () => { const was = scenLocked(); P.lockScen = !was; mksCache = null; touch(true); renderCutPane(); const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; if (!was) saveNow(); toast(was ? '잠금을 풀었습니다 — 고친 다음 ‘저장’ · ‘잠그기’를 누르세요 (적는 대로 바로 저장도 됩니다)' : '저장하고 잠갔습니다'); };
   if ($('cAddCut')) $('cAddCut').onclick = () => addCutAfter(cur);
+  pane.querySelectorAll('[data-csave]').forEach(b => b.onclick = () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); saveNow('manual'); });
+  pane.querySelectorAll('[data-clock]').forEach(b => b.onclick = () => $('cScenLock').click());
+  if ($('cScene')) $('cScene').onchange = e => setCutScene(cur, e.target.value);
+  if ($('cSceneTitle')) $('cSceneTitle').oninput = e => { let s0 = (P.scenes = P.scenes || []).find(x => x.id === c.scene); if (!s0) P.scenes.push(s0 = { id: c.scene, title: '', costume: '' }); hOnce0(); s0.title = e.target.value; touch(); renderScenes(); };
+  if ($('cSceneTitle')) $('cSceneTitle').onchange = () => { const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; };
   $('cPlanLock').onclick = () => { const was = planLocked(); P.lockPlan = !was; if (!was) { mapPend = null; } touch(true); renderCutPane(); toast(was ? '배치도 편집 잠금을 풀었습니다' : '저장하고 잠갔습니다'); };
-  let editH = false;
+  let editH = false, hOnce0 = () => {};
   pane.querySelectorAll('[data-tgadd]').forEach(b => b.onclick = () => tagMenu(c, b.dataset.tgadd, b));
   pane.querySelectorAll('.tagedit .tchip').forEach(ch => ch.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); const k = ch.dataset.tgk, v = ch.dataset.tgv; openMenu(e.clientX, e.clientY, v, [{ label: `이 컷에서 빼기`, fn: () => tagToggle(c, k, v, false) }, ...(k === 'cast' || costumeWho(v) ? [{ label: '색 바꾸기…', fn: () => charColorMenu(e.clientX, e.clientY, k === 'cast' ? v : costumeWho(v)) }] : [])]); }));
-  const hOnce = () => { if (!editH) { histBefore('시나리오 고치기'); editH = true; } };
+  const hOnce = () => { if (!editH) { histBefore('시나리오 고치기'); editH = true; } }; hOnce0 = hOnce;
   pane.querySelectorAll('.drow [data-df]').forEach(el => { if (isLocked('dlg')) { el.readOnly = true; el.title = '대사 줄이 잠겨 있습니다'; } });
   if ($('cLocPick')) $('cLocPick').onclick = e => locMenu(c, e.currentTarget);
   pane.querySelectorAll('[data-cf]').forEach(el => el.oninput = () => { hOnce(); const f = el.dataset.cf; if (f === 'cast') c.cast = el.value.split(/[,，]/).map(x => x.trim()).filter(Boolean); else c[f] = el.value; mksCache = null; touch(); });
@@ -1210,6 +1266,30 @@ function mapKey(key) {
 
 /* ---------- unit pane ---------- */
 // 생성 단위 이름을 타임라인 순서대로 U01, U02 … 로 다시 붙임
+// 컷 · 씬 번호 자동 매기기: 씬은 나오는 순서대로 S01, S02… · 컷은 씬마다 C0010, C0020… (지우기 · 옮기기 · 추가 · 자르기 뒤 자동)
+// 샘플(실무 작품 번호)과 설정에서 끈 프로젝트는 그대로
+const numOn = () => !!P && P.autoNum !== false && P.sampleRev == null;
+function renumberCuts(force) {
+  if ((!numOn() && !force) || !C().length) return false;
+  const sOrder = []; for (const c of C()) if (!sOrder.includes(c.scene)) sOrder.push(c.scene);
+  const sMap = new Map(sOrder.map((sc, k) => [sc, 'S' + String(k + 1).padStart(2, '0')]));
+  const cnt = {}, cMap = {}; let ch = false;
+  for (const c of C()) { const ns = sMap.get(c.scene); cnt[ns] = (cnt[ns] || 0) + 1; const nid = ns + '_C' + String(cnt[ns] * 10).padStart(4, '0'); if (nid !== c.id || ns !== c.scene) ch = true; cMap[c.id] = nid; }
+  if (!ch) return false;
+  const old = P.scenes || [];
+  P.scenes = sOrder.map(sc => ({ title: '', costume: '', ...(old.find(x => x.id === sc) || {}), id: sMap.get(sc) }));
+  for (const c of C()) { c.id = cMap[c.id]; c.scene = sMap.get(c.scene); }
+  const fx = a => { if (a && a.cut && cMap[a.cut]) a.cut = cMap[a.cut]; };
+  for (const u of P.units || []) { fx(u.a); fx(u.b); }
+  for (const d of P.dlg || []) { fx(d.a); fx(d.b); }
+  for (const x of P.audio || []) if (x.link && x.link.c && cMap[x.link.c]) x.link.c = cMap[x.link.c];
+  MS.cuts = new Set([...MS.cuts].map(id => cMap[id] || id));
+  if (typeof mapSel !== 'undefined' && mapSel) mapSel.cut = cMap[mapSel.cut] || mapSel.cut;
+  if (typeof mapPend !== 'undefined' && mapPend) mapPend.cut = cMap[mapPend.cut] || mapPend.cut;
+  mksCache = null; return true;
+}
+let renumT = null;
+function renumRefresh() { clearTimeout(renumT); renumT = setTimeout(() => { const keep = $('tl').scrollLeft; renderScenes(); renderTimeline(); $('tl').scrollLeft = keep; if (tab !== 'set') renderPane(); if (typeof markScenes === 'function') markScenes(); }, 0); }
 function renumberUnits() {
   P.units.sort((x, y) => unitRange(x)[0] - unitRange(y)[0] || unitRange(x)[1] - unitRange(y)[1]);
   const map = {}; P.units.forEach((u, k) => { if (!u.key) u.key = ukey(); const nid = 'U' + String(k + 1).padStart(2, '0'); map[u.id] = nid; u.id = nid; });
@@ -1443,6 +1523,7 @@ function renderSetPane() {
   pane.innerHTML = `<section class="panel"><h3>프로젝트</h3>${psub('이 브라우저 안에만 저장됩니다. 중요한 작업은 ZIP으로 받아 두세요.')}
     <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px" id="sArRow"><span class="note" style="white-space:nowrap">화면 비율</span>${ARS.map(a => `<button type="button" class="btn sm${a === arOf() ? ' primary' : ''}" data-ar="${a[0]}" title="${a[1]}×${a[2]} · ${a[3]}">${a[0]}</button>`).join('')}<span class="note">모니터 · 생성 패키지 프리비즈 영상(${arOf()[1]}×${arOf()[2]}) · 프리미어 시퀀스</span></div>
     <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px" id="sResRow"><span class="note" style="white-space:nowrap">해상도</span>${RES.map(r => `<button type="button" class="btn sm${r === resOf() ? ' primary' : ''}" data-res="${r[0]}">${r[1]} <span class="note">${r[2]}p</span></button>`).join('')}<span class="note">프리미어 시퀀스 ${arPx()[0]}×${arPx()[1]} — 생성 패키지의 프리비즈 영상은 생성 모델에 넣는 참조라 1080 기준 그대로</span></div>
+    ${P.sampleRev == null ? `<div class="row" style="margin-bottom:6px"><label class="ck"><input type="checkbox" id="sAutoNum"${numOn() ? ' checked' : ''}> 컷 · 씬 번호 자동 매기기 <span class="note">— 컷을 지우거나 옮기면 S01_C0010, C0020…으로 다시 매김</span></label></div>` : ''}
     <div class="row" style="margin-bottom:6px"><label class="note" for="sProjName" style="white-space:nowrap">프로젝트 이름</label><input class="tgin" id="sProjName" value="${esc(projName())}"><button class="btn sm primary" type="button" id="sRename">이름 바꾸기</button></div>
     <p class="note" style="margin:0 0 8px" id="sWebUse">저장 공간 확인 중…</p><div class="row" id="sOutRow" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"></div><div class="row"><button class="btn sm" type="button" id="sOpen">프로젝트 ZIP으로 받기</button><button class="btn sm" type="button" id="sChange">프로젝트 목록 · 새 프로젝트</button></div>
     ${phint('파일은 서버로 올라가지 않습니다. 브라우저의 사이트 데이터를 지우면 프로젝트도 함께 지워지니, 다른 컴퓨터로 옮기거나 보관할 때는 ‘프로젝트 ZIP으로 받기’를 쓰세요.')}</section>
@@ -1486,6 +1567,7 @@ function renderSetPane() {
   $('sLog').onclick = async () => { const r = await api.openLog(); $('sLogMsg').textContent = r === 'none' ? '기록된 오류가 없습니다' : ''; };
   $('sChange').onclick = async () => { const r = await api.changeDir(); if (r) { INFO = r; P = r.data; boot2(); } };
   pane.querySelectorAll('[data-ar]').forEach(b => b.onclick = () => setAR(b.dataset.ar));
+  if ($('sAutoNum')) $('sAutoNum').onchange = e => { histBefore(e.target.checked ? '번호 자동 매기기 켜기' : '번호 자동 매기기 끄기'); if (e.target.checked) delete P.autoNum; else P.autoNum = false; touch(); toast(e.target.checked ? '컷 · 씬 번호를 자동으로 매깁니다 (Ctrl+Z로 되돌리기)' : '번호 자동 매기기를 껐습니다 — 지금 번호가 그대로 남습니다'); };
   pane.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { const k = b.dataset.res, before = P.res; if ((before || 'hd') === k) return; const put = v => { if (v && v !== 'hd') P.res = v; else delete P.res; renderSetPane(); }; histBefore('해상도 바꾸기', null, { undo: () => put(before), redo: () => put(k) }); put(k); touch(true); toast(`해상도 ${resOf()[1]} — 프리미어 시퀀스 ${arPx()[0]}×${arPx()[1]}`, 2500); });
   $('sAutoSplit').onclick = () => autoSplitCuts(C().map((c, i) => i));
   $('sPrevis').onclick = async () => { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('3D 프리비즈를 연결했습니다 (Ctrl+Z로 되돌리기)'); };
@@ -2189,6 +2271,43 @@ function moveCutBlock(i0, i1, k, mode) {
   if (mode === 'all') for (const x of P.audio || []) { const [na, nb] = mv(x.t0, x.t1); x.t0 = r4(na); x.t1 = r4(nb); }
   if (cid) cur = Math.max(0, cutIdx(cid));
   return NS;
+}
+// 컷 목록에서 옮기기: i번 컷을 k번째 자리로, 놓은 곳의 씬으로
+function listMoveCut(i, k, scene) {
+  const c = C()[i]; if (!c) return; const same = k === i || k === i + 1;
+  if (same && c.scene === scene) return; if (lockGuard('previs')) return;
+  const pre = snapState(), oid = c.id;
+  if (!same) { moveCutBlock(i, i, k, 'cut'); renumberUnits(); }
+  c.scene = scene; if (!(P.scenes || []).some(x => x.id === scene)) (P.scenes = P.scenes || []).push({ id: scene, title: '', costume: '' });
+  histBefore(`${oid} 컷 옮기기`, pre); touch(); cur = C().indexOf(c); relayout(); renderScenes(); renderPane();
+  toast(oid === c.id ? `${c.id} 컷을 옮겼습니다 (Ctrl+Z로 되돌리기)` : `${oid} → ${c.id}로 옮겼습니다 — 번호를 다시 매겼습니다 (Ctrl+Z로 되돌리기)`, 3500);
+}
+const sceneIdx = sc => C().map((c, k) => c.scene === sc ? k : -1).filter(k => k >= 0);
+function listMoveScene(sc, k) {
+  const ix = sceneIdx(sc); if (!ix.length) return; const i0 = ix[0], i1 = ix[ix.length - 1];
+  if (i1 - i0 + 1 !== ix.length) return toast('이 씬의 컷이 떨어져 있어 한 번에 옮길 수 없습니다 — 컷을 먼저 모아 주세요', 4000);
+  if (k >= i0 && k <= i1 + 1) return; if (lockGuard('previs')) return;
+  const pre = snapState(), cid = (C()[cur] || {}).id; moveCutBlock(i0, i1, k, 'all'); renumberUnits();
+  histBefore(`${sc} 씬 옮기기`, pre); const first = C()[k <= i0 ? k : k - ix.length]; touch(); cur = C().indexOf(first); relayout(); renderScenes(); renderPane(); applyVideo(true);
+  toast(`${sc} 씬을 옮겼습니다${first.scene !== sc ? ` → ${first.scene}` : ''} (Ctrl+Z로 되돌리기)`, 3500);
+}
+const nextSceneId = () => 'S' + String(Math.max(0, ...(P.scenes || []).map(x => +((/\d+/.exec(x.id) || [0])[0]) || 0), ...C().map(c => +((/\d+/.exec(c.scene || '') || [0])[0]) || 0)) + 1).padStart(2, '0');
+// 새 씬: 지금 씬 바로 뒤에 빈 컷 하나로 새 씬을 만듦
+function addScene() {
+  if (isLocked('previs')) { lockGuard('previs'); return; }
+  const ix = sceneIdx((C()[cur] || {}).scene), last = ix.length ? ix[ix.length - 1] : C().length - 1;
+  addCutAfter(last); const c = C()[last + 1]; if (!c) return;
+  const id = nextSceneId(); c.scene = id; (P.scenes = P.scenes || []).push({ id, title: '', costume: '' });
+  touch(); cur = C().indexOf(c); relayout(); renderScenes(); renderPane();
+  toast(`새 씬 ${c.scene}을(를) 만들었습니다 (첫 컷 ${c.id}) — 씬 제목과 장면 설명을 적어 주세요 · Ctrl+Z로 되돌리기`, 4000);
+}
+// 컷 정보에서 씬 바꾸기: 그 씬의 맨 앞(뒤쪽 씬) 또는 맨 끝(앞쪽 씬)으로 옮겨 붙임 · '새 씬'은 지금 씬 바로 뒤에 새로
+function setCutScene(i, sid) {
+  const c = C()[i]; if (!c) return;
+  if (sid === '__new') { const ix = sceneIdx(c.scene); if (ix.length === 1) return toast('이 컷만 있는 씬입니다 — 새 씬을 만들 필요가 없습니다', 3500);
+    return listMoveCut(i, ix[ix.length - 1] + 1, nextSceneId()); }
+  if (sid === c.scene) return; const ix = sceneIdx(sid); if (!ix.length) return;
+  listMoveCut(i, ix[0] > i ? ix[0] : ix[ix.length - 1] + 1, sid);
 }
 // 끄는 동안: 놓을 컷 경계(k)를 찾아 초록 선으로 보여 주고, 끄는 것들을 손을 따라 옮겨 그림
 function blkDrag(g, t, label) {

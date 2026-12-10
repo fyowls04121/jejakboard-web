@@ -808,3 +808,16 @@ html.lite .tour-card,html.lite .ctxmenu,html.lite .toast,html.lite .modal-card,h
 .drow textarea[readonly]{opacity:.6}
 .drow{grid-template-columns:minmax(0,200px) 1fr auto;grid-template-areas:"who . del" "txt txt txt"}
 .drow .whorow{grid-area:who}.drow textarea.dtext{grid-area:txt}.drow .ghostbtn{grid-area:del;align-self:center}
+/* 컷 목록 끌어서 순서 바꾸기 */
+.cl-r .grip,.cl-sc .grip{display:inline-block;width:12px;margin-right:4px;color:var(--muted);opacity:.45;font-size:11px;letter-spacing:-2px;cursor:grab;user-select:none}
+.cl-r:hover .grip,.cl-sc:hover .grip{opacity:.9}
+.cl-sc[data-scn]{cursor:grab;border-radius:6px}
+.cl-sc[data-scn]:hover{background:color-mix(in srgb,var(--fg) 5%,transparent)}
+body.cl-dragging,body.cl-dragging *{cursor:grabbing!important;user-select:none!important}
+.cl-drag{opacity:.4}
+#clIns{position:fixed;z-index:60;height:3px;border-radius:2px;background:#4F9D63;box-shadow:0 0 0 1px rgba(79,157,99,.4);pointer-events:none}
+#clIns::before{content:'';position:absolute;left:-5px;top:-3px;width:9px;height:9px;border-radius:50%;background:#4F9D63}
+#clIns[data-t]:not([data-t=""])::after{content:attr(data-t);position:absolute;right:0;top:-22px;font-size:11px;padding:2px 7px;border-radius:5px;background:#4F9D63;color:#fff;white-space:nowrap}
+/* 컷 정보 저장 · 잠그기 */
+.savebar{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
+.savebar .btn{min-width:84px;justify-content:center}
