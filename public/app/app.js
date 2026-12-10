@@ -432,7 +432,7 @@ const dlgTrD = d => (d && (d.en != null || d.back != null)) ? { en: d.en || '', 
 const scenLocked = () => !P || P.lockScen !== false, planLocked = () => !P || P.lockPlan !== false;
 // 프롬프트 · 레퍼런스 잠금 (켜야 잠김 — 예전 프로젝트는 풀린 채로)
 const promptLocked = () => !!P && P.lockPrompt === true, refsLocked = () => !!P && P.lockRefs === true;
-const lockBtnHtml = (on, attr, what) => `<button class="btn sm lockbtn${on ? '' : ' on'}" type="button" ${attr} title="${on ? `${what}을(를) 고치려면 누르세요` : `${what}을(를) 실수로 고치지 않게 잠급니다`}">${LOCK_ON} ${on ? '잠김 · 눌러서 고치기' : '잠그기'}</button>`;
+const lockBtnHtml = (on, attr, what) => `<button class="btn sm lockbtn${on ? '' : ' on'}" type="button" ${attr} title="${on ? `${what}을(를) 고치려면 누르세요` : `지금은 풀려 있습니다 — 누르면 ${what}을(를) 잠급니다`}">${on ? LOCK_ON + ' 잠김 · 눌러서 고치기' : LOCK_OFF + ' 풀림 · 눌러서 잠그기'}</button>`;
 function promptGuard() { if (!promptLocked()) return false; toast('프롬프트가 잠겨 있습니다 — 프롬프트 옆 ‘잠김 · 눌러서 고치기’를 누르세요', 3000); return true; }
 function refsGuard() { if (!refsLocked()) return false; toast('레퍼런스가 잠겨 있습니다 — 레퍼런스 탭 위의 ‘잠김 · 눌러서 고치기’를 누르세요', 3000); return true; }
 function toggleLockP(k, name) { const was = P[k] === true; if (was) delete P[k]; else P[k] = true; touch(true); renderPane(); toast(was ? `${name} 잠금을 풀었습니다` : `${name}을(를) 저장하고 잠갔습니다`); }
@@ -885,7 +885,7 @@ ${scenLocked() ? `  <section class="panel">
     </dl>
   </section>
 ` : `  <section class="panel scen-edit">
-    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm" type="button" id="cAddCut" title="씬 · 컷 번호를 적어 빈 컷을 넣습니다 (기본: 이 컷 바로 뒤 · 없는 씬 번호면 새 씬)">＋ 컷 추가</button><button class="btn sm primary" type="button" data-csave title="지금 내용을 저장합니다 (Ctrl+S) — 고친 내용은 바로바로 저장도 됩니다">저장</button><button class="btn sm lockbtn on" type="button" id="cScenLock" title="저장하고 잠가서 실수로 고치지 않게 합니다">${LOCK_ON} 잠그기</button></div>
+    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm" type="button" id="cAddCut" title="씬 · 컷 번호를 적어 빈 컷을 넣습니다 (기본: 이 컷 바로 뒤 · 없는 씬 번호면 새 씬)">＋ 컷 추가</button><button class="btn sm primary" type="button" data-csave title="지금 내용을 저장합니다 (Ctrl+S) — 고친 내용은 바로바로 저장도 됩니다">저장</button><button class="btn sm lockbtn on" type="button" id="cScenLock" title="지금은 풀려 있습니다 — 누르면 저장하고 잠급니다">${LOCK_OFF} 풀림 · 눌러서 잠그기</button></div>
     <div class="form">
       <label class="f half">씬<select class="sel" id="cScene">${[...new Set([...(P.scenes || []).map(x => x.id), ...C().map(x => x.scene)])].filter(x => sceneIdx(x).length).map(x => `<option value="${esc(x)}"${x === c.scene ? ' selected' : ''}>${esc(x)}${(P.scenes || []).find(y => y.id === x)?.title ? ' — ' + esc(P.scenes.find(y => y.id === x).title) : ''}</option>`).join('')}<option value="__new">＋ 새 씬으로 (지금 씬 바로 뒤)</option></select></label>
       <label class="f half">씬 제목<input id="cSceneTitle" value="${esc(sc.title || '')}" placeholder="예: 교실, 오후"></label>
@@ -903,7 +903,7 @@ ${scenLocked() ? `  <section class="panel">
       <button class="btn sm danger ghostbtn" type="button" data-ddel="${d.key}" title="이 대사 지우기">지우기</button></div>`).join('') || '<p class="note">이 컷에서 시작하는 대사가 없습니다.</p>'}</div><datalist id="whoList">${charNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
   </section>
 `}  <section class="panel">
-    <h3>배치도 <span class="spacer"></span>${planLocked() ? '' : '<button class="btn sm primary" type="button" data-csave title="지금 내용을 저장합니다 (Ctrl+S)">저장</button>'}<button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '인물·카메라 위치를 고치려면 누르세요' : '저장하고 잠가서 실수로 고치지 않게 합니다'}">${planLocked() ? LOCK_ON + ' 잠김 · 눌러서 고치기' : LOCK_ON + ' 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
+    <h3>배치도 <span class="spacer"></span>${planLocked() ? '' : '<button class="btn sm primary" type="button" data-csave title="지금 내용을 저장합니다 (Ctrl+S)">저장</button>'}<button class="btn sm lockbtn${planLocked() ? '' : ' on'}" type="button" id="cPlanLock" title="${planLocked() ? '인물·카메라 위치를 고치려면 누르세요' : '저장하고 잠가서 실수로 고치지 않게 합니다'}">${planLocked() ? LOCK_ON + ' 잠김 · 눌러서 고치기' : LOCK_OFF + ' 풀림 · 눌러서 잠그기'}</button><select class="sel" id="cPlan"${planLocked() ? ' disabled' : ''}><option value="">배치도 없음</option>${plans.map(([k, r]) => `<option value="${k}"${c.plan === k ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></h3>
     ${psub('평면도 위에 인물과 카메라의 위치·방향을 표시합니다. 시간마다 저장하면 움직임이 됩니다.')}<div id="mapBox"></div>
   </section>
   ${units.length ? units.map(u => `<section class="panel genbox"><div data-gu="${u.id}">${genBox('u', u)}</div>${notesBox('u', u)}</section>`).join('') : `<section class="panel genbox"><div id="cGen">${genBox('c', c)}</div>${notesBox('c', c)}</section>`}
@@ -1537,7 +1537,7 @@ function renderSetPane() {
     <p class="note" style="margin:0 0 8px" id="sWebUse">저장 공간 확인 중…</p><div class="row" id="sOutRow" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"></div><div class="row"><button class="btn sm" type="button" id="sOpen">프로젝트 ZIP으로 받기</button><button class="btn sm" type="button" id="sChange">프로젝트 목록 · 새 프로젝트</button></div>
     ${phint('파일은 서버로 올라가지 않습니다. 브라우저의 사이트 데이터를 지우면 프로젝트도 함께 지워지니, 다른 컴퓨터로 옮기거나 보관할 때는 ‘프로젝트 ZIP으로 받기’를 쓰세요.')}</section>
   <section class="panel"><h3>3D 프리비즈</h3>${psub('한 편으로 만든 프리비즈를 컷마다 구간으로 나눠 쓰거나, 컷마다 따로 만든 영상 · 이미지를 넣을 수 있습니다.')}<p class="mono" style="margin:0 0 8px;word-break:break-all">${P.previs ? '전체 프리비즈: ' + esc(P.previs) : '전체 프리비즈: 없음'} ${P.previs && !INFO.previsUrl ? '<span class="bad">— 파일이 없습니다</span>' : ''}${C().some(c => c.src || c.still) ? ` · 컷마다 넣은 영상 ${C().filter(c => c.src).length}개 · 이미지 ${C().filter(c => c.still).length}개` : ''}</p>
-    <div class="row"><button class="btn sm" type="button" id="sPrevis">3D 프리비즈 파일 고르기</button><button class="btn sm" type="button" id="sAutoSplit" title="3D 프리비즈 줄의 모든 영상에서 장면이 바뀌는 곳마다 컷을 나눕니다 (타임라인에 끌어 넣은 영상도 포함 · 컷 하나만은 그 클립 우클릭)">컷 자동 나누기</button></div>
+    <div class="row"><button class="btn sm" type="button" id="sPrevis">3D 프리비즈 파일 고르기</button><button class="btn sm" type="button" id="sAutoSplit" title="3D 프리비즈 줄의 모든 영상에서 장면이 바뀌는 곳마다 컷을 나눕니다 (타임라인에 끌어 넣은 영상도 포함 · 컷 하나만은 그 클립 우클릭)">컷 자동 나누기</button><button class="btn sm" type="button" id="sFitCuts" title="컷 목록을 먼저 만든 뒤 통째 3D 프리비즈를 넣었을 때: 장면이 바뀌는 곳으로 나눈 조각을 지금 컷에 순서대로 하나씩 넣습니다 (컷 정보는 그대로, 길이만 맞춤)">기존 컷에 장면대로 넣기</button></div>
     ${phint('<ul><li>전체 프리비즈만 다른 파일로 바꾸면 컷 구간은 그대로 남습니다. 왼쪽 3D 프리비즈 화면에 영상을 끌어다 놓아도 바뀝니다.</li><li>타임라인 ‘3D 프리비즈’ 줄에 영상 · 이미지를 놓으면 놓은 컷부터 한 컷에 한 파일씩 들어갑니다 (영상 하나면 ‘이 컷에 넣기 / 프리비즈 전체로’를 물어봄).</li></ul>')}</section>
   <section class="panel" id="sModels"><h3>생성형 AI 모델</h3>${psub('눌러서 켜고 끕니다. 켠 모델만 생성 단위에서 고를 수 있습니다.')}
     ${[['video', '영상 모델']].map(([kind, lab]) => `<div class="mrow"><span class="mlab">${lab}</span>${Object.entries(P.presets).filter(([, p]) => kindOf(p) === kind).map(([k, p]) => `<button type="button" class="mchip tog${p.off ? '' : ' on'}" data-mon="${k}" title="${esc(p.note || '')}">${p.custom ? '★ ' : ''}${esc(p.name)}<small>${p.off ? '꺼짐' : '켜짐'} · ${esc(lenTxt(p))}</small></button>`).join('')}<button type="button" class="mchip madd" data-addm="${kind}">＋ 직접 추가<small>${kind === 'video' ? '영상 모델' : '이미지 모델'}</small></button></div>${addKind === kind ? `<div class="maddf"><input id="maName" placeholder="모델 이름 (예: ${kind === 'video' ? 'Runway Gen-4.5' : 'Midjourney V8'})">${kind === 'video' ? '<label>최소<input id="maMin" type="number" value="4" min="0.5" step="0.5">초</label><label>최대<input id="maMax" type="number" value="10" min="1" step="0.5">초</label>' : ''}<label>참조 이미지<input id="maImg" type="number" value="${kind === 'video' ? 4 : 10}" min="0">장</label><button class="btn sm primary" type="button" id="maOk">추가하고 저장</button><button class="btn sm" type="button" id="maNo">취소</button></div>` : ''}`).join('')}
@@ -1579,6 +1579,7 @@ function renderSetPane() {
   if ($('sAutoNum')) $('sAutoNum').onchange = e => { histBefore(e.target.checked ? '번호 자동 매기기 켜기' : '번호 자동 매기기 끄기'); if (e.target.checked) delete P.autoNum; else P.autoNum = false; touch(); toast(e.target.checked ? '컷 · 씬 번호를 자동으로 매깁니다 (Ctrl+Z로 되돌리기)' : '번호 자동 매기기를 껐습니다 — 지금 번호가 그대로 남습니다'); };
   pane.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { const k = b.dataset.res, before = P.res; if ((before || 'hd') === k) return; const put = v => { if (v && v !== 'hd') P.res = v; else delete P.res; renderSetPane(); }; histBefore('해상도 바꾸기', null, { undo: () => put(before), redo: () => put(k) }); put(k); touch(true); toast(`해상도 ${resOf()[1]} — 프리미어 시퀀스 ${arPx()[0]}×${arPx()[1]}`, 2500); });
   $('sAutoSplit').onclick = () => autoSplitCuts(C().map((c, i) => i));
+  $('sFitCuts').onclick = () => fitPrevisToCuts();
   $('sPrevis').onclick = async () => { toast('복사하는 중…', 10000); const r = await api.choosePrevis(); if (!r) { $('toast').hidden = true; return; } setPrevisUndoable(r); toast('3D 프리비즈를 연결했습니다 (Ctrl+Z로 되돌리기)'); };
   pane.querySelectorAll('[data-pk]').forEach(inp => inp.onchange = () => { const p = P.presets[inp.dataset.pk], f = inp.dataset.pf; let v = inp.value; if (f === 'fixed') v = v.split(/[,\s]+/).map(Number).filter(n => n > 0); else if (f !== 'name' && f !== 'note') v = +v; p[f] = v; touch(); renderTimeline(); if (p.custom && api.saveMyModel) api.saveMyModel(inp.dataset.pk, p); });
   pane.querySelectorAll('[data-addm]').forEach(bt => bt.onclick = () => { addKind = addKind === bt.dataset.addm ? null : bt.dataset.addm; renderSetPane(); if ($('maName')) $('maName').focus(); });
@@ -1941,7 +1942,7 @@ function setPrevisUndoable(r) {
   const before = { rel: P.previs, url: INFO.previsUrl }, after = { rel: r.rel, url: r.url };
   const put = v => { P.previs = v.rel; INFO.previsUrl = v.url; pvLoad(v.url); thumbs = {}; thumbTried.clear(); requestThumbs(); if (tab === 'set') renderSetPane(); };
   histBefore('3D 프리비즈 바꾸기', null, { undo: () => put(before), redo: () => put(after) });
-  put(after); touch(true); applyVideo(true);
+  put(after); touch(true); applyVideo(true); setTimeout(offerFitPrevis, 400);
   setTimeout(() => linkAudioFor(C().filter((c, i) => hasSrc(i) && !c.src && !c.still).map(c => ({ c: c.id })), { quiet: true }), 300);
 }
 // 타임라인 끝에 빈 컷 하나 붙이기 (기록 없이 · 생성 영상 · 이미지를 이어 놓다 모자랄 때)
@@ -2132,6 +2133,31 @@ function splitMarks(m, f) {
 }
 // 3D 프리비즈 컷 자동 나누기: 그 컷의 영상에서 장면이 바뀌는 곳마다 컷을 자름 (끌어 넣은 컷 · 통째 프리비즈 모두)
 const SCN = {}; // 파일별로 찾은 장면 전환 시간 (다시 찾지 않게)
+// 통째 3D 프리비즈를 이미 만든 컷 목록에 맞추기: 장면이 바뀌는 곳으로 나눈 조각을 컷 순서대로 하나씩 (컷마다 따로 넣은 영상은 그대로)
+async function fitPrevisToCuts() {
+  if (lockGuard('previs')) return;
+  const f = P.previs; if (!f || !api.detectCuts) return toast('먼저 3D 프리비즈 파일을 연결하세요 (설정 탭 · 화면에 끌어다 놓기)', 3500);
+  const tgt = C().map((c, i) => i).filter(i => !C()[i].src);
+  if (!tgt.length) return toast('나눠 넣을 컷이 없습니다 — 모든 컷에 따로 넣은 영상이 있습니다', 3500);
+  if (!SCN[f]) { toast('장면이 바뀌는 곳을 찾는 중…', 600000);
+    try { SCN[f] = await api.detectCuts(f, 0.3, p => toast(`장면이 바뀌는 곳을 찾는 중… ${Math.round(p * 100)}%`, 600000)); } catch (err) { return toast('장면을 찾지 못했습니다: ' + err.message, 5000); } }
+  const dur = await (api.mediaDur ? api.mediaDur(f) : null)?.catch?.(() => null); if (!dur) return toast('3D 프리비즈 길이를 읽지 못했습니다', 3500);
+  const MIN = .25, pts = [0]; for (const t of SCN[f]) if (t - pts[pts.length - 1] >= MIN && dur - t >= MIN) pts.push(t); pts.push(dur);
+  const segs = pts.slice(1).map((b, k) => [pts[k], b]);
+  const pre = snapState(); let added = 0, stills = 0, put = 0;
+  for (let k = 0; k < segs.length; k++) { const [a, b] = segs[k]; let i;
+    if (k < tgt.length) i = tgt[k]; else { if (isLocked('previs')) break; appendCutCore(r4(b - a)); i = C().length - 1; added++; }
+    const c = C()[i]; c.srcIn = r4(a); c.srcOut = r4(b); c.len = null; c.fit = 'speed'; if (c.still) { delete c.still; stills++; } put++; }
+  layout(); histBefore(`3D 프리비즈 장면대로 컷에 나눠 넣기 (${put}개)`, pre); touch(); relayout(); requestThumbs(); applyVideo(true); renderPane();
+  const left = tgt.length - Math.min(segs.length, tgt.length);
+  toast(`3D 프리비즈에서 장면 ${segs.length}개를 찾아 컷 순서대로 넣었습니다${added ? ` — 컷이 모자라 ${added}개를 끝에 붙였습니다` : ''}${left ? ` — 장면이 모자라 뒤쪽 컷 ${left}개는 그대로 둡니다 (컷 경계를 끌어 맞추거나 자르기 도구 C로 더 나누세요)` : ''}${stills ? ` · 프리비즈 줄 이미지 ${stills}개는 영상으로 바뀜` : ''} (Ctrl+Z로 되돌리기)`, 7000);
+}
+// 통째 프리비즈를 새로 연결했을 때 컷 목록이 이미 있으면 물어봄
+async function offerFitPrevis() {
+  const n = C().filter(c => !c.src).length; if (!n || isShell() || !api.detectCuts || isLocked('previs')) return;
+  const ok = await uiConfirm(`컷 ${n}개가 이미 있습니다. 3D 프리비즈에서 장면이 바뀌는 곳을 찾아, 나뉜 장면을 컷 순서대로 하나씩 넣습니다.\n\n컷 정보 · 프롬프트 · 레퍼런스는 그대로이고 컷 길이만 장면에 맞춰집니다. 컷마다 따로 넣은 영상은 건드리지 않습니다. Ctrl+Z로 되돌릴 수 있습니다.`, { title: '기존 컷에 장면대로 나눠 넣을까요?', ok: '장면대로 나눠 넣기', cancel: '나중에 (설정 탭)' });
+  if (ok) fitPrevisToCuts();
+}
 const canAutoSplit = i => hasSrc(i) && !C()[i].still && srcRel(i) && !isImgF(srcRel(i));
 async function autoSplitCuts(idx) {
   if (lockGuard('previs') || !api.detectCuts) return;
