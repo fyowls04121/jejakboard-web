@@ -777,7 +777,7 @@ B.exportUnits = async payload => {
       const missing = [];
       for (const sl of slots) {
         const sd = P2(dir, sl.dir);
-        if (items.has('prompt') || items.has('settings')) await VFS.put(sd + '/설정값_프롬프트.txt', txt(String(sl.settings).replace(/\s+$/, '') + '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n[프롬프트] 아래 내용을 그대로 복사해 붙여 넣기\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' + sl.prompt));
+        if (items.has('prompt') || items.has('settings')) await VFS.put(sd + '/설정값_프롬프트.txt', txt(String(sl.settings).replace(/\s+$/, '') + '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n[프롬프트] 아래 내용을 그대로 복사해 붙여 넣기\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' + (String(sl.prompt || '').trim() || '(비어 있음 — 제작보드 생성 단위 탭에서 프롬프트를 쓰거나 붙여 넣으세요)')));
         if (items.has('refs')) for (const r of sl.refs) { const b = await VFS.blob(r.src); if (b) await VFS.put(sd + '/참조 이미지/' + sanitize(r.name) + extOf(r.src), b); else if (!missing.includes(r.src)) missing.push(r.src); }
         await dirsAdd(sd);
       }

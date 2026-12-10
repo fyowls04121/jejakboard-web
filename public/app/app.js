@@ -1333,27 +1333,6 @@ const refTag = (kind, n) => (refFmt()[kind] || REF_FMT0[kind]).split('{n}').join
 const refTxt = t => String(t ?? '').replace(/@image(\d+)/gi, (_, n) => refTag('img', n)).replace(/@video(\d+)/gi, (_, n) => refTag('vid', n));
 const refFile = (n, name) => `${String(n).padStart(2, '0')}_${String(name).replace(/\s*·\s*/g, '_').replace(/\s+/g, '')}`;
 const isDlgLine = l => { const m = l.match(/^\s*([^:\s][^:]{0,11}):/); if (!m) return false; const w = m[1].trim(); return /^(N|내레이션|NA)$/i.test(w) || charNames0().some(n => w.startsWith(n)); };
-function draftPrompt(u) {
-  const refs = unitRefs(u), [A] = unitRange(u), cs = unitCuts(u), pr = preset(u);
-  const tagOf = name => { const k = refs.findIndex(r => P.refs[r].name.startsWith(name)); return k >= 0 ? refTag('img', k + 1) : ''; };
-  const lines = [];
-  const scenes = [...new Set(cs.map(i => C()[i].scene))].map(s => P.scenes.find(x => x.id === s)).filter(Boolean);
-  lines.push(`${scenes.map(s => s.title).join(' / ')} — ${cs.length}개 샷을 ${isImg(pr) ? '대표 장면 이미지 한 장으로' : '한 영상으로 이어서'} 생성.${isImg(pr) ? '' : ` 총 ${fs2(unitRange(u)[1] - A)}초.`}`);
-  const bg = refs.filter(r => P.refs[r].group === '배경').map(r => `${refTag('img', refs.indexOf(r) + 1)}(${P.refs[r].name})`);
-  if (bg.length) lines.push(`배경: ${bg.join(', ')}`);
-  const chars = [...new Set(cs.flatMap(i => C()[i].cast))].filter(n => tagOf(n)).map(n => `${n} ${tagOf(n)}`);
-  if (chars.length) lines.push(`인물: ${chars.join(', ')}`);
-  lines.push('');
-  for (const i of cs) {
-    const c = C()[i], s = Math.max(ES[i], A) - A, e = Math.min(ES[i] + len(i), unitRange(u)[1]) - A;
-    const body = stripSubs(c.prompt || stripSubs(c.desc).split('\n').filter(l => l.trim() && !isDlgLine(l)).join(' ')).replace(/\s+/g, ' ').trim();
-    const who = c.cast.filter(n => tagOf(n)).map(n => `${n}(${tagOf(n)})`).join(', ');
-    lines.push(`[${fs2(s)}–${fs2(e)}초] ${c.shot ? c.shot + '. ' : ''}${body}${who ? ' 등장: ' + who + '.' : ''}`);
-    for (const d of dlgStartIn(i, A, unitRange(u)[1], i === cs[0])) lines.push('   ' + dlgLine(d, A, unitRange(u)[1], '입은 움직이지 않음'));
-  }
-  if (pr && !isImg(pr) && pr.maxImages === 1 && !pr.maxVideos) lines.push(`\n(${pr.name}는 참조 이미지 대신 첫프레임.png를 시작 이미지로 쓰세요.)`);
-  return lines.join('\n');
-}
 function renderUnitPane() { return paneKeep('unit', renderUnitPane0); }
 function renderUnitPane0() {
   const pane = $('pane-unit');
@@ -1379,7 +1358,7 @@ function renderUnitPane0() {
     </section>
     ${isImg(pr) || !genOf('u', u) ? '' : `<section class="panel genbox" id="uGen">${genBox('u', u)}</section>`}
     <section class="panel">
-      ${(!isImg(pr) && genOf('u', u)) ? '' : pKind('u', u)}<h3${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}>프롬프트<span class="spacer"></span><button class="btn sm" type="button" id="uDraft" title="컷 설명·대사로 참고용 초안을 씁니다 (형식은 모델에 맞게 고쳐 쓰세요)">컷 정보로 참고 초안</button><button class="btn sm" type="button" id="uLoad" title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" id="uCopy">복사</button>${lockBtnHtml(promptLocked(), 'data-plock', '프롬프트')}</h3>
+      ${(!isImg(pr) && genOf('u', u)) ? '' : pKind('u', u)}<h3${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}>프롬프트<span class="spacer"></span><button class="btn sm" type="button" id="uLoad" title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" id="uCopy">복사</button>${lockBtnHtml(promptLocked(), 'data-plock', '프롬프트')}</h3>
       ${(!isImg(pr) && genOf('u', u)) ? '' : psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 생성 패키지의 설정값_프롬프트.txt 아래쪽에 들어갑니다.')}
       <label class="f full"${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}><textarea id="uPrompt" style="min-height:220px"${promptLocked() ? ' readonly title="프롬프트가 잠겨 있습니다"' : ''}>${esc(u.prompt)}</textarea></label>
       <label class="f full" style="margin-top:6px">메모 (시드, 설정값, 수정할 점) <span class="note">— 컷 정보 탭의 메모와 같은 칸</span><textarea id="uNotes" class="short">${esc(u.notes)}</textarea></label>
@@ -1423,10 +1402,9 @@ function renderUnitPane0() {
   if ($('uB')) $('uB').onchange = e => { if (uGuard(u)) { renderUnitPane(); return; } histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), a = unitRange(u)[0]; const v = snapF(Math.min(EDUR, Math.max(a + mn, Math.min(a + mx, +e.target.value)))); u.b = posToAnchor(v); fitUnit(u, 'a'); upd(); };
   $('uPrompt').oninput = e => { if (promptLocked()) { e.target.value = u.prompt || ''; return; } u.prompt = e.target.value; touch(); };
   pane.querySelectorAll('[data-plock]').forEach(b => { if (!b.closest('#uGen')) b.onclick = () => toggleLockP('lockPrompt', '프롬프트'); });
-  if (promptLocked()) ['uDraft', 'uLoad'].forEach(id => { if ($(id)) { $(id).disabled = true; $(id).title = '프롬프트가 잠겨 있습니다'; } });
+  if (promptLocked()) ['uLoad'].forEach(id => { if ($(id)) { $(id).disabled = true; $(id).title = '프롬프트가 잠겨 있습니다'; } });
   { const rr = () => { const box = $('uGen'); if (!box) return; box.innerHTML = genBox('u', u); bindGenBox(box, 'u', u, rr); }; bindGenBox($('uGen'), 'u', u, rr); }
   $('uNotes').oninput = e => { u.notes = e.target.value; touch(); };
-  $('uDraft').onclick = () => { if (u.prompt && u.prompt.trim() && !$('uDraft').dataset.c) { $('uDraft').dataset.c = 1; $('uDraft').textContent = '덮어쓰기 확인'; setTimeout(() => { const b = $('uDraft'); if (b) { delete b.dataset.c; b.textContent = '컷 정보로 초안 만들기'; } }, 3000); return; } u.prompt = draftPrompt(u); touch(); renderUnitPane(); };
   $('uCopy').onclick = () => copy(u.prompt || '');
   $('uLoad').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.txt,.md,text/plain';
     inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 1024 * 1024) return toast('1MB보다 큰 텍스트 파일은 불러올 수 없습니다', 4000);
@@ -3231,7 +3209,7 @@ function genExport(u, A, B, cs) {
   } else {
     const rs = unitRefs(u);
     const pr = preset(u), img = isImg(pr);
-    slots.push({ cut: false, dir: pr ? pr.name.replace(/[\\/:*?"<>|]/g, '_') : '직접 작성 프롬프트', prompt: u.prompt && u.prompt.trim() ? u.prompt.trim() : draftPrompt(u), settings: `[생성 단위] ${u.id} · ${pr ? pr.name : '모델 미정'}${img ? ' (이미지)' : ''}\n\n[넣을 파일]\n${img ? '  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n  (‘참고’ 폴더의 첫 프레임 이미지를 구도 참고로 함께 넣어도 됩니다)\n' : '  참조 영상: 참조 영상\\프리비즈.mp4\n  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n'}`, refs: rs.map((k, n) => ({ src: P.refs[k].file, name: refFile(n + 1, P.refs[k].name) })), video: img ? null : 'unit' });
+    slots.push({ cut: false, dir: pr ? pr.name.replace(/[\\/:*?"<>|]/g, '_') : '직접 작성 프롬프트', prompt: (u.prompt || '').trim(), settings: `[생성 단위] ${u.id} · ${pr ? pr.name : '모델 미정'}${img ? ' (이미지)' : ''}\n\n[넣을 파일]\n${img ? '  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n  (‘참고’ 폴더의 첫 프레임 이미지를 구도 참고로 함께 넣어도 됩니다)\n' : '  참조 영상: 참조 영상\\프리비즈.mp4\n  참조 이미지: 참조 이미지 폴더의 파일을 번호 순서대로\n'}`, refs: rs.map((k, n) => ({ src: P.refs[k].file, name: refFile(n + 1, P.refs[k].name) })), video: img ? null : 'unit' });
   }
   for (const i of cs) {
     const c = C()[i], gc = genOf('c', c); if (!gc) continue;
@@ -3905,7 +3883,7 @@ function mbDrop(e) { const ps = [...(e.dataTransfer?.files || [])].map(f => api.
 const mbInit = () => api.mbRoots().then(r => { MB.roots = r; mbBar(); mbGo(mbCur(), { push: false }); }).catch(err => { $('mbGrid').innerHTML = `<div class="mb-empty">폴더 목록을 불러오지 못했습니다: ${esc(err.message)}</div>`; });
 // 점검용 (개발자 도구에서 상태 확인)
 window.__boardWeb = { snap: () => snapState(), get P() { return P; }, get INFO() { return INFO; }, renderSetPane: () => renderSetPane(), saveNow: k => saveNow(k), toast: (m, t, k) => toast(m, t, k), setTab: t => setTab(t) };
-window.__board = { jn: { joinCuts, joinWhy, joinGen, joinAud, audNext, splitCutAt, splitGenAt, splitAudAt, gPieces }, aud: () => [...AUD.entries()].map(([k, el]) => [k, el.paused, +el.currentTime.toFixed(2)]), sel: () => ({ selReel, selTake, selUnit, selDlg }), C: () => C(), P: () => P, cur: () => cur, ES: () => ES, len: i => len(i), seekE: t => seekE(t), setCut: (i, o) => setCut(i, o), setTab: t => setTab(t), createUnit: (a, b) => createUnit(a, b), selUnit: () => selUnit, renderPlanVideo: (u, rel) => renderPlanVideo(u, rel), draftPrompt: id => draftPrompt(P.units.find(u => u.id === id)), buildExport: id => buildExport(P.units.find(u => u.id === id)), unitCuts: id => unitCuts(P.units.find(u => u.id === id)), MS: () => MS, markMS: () => markMS(), undo: () => undo(), redo: () => redo(), hist: () => [lenUndo.map(h => h.label), lenRedo.map(h => h.label)], tab: () => tab };
+window.__board = { jn: { joinCuts, joinWhy, joinGen, joinAud, audNext, splitCutAt, splitGenAt, splitAudAt, gPieces }, aud: () => [...AUD.entries()].map(([k, el]) => [k, el.paused, +el.currentTime.toFixed(2)]), sel: () => ({ selReel, selTake, selUnit, selDlg }), C: () => C(), P: () => P, cur: () => cur, ES: () => ES, len: i => len(i), seekE: t => seekE(t), setCut: (i, o) => setCut(i, o), setTab: t => setTab(t), createUnit: (a, b) => createUnit(a, b), selUnit: () => selUnit, renderPlanVideo: (u, rel) => renderPlanVideo(u, rel), buildExport: id => buildExport(P.units.find(u => u.id === id)), unitCuts: id => unitCuts(P.units.find(u => u.id === id)), MS: () => MS, markMS: () => markMS(), undo: () => undo(), redo: () => redo(), hist: () => [lenUndo.map(h => h.label), lenRedo.map(h => h.label)], tab: () => tab };
 // 이미 넣어 둔 파일 형식 검사 — 열고 몇 초 뒤 뒤에서 조용히 (처음 한 번만 오래 걸리고, 그다음부터는 새 파일만 봄)
 async function scanOldMedia() {
   if (!api.scanMedia) return;
