@@ -1882,7 +1882,10 @@ const clearDropHi = () => { if (dropHi) dropHi.classList.remove('drop-hi'); drop
 // 끄는 동안 브라우저에 따라 e.target이 body로 오는 경우가 있어(dragenter를 안 받으면) 실제 커서 아래 요소로 바로잡음
 function dropAim(e) { if (!(e.clientX || e.clientY)) return; const el = document.elementFromPoint(e.clientX, e.clientY); if (el && el !== e.target) try { Object.defineProperty(e, 'target', { value: el, configurable: true }); } catch {} }
 document.addEventListener('dragenter', e => { if (hasFiles(e)) e.preventDefault(); });
-document.addEventListener('dragover', e => {
+let DRAGDBG = null; // 놓기가 안 될 때 원인을 화면에 알리려고 마지막 dragover 상태를 기억
+document.addEventListener('dragover', e => { DRAGDBG = { types: [...(e.dataTransfer?.types || [])].join(','), tgt: (e.target.id ? '#' + e.target.id : '') + '.' + String(e.target.className || e.target.tagName).split(' ')[0], err: DRAGDBG && DRAGDBG.err };
+  try { dragOver(e); } catch (err) { DRAGDBG.err = err.message; e.preventDefault(); } });
+function dragOver(e) {
   if (!hasFiles(e)) return; e.preventDefault(); dropAim(e);
   if (e.target.closest('#mb')) { if (fromMB(e)) { const t = mbMoveTarget(e); e.dataTransfer.dropEffect = t ? 'move' : 'none'; const el = t && t.el; if (el !== dropHi) { clearDropHi(); if (el) { el.classList.add('drop-hi'); dropHi = el; } } return; } e.dataTransfer.dropEffect = 'copy'; const g = $('mbGrid'); if (g !== dropHi) { clearDropHi(); g.classList.add('drop-hi'); dropHi = g; } return; }
   if (dragImgOnly(e) && !mediaTrkOf(e)) { const tg = imgTarget(e); e.dataTransfer.dropEffect = tg ? 'copy' : 'none'; const hi = tg ? (e.target.closest('#pane-lib [data-refg]') || e.target.closest('#pane-lib,#pane-cut') || (tg.cut >= 0 && tlEl.querySelector(`.blk.th[data-i="${tg.cut}"]`))) : null; if (hi !== dropHi) { clearDropHi(); if (hi) { hi.classList.add('drop-hi'); dropHi = hi; } } return; }
@@ -1890,10 +1893,14 @@ document.addEventListener('dragover', e => {
   const hi = d && d.kind === 'audio' && d.tr === 0 ? tlEl.querySelector('.trk.vref .lane') : d && d.kind === 'take-new' ? tlEl.querySelector('.trk.gen .lane') : d && d.kind === 'take' ? (tlEl.querySelector(`.trk.gen [data-u="${d.u.id}"]`) || e.target.closest('.screen')) : d && d.kind === 'reel' ? (e.target.closest('.screen') || tlEl.querySelector('.trk.thumbs .lane')) : null;
   if (hi !== dropHi) { clearDropHi(); if (hi) { hi.classList.add('drop-hi'); dropHi = hi; } }
   showDropGhost(e, d);
-});
-document.addEventListener('dragend', () => { DRAGI = null; clearDropHi(); });
+}
+document.addEventListener('dragend', e => { const was = DRAGI; DRAGI = null; clearDropHi();
+  if (was && e.dataTransfer && e.dataTransfer.dropEffect === 'none' && document.elementFromPoint(e.clientX, e.clientY)?.closest('#tl, .screen'))
+    toast(`놓지 못했습니다 — 다시 끌어 보거나 파일을 우클릭해 ‘3D 프리비즈 줄에 넣기’를 쓰세요 (확인용: ${DRAGDBG ? [DRAGDBG.types || '형식 없음', DRAGDBG.tgt, DRAGDBG.err].filter(Boolean).join(' / ') : 'dragover 없음'})`, 9000);
+  DRAGDBG = null; });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) clearDropHi(); });
-document.addEventListener('drop', async e => {
+document.addEventListener('drop', e => { dropIn(e).catch(err => toast('놓지 못했습니다: ' + err.message, 6000)); });
+async function dropIn(e) {
   if (!hasFiles(e)) return; e.preventDefault(); dropAim(e); clearDropHi();
   if (e.target.closest('#mb')) { if (!fromMB(e)) mbDrop(e); else { const t = mbMoveTarget(e); if (t) { let ps = []; try { ps = JSON.parse(e.dataTransfer.getData('application/x-jb-paths') || '[]'); } catch {} mbMoveTo(ps, t.dir); } } return; }
   const imgs = dropImgs(e), files = dropFiles(e), mt = mediaTrkOf(e);
@@ -1936,7 +1943,7 @@ document.addEventListener('drop', async e => {
     setPrevisUndoable(r);
     toast('3D 프리비즈를 ' + r.rel + '(으)로 바꿨습니다 (Ctrl+Z로 되돌리기)', 3500);
   }
-});
+}
 
 // 직접 추가한 모델은 다른 프로젝트에도 쓰이게 브라우저에 따로 저장됨 → 되돌리기·다시 실행 때 그 저장도 맞춤
 const myModelFx = (k, before, after) => ({ undo: () => { if (api.saveMyModel) api.saveMyModel(k, before).catch(() => {}); if (tab === 'set') renderSetPane(); syncToolSel(); }, redo: () => { if (api.saveMyModel) api.saveMyModel(k, after).catch(() => {}); if (tab === 'set') renderSetPane(); syncToolSel(); } });
