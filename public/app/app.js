@@ -111,7 +111,7 @@ window.addEventListener('blur', () => { ptrDown = false; });
 document.addEventListener('focusout', e => { if (autoT && e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) setTimeout(() => { if (autoT && !ptrDown) autoCommit(); }, 0); }, true);
 function histSync() { clearTimeout(autoT); autoT = null; histResync = false; histBase = snapState(); }
 const HFN = { prompt: '프롬프트', notes: '메모', refs: '레퍼런스', marks: '배치도', plan: '평면도', status: '상태', len: '길이', fit: '맞춤', srcIn: '3D 프리비즈 구간', srcOut: '3D 프리비즈 구간', src: '3D 프리비즈 영상', still: '3D 프리비즈 이미지', fm: '화면 맞춤', goff: 'AI 생성 최종 영상 위치', tin: 'AI 생성 최종 영상 시작점', pick: '고른 테이크', label: '레이블 색', shot: '샷', loc: '장소', desc: '설명', cast: '등장', costume: '의상', snd: '소리', tool: '모델', extraRefs: '레퍼런스', excludeRefs: '레퍼런스', takes: 'AI 생성 최종 영상', pick: '고른 테이크', a: '구간', b: '구간', noAudio: '소리' };
-const HTN = { refs: '레퍼런스 목록', tags: '태그', charColors: '인물 색', scenes: '씬 정보', presets: '생성형 AI 모델 설정', locks: '줄 잠금', lockScen: '시나리오 잠금', ar: '화면 비율', arSet: '화면 비율', arAsked: '화면 비율', arPick: '화면 비율', lockPlan: '배치도 잠금', title: '제목', audio: '오디오', amute: '오디오 음소거', dlg: '대사', previs: '3D 프리비즈', units: '생성 단위', cuts: '컷', nextUnit: '생성 단위' };
+const HTN = { refs: '레퍼런스 목록', tags: '태그', charColors: '인물 색', scenes: '씬 정보', presets: '생성형 AI 모델 설정', locks: '줄 잠금', lockScen: '시나리오 잠금', lockPrompt: '프롬프트 잠금', lockRefs: '레퍼런스 잠금', ar: '화면 비율', arSet: '화면 비율', arAsked: '화면 비율', arPick: '화면 비율', lockPlan: '배치도 잠금', title: '제목', audio: '오디오', amute: '오디오 음소거', dlg: '대사', previs: '3D 프리비즈', units: '생성 단위', cuts: '컷', nextUnit: '생성 단위' };
 function histLabel(oldJ, newJ) {
   try {
     const o = JSON.parse(oldJ), n = JSON.parse(newJ), J = JSON.stringify;
@@ -430,6 +430,12 @@ const DLG_TR = new Map();
 const dlgTr = t => DLG_TR.get(dnorm(t)) || null;
 const dlgTrD = d => (d && (d.en != null || d.back != null)) ? { en: d.en || '', back: d.back || '' } : dlgTr(d ? d.text : '');
 const scenLocked = () => !P || P.lockScen !== false, planLocked = () => !P || P.lockPlan !== false;
+// 프롬프트 · 레퍼런스 잠금 (켜야 잠김 — 예전 프로젝트는 풀린 채로)
+const promptLocked = () => !!P && P.lockPrompt === true, refsLocked = () => !!P && P.lockRefs === true;
+const lockBtnHtml = (on, attr, what) => `<button class="btn sm lockbtn${on ? '' : ' on'}" type="button" ${attr} title="${on ? `${what}을(를) 고치려면 누르세요` : `${what}을(를) 실수로 고치지 않게 잠급니다`}">${LOCK_ON} ${on ? '잠김 · 눌러서 고치기' : '잠그기'}</button>`;
+function promptGuard() { if (!promptLocked()) return false; toast('프롬프트가 잠겨 있습니다 — 프롬프트 옆 ‘잠김 · 눌러서 고치기’를 누르세요', 3000); return true; }
+function refsGuard() { if (!refsLocked()) return false; toast('레퍼런스가 잠겨 있습니다 — 레퍼런스 탭 위의 ‘잠김 · 눌러서 고치기’를 누르세요', 3000); return true; }
+function toggleLockP(k, name) { const was = P[k] === true; if (was) delete P[k]; else P[k] = true; touch(true); renderPane(); toast(was ? `${name} 잠금을 풀었습니다` : `${name}을(를) 저장하고 잠갔습니다`); }
 const dlgTrHtmlD = d => { const r = dlgTrD(d); return r && (r.en || r.back) ? `<div class="dl-tr"><div><span class="lg">EN</span>${esc(r.en)}</div><div><span class="lg">해석</span>${esc(r.back)}</div></div>` : ''; };
 const dlgTrHtml = t => { const r = dlgTr(t); return r ? `<div class="dl-tr"><div><span class="lg">EN</span>${esc(r.en)}</div><div><span class="lg">해석</span>${esc(r.back)}</div></div>` : ''; };
 const dlgSorted = () => [...(P.dlg || [])].sort((x, y) => dlgRange(x)[0] - dlgRange(y)[0] || dlgRange(x)[1] - dlgRange(y)[1]);
@@ -937,7 +943,7 @@ ${scenLocked() ? `  <section class="panel">
   pane.querySelectorAll('[data-dres]').forEach(b => b.onclick = () => { const m = dlgMissing(i)[+b.dataset.dres]; if (m) restoreDlg(i, m[0], m[1]); });
   pane.querySelectorAll('[data-ref]').forEach(b => b.onclick = () => openImg(b.dataset.ref));
   $('cCopyRefs').onclick = () => copy(c.id + ' 레퍼런스\n' + (c.refs || []).filter(k => P.refs[k]).map(k => '- ' + P.refs[k].name + ' (' + P.refs[k].file + ')').join('\n'));
-  $('cPickRefs').onclick = () => openPicker(c.refs || [], list => { c.refs = list; touch(); renderCutPane(); renderTimeline(); });
+  $('cPickRefs').onclick = () => refsGuard() || openPicker(c.refs || [], list => { c.refs = list; touch(); renderCutPane(); renderTimeline(); });
   $('cPlan').onchange = e => { histBefore(`${c.id} 배치도 바꾸기`); c.plan = e.target.value; touch(); renderMap(); };
   { const rr = () => { const box = $('cGen'); if (!box) return; box.innerHTML = genBox('c', c); bindGenBox(box, 'c', c, rr); }; bindGenBox($('cGen'), 'c', c, rr); }
   pane.querySelectorAll('textarea[data-notes]').forEach(ta => { const o = ta.dataset.notes === 'c' ? c : P.units.find(x => x.id === ta.dataset.nk); if (o) ta.oninput = () => { o.notes = ta.value; touch(); }; });
@@ -1370,9 +1376,9 @@ function renderUnitPane0() {
     </section>
     ${isImg(pr) || !genOf('u', u) ? '' : `<section class="panel genbox" id="uGen">${genBox('u', u)}</section>`}
     <section class="panel">
-      ${(!isImg(pr) && genOf('u', u)) ? '' : pKind('u', u)}<h3${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}>프롬프트<span class="spacer"></span><button class="btn sm" type="button" id="uDraft" title="컷 설명·대사로 참고용 초안을 씁니다 (형식은 모델에 맞게 고쳐 쓰세요)">컷 정보로 참고 초안</button><button class="btn sm" type="button" id="uLoad" title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" id="uCopy">복사</button></h3>
+      ${(!isImg(pr) && genOf('u', u)) ? '' : pKind('u', u)}<h3${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}>프롬프트<span class="spacer"></span><button class="btn sm" type="button" id="uDraft" title="컷 설명·대사로 참고용 초안을 씁니다 (형식은 모델에 맞게 고쳐 쓰세요)">컷 정보로 참고 초안</button><button class="btn sm" type="button" id="uLoad" title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" id="uCopy">복사</button>${lockBtnHtml(promptLocked(), 'data-plock', '프롬프트')}</h3>
       ${(!isImg(pr) && genOf('u', u)) ? '' : psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 생성 패키지의 설정값_프롬프트.txt 아래쪽에 들어갑니다.')}
-      <label class="f full"${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}><textarea id="uPrompt" style="min-height:220px">${esc(u.prompt)}</textarea></label>
+      <label class="f full"${(!isImg(pr) && genOf('u', u)) ? ' hidden' : ''}><textarea id="uPrompt" style="min-height:220px"${promptLocked() ? ' readonly title="프롬프트가 잠겨 있습니다"' : ''}>${esc(u.prompt)}</textarea></label>
       <label class="f full" style="margin-top:6px">메모 (시드, 설정값, 수정할 점) <span class="note">— 컷 정보 탭의 메모와 같은 칸</span><textarea id="uNotes" class="short">${esc(u.notes)}</textarea></label>
     </section>
     <section class="panel">
@@ -1412,7 +1418,9 @@ function renderUnitPane0() {
   if ($('uStatus')) $('uStatus').onchange = e => { histBefore(`${u.id} 상태 → ${e.target.value}`); setUnitSt(u, e.target.value); touch(); renderTimeline(); };
   if ($('uA')) $('uA').onchange = e => { if (uGuard(u)) { renderUnitPane(); return; } histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), b = unitRange(u)[1]; const v = snapF(Math.max(0, Math.min(b - mn, Math.max(b - mx, +e.target.value)))); u.a = posToAnchor(v); fitUnit(u, 'b'); upd(); };
   if ($('uB')) $('uB').onchange = e => { if (uGuard(u)) { renderUnitPane(); return; } histBefore(`${u.id} 구간 바꾸기`); const { mn, mx } = limOf(u.tool), a = unitRange(u)[0]; const v = snapF(Math.min(EDUR, Math.max(a + mn, Math.min(a + mx, +e.target.value)))); u.b = posToAnchor(v); fitUnit(u, 'a'); upd(); };
-  $('uPrompt').oninput = e => { u.prompt = e.target.value; touch(); };
+  $('uPrompt').oninput = e => { if (promptLocked()) { e.target.value = u.prompt || ''; return; } u.prompt = e.target.value; touch(); };
+  pane.querySelectorAll('[data-plock]').forEach(b => { if (!b.closest('#uGen')) b.onclick = () => toggleLockP('lockPrompt', '프롬프트'); });
+  if (promptLocked()) ['uDraft', 'uLoad'].forEach(id => { if ($(id)) { $(id).disabled = true; $(id).title = '프롬프트가 잠겨 있습니다'; } });
   { const rr = () => { const box = $('uGen'); if (!box) return; box.innerHTML = genBox('u', u); bindGenBox(box, 'u', u, rr); }; bindGenBox($('uGen'), 'u', u, rr); }
   $('uNotes').oninput = e => { u.notes = e.target.value; touch(); };
   $('uDraft').onclick = () => { if (u.prompt && u.prompt.trim() && !$('uDraft').dataset.c) { $('uDraft').dataset.c = 1; $('uDraft').textContent = '덮어쓰기 확인'; setTimeout(() => { const b = $('uDraft'); if (b) { delete b.dataset.c; b.textContent = '컷 정보로 초안 만들기'; } }, 3000); return; } u.prompt = draftPrompt(u); touch(); renderUnitPane(); };
@@ -1426,8 +1434,8 @@ function renderUnitPane0() {
   $('uOpen').onclick = () => api.open('생성단위/' + unitFolder(u));
   $('uDel').onclick = e => { const b = e.currentTarget; if (!b.dataset.c) { b.dataset.c = 1; b.textContent = '정말 삭제'; setTimeout(() => { if (b.isConnected) { delete b.dataset.c; b.textContent = '삭제'; } }, 3000); return; } deleteUnit(u); };
   pane.querySelectorAll('[data-gocut]').forEach(b => b.onclick = () => { setCut(+b.dataset.gocut, { seek: true }); });
-  pane.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => { const k = b.dataset.toggle; u.excludeRefs = u.excludeRefs || []; if (u.excludeRefs.includes(k)) u.excludeRefs = u.excludeRefs.filter(x => x !== k); else u.excludeRefs.push(k); upd(); });
-  $('uAddRef').onclick = () => openPicker(u.extraRefs || [], list => { u.extraRefs = list; u.excludeRefs = (u.excludeRefs || []).filter(k => !list.includes(k)); upd(); });
+  pane.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => { if (refsGuard()) return; const k = b.dataset.toggle; u.excludeRefs = u.excludeRefs || []; if (u.excludeRefs.includes(k)) u.excludeRefs = u.excludeRefs.filter(x => x !== k); else u.excludeRefs.push(k); upd(); });
+  $('uAddRef').onclick = () => refsGuard() || openPicker(u.extraRefs || [], list => { u.extraRefs = list; u.excludeRefs = (u.excludeRefs || []).filter(k => !list.includes(k)); upd(); });
   if ($('uImport')) $('uImport').onclick = async () => { const got = await api.importTakes(u.id); if (!got.length) return; u.takes = [...(u.takes || []), ...got]; if (!u.pick) u.pick = got[0].file; touch(true); renderUnitPane(); renderTimeline(); gvUnit = undefined; applyVideo(true); toast(`${got.length}개를 생성영상\\${u.id}로 가져왔습니다`); };
   pane.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { u.pick = b.dataset.pick; touch(); renderUnitPane(); renderTimeline(); gvUnit = undefined; applyVideo(true); });
   pane.querySelectorAll('[data-unpick]').forEach(b => b.onclick = () => { u.takes = u.takes.filter(t => t.file !== b.dataset.unpick); if (u.pick === b.dataset.unpick) u.pick = u.takes[0]?.file || null; touch(); renderUnitPane(); renderTimeline(); gvUnit = undefined; applyVideo(true); });
@@ -1460,16 +1468,19 @@ function bindPeople(pane) {
 let libSel = null;
 // 레퍼런스 빼기: 컷 · 생성 단위에서도 빠짐 (이미지 파일은 폴더에 남음) — Ctrl+Z로 되돌리기
 function delRef(k) {
-  const r = P.refs[k]; if (!r) return; histBefore(`레퍼런스 빼기 (${r.name})`);
+  const r = P.refs[k]; if (!r || refsGuard()) return; histBefore(`레퍼런스 빼기 (${r.name})`);
   delete P.refs[k]; for (const c of C()) { c.refs = (c.refs || []).filter(x => x !== k); if (c.plan === k) c.plan = ''; } for (const u of P.units) { u.extraRefs = (u.extraRefs || []).filter(x => x !== k); if (Array.isArray(u.excludeRefs)) u.excludeRefs = u.excludeRefs.filter(x => x !== k); }
   if (libSel === k) libSel = null; touch(); if (tab === 'lib') renderLibPane(); renderTimeline(); toast(`‘${r.name}’ 레퍼런스를 뺐습니다 (Ctrl+Z로 되돌리기)`, 2500);
 }
 function renderLibPane() {
   const pane = $('pane-lib');
   const GSUB = { 캐릭터: '인물의 얼굴·옷차림', 배경: '장소 사진 · 배치도(평면도)', 소품: '장면에 나오는 물건' };
-  pane.innerHTML = peopleHtml() + `<div class="pintro"><b>레퍼런스 이미지</b><span>캐릭터 시트 · 배경 · 소품 이미지를 모아 두면 컷과 생성 단위에서 골라 씁니다. 이름은 생성 패키지의 파일 이름이 됩니다.</span></div>` + GROUPS.map(g => { const ks = Object.keys(P.refs).filter(k => P.refs[k].group === g); return `<section class="panel" data-refg="${g}"><h3>${g} <span class="cnt">${ks.length}</span><span class="spacer"></span><button class="btn sm" type="button" data-addref="${g}">＋ 이미지 추가</button></h3>${GSUB[g] ? psub(GSUB[g]) : ''}${ks.length ? '' : '<div class="pempty">아직 없습니다 — ‘＋ 이미지 추가’를 누르거나 이미지를 여기로 끌어다 놓으세요</div>'}
+  pane.innerHTML = `<div class="pintro libhead"><b>레퍼런스</b><span>등장인물 · 의상 · 레퍼런스 이미지</span><span class="spacer"></span>${lockBtnHtml(refsLocked(), 'data-rlock', '레퍼런스')}</div>` + peopleHtml() + `<div class="pintro"><b>레퍼런스 이미지</b><span>캐릭터 시트 · 배경 · 소품 이미지를 모아 두면 컷과 생성 단위에서 골라 씁니다. 이름은 생성 패키지의 파일 이름이 됩니다.</span></div>` + GROUPS.map(g => { const ks = Object.keys(P.refs).filter(k => P.refs[k].group === g); return `<section class="panel" data-refg="${g}"><h3>${g} <span class="cnt">${ks.length}</span><span class="spacer"></span><button class="btn sm" type="button" data-addref="${g}">＋ 이미지 추가</button></h3>${GSUB[g] ? psub(GSUB[g]) : ''}${ks.length ? '' : '<div class="pempty">아직 없습니다 — ‘＋ 이미지 추가’를 누르거나 이미지를 여기로 끌어다 놓으세요</div>'}
     <div class="refs" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${ks.map(k => `<div class="ref${libSel === k ? ' sel' : ''}" data-rk="${k}"><img src="${urlOf(P.refs[k].file)}" alt="" loading="lazy" data-view="${k}" title="누르면 고르기 (Delete: 빼기) · 두 번 누르면 크게 보기"><span><input class="mono" data-rename="${k}" value="${esc(P.refs[k].name)}" style="width:100%;background:none;border:0;color:var(--fg);font-family:var(--f-body);font-size:12px"></span><span class="note refuse">${usedBy(k) ? `컷 ${usedBy(k)}개에서 사용` : '아직 안 씀'}<button class="btn sm danger" type="button" data-delref="${k}" title="이 레퍼런스 빼기 (쓰던 컷에서도 빠짐)">✕</button></span></div>`).join('')}</div></section>`; }).join('') + '<p class="note" style="padding:0 4px">넣은 이미지는 프로젝트의 ‘레퍼런스’ 폴더로 복사됩니다. 이름 칸을 눌러 바로 고칠 수 있습니다.</p>';
   bindPeople(pane);
+  pane.querySelector('[data-rlock]').onclick = () => toggleLockP('lockRefs', '레퍼런스');
+  pane.classList.toggle('reflocked', refsLocked());
+  if (refsLocked()) pane.querySelectorAll('input, button, select, textarea').forEach(el => { if (el.matches('[data-rlock]')) return; if (el.matches('input:not([type]), input[type="text"]')) el.readOnly = true; else el.disabled = true; el.title = '레퍼런스가 잠겨 있습니다'; });
   pane.querySelectorAll('[data-view]').forEach(i => i.ondblclick = () => openImg(i.dataset.view));
   pane.querySelectorAll('.ref[data-rk]').forEach(r => r.addEventListener('click', e => { if (e.target.closest('input,button')) return; libSel = r.dataset.rk; pane.querySelectorAll('.ref[data-rk]').forEach(x => x.classList.toggle('sel', x.dataset.rk === libSel)); }));
   pane.querySelectorAll('[data-rename]').forEach(inp => inp.onchange = () => { P.refs[inp.dataset.rename].name = inp.value.trim() || P.refs[inp.dataset.rename].name; touch(); });
@@ -1790,6 +1801,7 @@ function imgTarget(e) {
   return null;
 }
 async function dropImages(e, paths, tg) {
+  if (refsGuard()) return;
   const go = async g => {
     let got = []; try { got = await api.addRefPaths(g, paths); } catch (err) { return toast('넣지 못했습니다: ' + err.message, 5000); }
     if (!got.length) return;
@@ -3013,15 +3025,16 @@ const pKind = (kind, o) => { if (kind !== 'u') return `<div class="pkind">개별
 const notesBox = (kind, o) => `<label class="f full pnotes">메모 (시드, 설정값, 수정할 점)${kind === 'u' ? ` <span class="note">— ${esc(o.id)} 생성 단위 탭의 메모와 같은 칸</span>` : ''}<textarea class="short" data-notes="${kind}" data-nk="${esc(o.id)}" placeholder="시드 · 설정값 · 다음에 고칠 점">${esc(o.notes || '')}</textarea></label>`;
 function promptBox(kind, o) {
   const ttl = `프롬프트`;
-  return `${pKind(kind, o)}<h3>${ttl}<span class="spacer"></span><button class="btn sm" type="button" data-pload title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button><button class="btn sm" type="button" data-pcopy>복사</button></h3>
+  return `${pKind(kind, o)}<h3>${ttl}<span class="spacer"></span>${promptLocked() ? '' : '<button class="btn sm" type="button" data-pload title="텍스트 파일(.txt · .md)에서 프롬프트 불러오기">파일에서 불러오기</button>'}<button class="btn sm" type="button" data-pcopy>복사</button>${lockBtnHtml(promptLocked(), 'data-plock', '프롬프트')}</h3>
     ${psub('쓰는 모델에 맞게 붙여 넣거나 고치세요. 고치면 바로 저장되고 생성 패키지의 설정값_프롬프트.txt 아래쪽에 들어갑니다.')}
-    <textarea class="gtext ptext" spellcheck="false" placeholder="여기에 프롬프트를 붙여 넣거나 직접 쓰세요">${esc(o.prompt || '')}</textarea>`;
+    <textarea class="gtext ptext" spellcheck="false"${promptLocked() ? ' readonly title="프롬프트가 잠겨 있습니다"' : ''} placeholder="여기에 프롬프트를 붙여 넣거나 직접 쓰세요">${esc(o.prompt || '')}</textarea>`;
 }
+function bindPLock(box) { box.querySelectorAll('[data-plock]').forEach(b => b.onclick = () => toggleLockP('lockPrompt', '프롬프트')); }
 function bindPromptBox(box, kind, o) {
-  const ta = box.querySelector('.ptext'); if (!ta) return;
-  ta.oninput = () => { o.prompt = ta.value; touch(); };
+  const ta = box.querySelector('.ptext'); if (!ta) return; bindPLock(box);
+  ta.oninput = () => { if (promptLocked()) { ta.value = o.prompt || ''; return; } o.prompt = ta.value; touch(); };
   box.querySelector('[data-pcopy]').onclick = () => copy(o.prompt || '');
-  box.querySelector('[data-pload]').onclick = () => {
+  if (box.querySelector('[data-pload]')) box.querySelector('[data-pload]').onclick = () => {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.txt,.md,text/plain';
     inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 1024 * 1024) return toast('1MB보다 큰 텍스트 파일은 불러올 수 없습니다', 4000);
       const t = (await f.text()).replace(/\r\n/g, '\n').trim(); histBefore(`${o.id} 프롬프트 불러오기`); o.prompt = t; ta.value = t; touch(); toast(`${f.name}에서 불러왔습니다`); };
@@ -3037,12 +3050,12 @@ function genBox(kind, o) {
   const tog = ['2.0', '2.5'].filter(x => g[x]).map(x => `<button type="button" class="gtb${x === m ? ' on' : ''}" data-gm="${x}">${esc(genML(x))}${x === g.rec ? ' <i>★추천</i>' : ''}</button>`).join('');
   const [A0] = genRange(kind, o), r = ps ? ps[part].range : [0, genRange(kind, o)[1] - A0];
   const refRows = sl.refs.map(x => { const R = P.refs[x.key]; return `<div class="grf">${R ? `<img src="${urlOf(R.file)}" alt="" loading="lazy">` : '<span class="gmiss">없음</span>'}<b class="mono">${esc(refTxt(x.tag))}</b><span>${esc(x.name)}<br><span class="note">${esc(x.role)}${R ? ' · ' + esc(R.file.split('/').pop()) : ' · 이 프로젝트 레퍼런스에 없음'}</span></span></div>`; }).join('') || '<p class="note">올릴 이미지가 없습니다 (프리비즈 영상만).</p>';
-  return `${pKind(kind, o)}<h3>${ttl} <span class="gtog">${tog}</span><span class="spacer"></span><button class="btn sm" type="button" data-gcopy>${kind === 'u' ? esc(o.id) + ' 생성 단위' : '컷'} 프롬프트 복사</button>${edited ? '<button class="btn sm" type="button" data-greset>원래 프롬프트로</button>' : ''}</h3>
+  return `${pKind(kind, o)}<h3>${ttl} <span class="gtog">${tog}</span><span class="spacer"></span><button class="btn sm" type="button" data-gcopy>${kind === 'u' ? esc(o.id) + ' 생성 단위' : '컷'} 프롬프트 복사</button>${edited && !promptLocked() ? '<button class="btn sm" type="button" data-greset>원래 프롬프트로</button>' : ''}${lockBtnHtml(promptLocked(), 'data-plock', '프롬프트')}</h3>
     <div class="gwhy">★ ${esc(genML(g.rec))} 추천 — ${esc(genTxt(g.why))}</div>
     ${stale ? `<div class="m-warn">! ${esc(stale)}</div>` : ''}
     ${ps ? `<div class="gparts"><span class="note">${esc(genML(m))} — 최대 ${(P.presets[m === '2.0' ? 'seedance2' : 'seedance25'] || {}).maxSec || 15}초라 ${ps.length}번 나눠 만듭니다:</span>${ps.map((p, n) => `<button type="button" class="gtb${n === part ? ' on' : ''}" data-gpart="${n}" title="${fs2(p.range[0])}–${fs2(p.range[1])}초">파트 ${n + 1}</button>`).join('')}</div>` : ''}
     <div class="gcols">
-      <div class="gmain"><textarea class="gtext" spellcheck="false">${esc(genText(o, g, m, part))}</textarea><div class="note">${sl.meta ? `${sl.meta.shots}샷 · 대사 ${sl.meta.lines}줄 · 영어 ${sl.meta.words}단어` : ''}${edited ? ' · <span class="warn">고쳐 쓴 프롬프트</span>' : ''} — 고치면 이 모델${ps ? '·파트' : ''}의 프롬프트로 저장됩니다.</div></div>
+      <div class="gmain"><textarea class="gtext" spellcheck="false"${promptLocked() ? ' readonly title="프롬프트가 잠겨 있습니다"' : ''}>${esc(genText(o, g, m, part))}</textarea><div class="note">${sl.meta ? `${sl.meta.shots}샷 · 대사 ${sl.meta.lines}줄 · 영어 ${sl.meta.words}단어` : ''}${edited ? ' · <span class="warn">고쳐 쓴 프롬프트</span>' : ''} — 고치면 이 모델${ps ? '·파트' : ''}의 프롬프트로 저장됩니다.</div></div>
       <div class="gside">
         <div class="gsub">올릴 사진 (이 순서대로 올리면 번호가 맞습니다)</div>${refRows}
         <div class="note">※ 첫·끝 프레임 칸을 함께 쓰면 그 사진이 이미지 1·2번이 되어 번호가 밀립니다 — 이 프롬프트는 첫·끝 프레임 없이 쓰는 기준입니다.</div>
@@ -3052,12 +3065,12 @@ function genBox(kind, o) {
     <details class="gko"><summary>한국어 해석 — 이 프롬프트에 들어간 컷과 대사</summary>${genKo(A0 + r[0], A0 + r[1])}</details>`;
 }
 function bindGenBox(box, kind, o, rerender) {
-  if (!box) return; const g = genOf(kind, o); if (!g) return bindPromptBox(box, kind, o);
+  if (!box) return; const g = genOf(kind, o); if (!g) return bindPromptBox(box, kind, o); bindPLock(box);
   box.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => { o.gm = b.dataset.gm; o.gpart = 0; touch(); rerender(); });
   box.querySelectorAll('[data-gpart]').forEach(b => b.onclick = () => { o.gpart = +b.dataset.gpart; touch(); rerender(); });
   const cur = () => { const m = genModel(o, g), ps = genParts(g, m); return [m, Math.min(o.gpart || 0, ps ? ps.length - 1 : 0)]; };
   const ta = box.querySelector('.gtext');
-  ta.oninput = () => { const [m, p] = cur(), k = genKey(g, m, p); o.gp = o.gp || {}; if (ta.value === genSlot(g, m, p).prompt) delete o.gp[k]; else o.gp[k] = ta.value; touch(); };
+  ta.oninput = () => { if (promptLocked()) return; const [m, p] = cur(), k = genKey(g, m, p); o.gp = o.gp || {}; if (ta.value === genSlot(g, m, p).prompt) delete o.gp[k]; else o.gp[k] = ta.value; touch(); };
   box.querySelector('[data-gcopy]').onclick = () => { const [m, p] = cur(); copy(genText(o, g, m, p)); };
   const rs = box.querySelector('[data-greset]'); if (rs) rs.onclick = () => { if (!rs.dataset.c) { rs.dataset.c = 1; rs.textContent = '고친 내용 버리기 확인'; return; } const [m, p] = cur(); delete o.gp[genKey(g, m, p)]; touch(); rerender(); };
 }

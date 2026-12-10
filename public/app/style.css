@@ -818,3 +818,7 @@ body.cl-dragging,body.cl-dragging *{cursor:grabbing!important;user-select:none!i
 #clIns{position:fixed;z-index:60;height:3px;border-radius:2px;background:#4F9D63;box-shadow:0 0 0 1px rgba(79,157,99,.4);pointer-events:none}
 #clIns::before{content:'';position:absolute;left:-5px;top:-3px;width:9px;height:9px;border-radius:50%;background:#4F9D63}
 #clIns[data-t]:not([data-t=""])::after{content:attr(data-t);position:absolute;right:0;top:-22px;font-size:11px;padding:2px 7px;border-radius:5px;background:#4F9D63;color:#fff;white-space:nowrap}
+/* 레퍼런스 탭 잠금 */
+.libhead{display:flex;align-items:center;gap:8px}
+.libhead .spacer{flex:1}
+.reflocked .tgdel,.reflocked [data-delref],.reflocked [data-addref],.reflocked [data-tgnew],.reflocked .tgin{opacity:.45}
