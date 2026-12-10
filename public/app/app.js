@@ -1273,12 +1273,15 @@ function mapKey(key) {
 // 컷 · 씬 번호 자동 매기기: 씬은 나오는 순서대로 S01, S02… · 컷은 씬마다 C0010, C0020… (지우기 · 옮기기 · 추가 · 자르기 뒤 자동)
 // 샘플(실무 작품 번호)과 설정에서 끈 프로젝트는 그대로
 const numOn = () => !!P && P.autoNum !== false && P.sampleRev == null;
+// 추가 컷인지: 번호 끝자리가 0이 아니거나(C0031) 글자가 붙음(C0039a)
+const isAddCut = id => { const m = /_C(\d+)([a-z]*)/i.exec(id || ''); return !!m && (+m[1] % 10 !== 0 || !!m[2]); };
 function renumberCuts(force) {
   if ((!numOn() && !force) || !C().length) return false;
   const sOrder = []; for (const c of C()) if (!sOrder.includes(c.scene)) sOrder.push(c.scene);
   const sMap = new Map(sOrder.map((sc, k) => [sc, 'S' + String(k + 1).padStart(2, '0')]));
   const cnt = {}, cMap = {}; let ch = false;
-  for (const c of C()) { const ns = sMap.get(c.scene); cnt[ns] = (cnt[ns] || 0) + 1; const nid = ns + '_C' + String(cnt[ns] * 10).padStart(4, '0'); if (nid !== c.id || ns !== c.scene) ch = true; cMap[c.id] = nid; }
+  const sub = {}; for (const c of C()) { const ns = sMap.get(c.scene); const add = isAddCut(c.id) && cnt[ns] && (sub[ns] || 0) < 9; if (add) sub[ns] = (sub[ns] || 0) + 1; else { cnt[ns] = (cnt[ns] || 0) + 1; sub[ns] = 0; }
+    const nid = ns + '_C' + String(cnt[ns] * 10 + (add ? sub[ns] : 0)).padStart(4, '0'); if (nid !== c.id || ns !== c.scene) ch = true; cMap[c.id] = nid; }
   if (!ch) return false;
   const old = P.scenes || [];
   P.scenes = sOrder.map(sc => ({ title: '', costume: '', ...(old.find(x => x.id === sc) || {}), id: sMap.get(sc) }));
@@ -2182,7 +2185,7 @@ async function autoSplitCuts(idx) {
   const pre = snapState(), n0 = C().length; let n = 0, cuts = 0, MIN = .25;
   for (const id of ids.reverse()) { const i = C().findIndex(c => c.id === id); if (i < 0 || !canAutoSplit(i)) continue; const c = C()[i], a = c.srcIn, b = c.srcOut, sp = fit(i) === 'speed', rt = rate(i);
     let ts = SCN[srcRel(i)].filter(s => s > a + MIN && s < b - MIN); const keep = []; for (const s of ts) if (!keep.length || s - keep[keep.length - 1] >= MIN) keep.push(s);
-    let did = 0; for (const s of keep.reverse()) { const u = sp ? (s - a) / rt : s - a; if (u >= len(i) - FR) continue; if (splitCutAt(i, ES[i] + u)) { n++; did++; } } if (did) cuts++; }
+    let did = 0; for (const s of keep.reverse()) { const u = sp ? (s - a) / rt : s - a; if (u >= len(i) - FR) continue; if (splitCutAt(i, ES[i] + u)) { n++; did++; if (numOn()) C()[i + 1].id = `${C()[i + 1].scene}_C0000~a${n}`; } } if (did) cuts++; }
   if (!n) { $('toast').hidden = true; return toast('장면이 바뀌는 곳을 찾지 못했습니다 — 이 구간은 한 장면입니다. 직접 나누려면 자르기 도구(C)를 쓰세요', 4000); }
   histBefore(`컷 자동 나누기 (${n}곳)`, pre); touch(); relayout(); if (tab === 'cut') renderCutPane(); if (tab === 'list') renderListPane(); applyVideo(true); requestThumbs();
   toast(`장면이 바뀌는 ${n}곳에서 컷을 나눴습니다 (전체 컷 ${n0}개 → ${C().length}개) — 너무 잘게 나뉜 곳은 Ctrl+Z로 되돌리거나 컷을 지워 합치세요`, 5000);
@@ -2263,12 +2266,13 @@ function cutRemoveCore(i) { // 기록 없이 컷 하나 빼고 뒤를 당김
   return L;
 }
 // 컷 추가: 지금 컷 바로 뒤에 빈 컷(3초, 프리비즈 없음)을 끼워 넣고 뒤를 밈
-function newCutId(i) { // i번 컷 바로 뒤에 들어갈 새 컷 번호: 다음 컷 번호와의 사이 숫자(C0010 → C0015) · 자리가 없으면 글자(C0010a)
+function newCutId(i) { // i번 컷 바로 뒤에 들어갈 새 컷 번호: 맨 뒤면 다음 10 단위(C0040), 중간이면 추가 컷 끝자리(C0030 → C0031 → C0032) · 자리가 없으면 글자(C0039a)
   const c = C()[i], m = /^(.*_C)(\d+)([a-z]*)$/i.exec(c.id), has = id => C().some(x => x.id === id);
   if (m) {
     const n = +m[2]; let hi = Infinity;
     for (let j = i + 1; j < C().length; j++) { const mn = /^(.*_C)(\d+)/i.exec(C()[j].id); if (mn && mn[1] === m[1]) { hi = +mn[2]; break; } }
-    for (const k of [Math.floor(n / 10) * 10 + 10, Math.floor((n + hi) / 2), n + 1]) { if (!isFinite(k)) continue; const id = m[1] + String(k).padStart(m[2].length, '0'); if (k > n && k < hi && !has(id)) return id; }
+    const base = Math.floor(n / 10) * 10, ks = hi === Infinity ? [base + 10] : []; for (let k = n + 1; k <= base + 9; k++) ks.push(k); // 컷 번호 규칙: 10 단위가 본 컷, 끝자리는 그 컷 뒤에 급히 넣은 추가 컷(C0031 = 3번 컷 뒤 첫 추가 컷)
+    for (const k of ks) { const id = m[1] + String(k).padStart(m[2].length, '0'); if (k > n && k < hi && !has(id)) return id; }
     let ch = 97, id = m[1] + m[2] + 'a'; while (has(id) && ch < 122) id = m[1] + m[2] + String.fromCharCode(++ch); if (!has(id)) return id;
   }
   let id = c.id + 'a', ch = 97; while (has(id)) id = c.id + String.fromCharCode(++ch); return id;
@@ -2351,7 +2355,7 @@ function addCutAt(sceneIn, cutIn) {
   const sc = normScene(sceneIn); if (!sc) { toast('씬 번호를 숫자로 적어 주세요 (예: S02 또는 2)', 3000); return false; }
   const cn = String(cutIn || '').trim() ? normCut(cutIn) : null; if (String(cutIn || '').trim() && !cn) { toast('컷 번호를 숫자로 적어 주세요 (예: C0030 또는 30)', 3000); return false; }
   const ix = sceneIdx(sc); let k;
-  if (ix.length) { const after = cn == null ? [] : ix.filter(i => (cutNo(C()[i]) ?? 0) > cn); k = after.length ? after[0] : ix[ix.length - 1] + 1;
+  if (ix.length) { const after = cn == null ? [] : ix.filter(i => (cutNo(C()[i]) ?? 0) >= cn); /* 있는 번호를 적으면 그 자리를 차지하고 원래 컷이 뒤로 밀림 */ k = after.length ? after[0] : ix[ix.length - 1] + 1;
     if (cn != null && !numOn()) { const id = `${sc}_C${String(cn).padStart(4, '0')}`; if (C().some(c => c.id === id)) { toast(`${id}는 이미 있습니다 — 다른 번호를 적어 주세요`, 3000); return false; } } }
   else { const sn = +sc.slice(1), j = C().findIndex(c => (numOf(c.scene, /^s?0*(\d+)$/i) ?? 0) > sn); k = j < 0 ? C().length : j; }
   const pre = snapState();
@@ -2360,6 +2364,7 @@ function addCutAt(sceneIn, cutIn) {
   if (k === 0) { moveCutBlock(1, 1, 0, 'cut'); c = C()[0]; }
   c.scene = sc; if (!(P.scenes || []).some(x => x.id === sc)) (P.scenes = P.scenes || []).push({ id: sc, title: '', costume: '' });
   if (!numOn()) c.id = `${sc}_C${String(cn ?? ((Math.max(0, ...ix.map(i => cutNo(C()[i]) || 0)) + 10))).padStart(4, '0')}`;
+  else if (cn != null) c.id = `${sc}_C${String(cn).padStart(4, '0')}~n`; // 잠깐 붙인 표시 — 아래 번호 다시 매기기에서 끝자리로 본 컷/추가 컷을 가름
   touch(); relayout(); renderScenes(); setCut(C().indexOf(c), { seek: true }); setTab('cut'); renderPane();
   const d = document.querySelector('#pane-cut [data-cf="desc"]'); if (d) d.focus();
   toast(`${c.id} 컷을 추가했습니다${ix.length ? '' : ' — 새 씬'} (Ctrl+Z로 되돌리기)`, 3500); return true;
@@ -2369,10 +2374,10 @@ function addCutAsk(btn) {
   if (isLocked('previs')) { lockGuard('previs'); return; }
   document.getElementById('addCutPop')?.remove();
   const c = C()[cur] || C()[C().length - 1], ix = sceneIdx(c.scene), nx = ix.find(i => i > cur), n0 = cutNo(c) || 0, n1 = nx != null ? cutNo(C()[nx]) : null;
-  const defCut = n1 != null && n1 - n0 > 1 ? Math.floor((n0 + n1) / 2) : n0 + 10, scenes = [...new Set(C().map(x => x.scene))];
+  const defCut = n1 == null ? Math.floor(n0 / 10) * 10 + 10 : n0 % 10 < 9 && n0 + 1 < n1 ? n0 + 1 : n0 + 10, scenes = [...new Set(C().map(x => x.scene))];
   const r = btn.getBoundingClientRect(), el = document.createElement('div'); el.id = 'addCutPop'; el.className = 'addcutpop';
   el.innerHTML = `<div class="acp-t">컷 추가</div><div class="acp-row"><label>씬<input id="acpS" list="acpSL" value="${esc(c.scene || 'S01')}" autocomplete="off"></label><label>컷<input id="acpC" value="C${String(defCut).padStart(4, '0')}" autocomplete="off"></label></div><datalist id="acpSL">${scenes.map(x => `<option value="${esc(x)}">`).join('')}<option value="S${String(scenes.length + 1).padStart(2, '0')}">새 씬</option></datalist>
-    <div class="note acp-n">없는 씬 번호를 적으면 새 씬이 됩니다.${numOn() ? ' 컷 번호는 들어갈 자리이고, 번호는 순서대로 다시 매겨집니다.' : ''}</div><div class="acp-b"><button type="button" class="btn sm" id="acpX">취소</button><button type="button" class="btn sm primary" id="acpGo">추가</button></div>`;
+    <div class="note acp-n">없는 씬 번호를 적으면 새 씬이 됩니다. 끝자리가 0이면 새 컷(C0040 — 뒤 번호가 밀림), 0이 아니면 앞 컷 뒤에 급히 넣는 추가 컷(C0031 = 3번 컷 뒤 첫 추가 컷)입니다.</div><div class="acp-b"><button type="button" class="btn sm" id="acpX">취소</button><button type="button" class="btn sm primary" id="acpGo">추가</button></div>`;
   document.body.appendChild(el);
   const w = el.offsetWidth; el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; el.style.top = Math.min(innerHeight - el.offsetHeight - 8, r.bottom + 6) + 'px';
   const close = () => { el.remove(); document.removeEventListener('pointerdown', out, true); };
