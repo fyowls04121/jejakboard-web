@@ -2366,7 +2366,7 @@ function addCutAt(sceneIn, cutIn) {
   if (!numOn()) c.id = `${sc}_C${String(cn ?? ((Math.max(0, ...ix.map(i => cutNo(C()[i]) || 0)) + 10))).padStart(4, '0')}`;
   else if (cn != null) c.id = `${sc}_C${String(cn).padStart(4, '0')}~n`; // 잠깐 붙인 표시 — 아래 번호 다시 매기기에서 끝자리로 본 컷/추가 컷을 가름
   touch(); relayout(); renderScenes(); setCut(C().indexOf(c), { seek: true }); setTab('cut'); renderPane();
-  const d = document.querySelector('#pane-cut [data-cf="desc"]'); if (d) d.focus();
+  setTimeout(() => { const d = document.querySelector('#pane-cut [data-cf="desc"]'); if (d) d.focus(); }, 60); // Enter가 새 칸에 줄바꿈으로 들어가지 않게 한 박자 뒤
   toast(`${c.id} 컷을 추가했습니다${ix.length ? '' : ' — 새 씬'} (Ctrl+Z로 되돌리기)`, 3500); return true;
 }
 // ＋ 컷 추가 버튼: 씬 · 컷 번호 칸이 있는 작은 창 (기본값 = 지금 컷 바로 뒤) — Enter로 바로 추가
@@ -2384,7 +2384,7 @@ function addCutAsk(btn) {
   const out = e => { if (!el.contains(e.target)) close(); }; setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
   const go = () => { if (addCutAt($('acpS').value, $('acpC').value)) close(); };
   $('acpGo').onclick = go; $('acpX').onclick = close;
-  el.querySelectorAll('input').forEach(i => i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); if (e.key === 'Escape') close(); });
+  el.querySelectorAll('input').forEach(i => i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } if (e.key === 'Escape') { e.preventDefault(); close(); } });
   $('acpC').focus(); $('acpC').select();
 }
 // 컷 정보에서 씬 바꾸기: 그 씬의 맨 앞(뒤쪽 씬) 또는 맨 끝(앞쪽 씬)으로 옮겨 붙임 · '새 씬'은 지금 씬 바로 뒤에 새로
