@@ -798,11 +798,11 @@ function renderListPane0() {
     const meta = [c.shot, c.loc, (c.cast || []).length ? castOf(c).join(', ') : ''].filter(Boolean).map(esc).join(' · ');
     rows += `<div data-ci="${i}" class="cl-r${g ? ' inu' : ''}${i === cur ? ' sel' : ''}"${P.units.length && listFold.has(g ? g.id : '_none') ? ' hidden' : ''} style="--lc:${labelCut(c)}" title="누르면 이 컷으로 이동 · 두 번 누르면 컷 정보 · 위아래로 끌어 순서 바꾸기"><div class="cl-top"><span class="grip" aria-hidden="true">⋮⋮</span><b class="mono">${esc(c.id.replace(/^S\d+_/, ''))}</b><span class="cl-m">${meta}</span><span class="mono cl-l">${fs2(len(i))}s</span>${us.slice(1).map(u => `<span class="chip" data-gounit="${u.id}" title="이 컷은 ${u.id}에도 걸쳐 있습니다">+${u.id}</span>`).join('')}</div><div class="cl-x">${esc(c.desc || '—')}</div></div>`;
   });
-  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개 <span class="cnt">· 생성 단위 ${P.units.length}개</span><span class="spacer"></span><button class="btn sm" type="button" data-addcut title="지금 컷 바로 뒤에 빈 컷을 넣습니다">＋ 컷 추가</button><button class="btn sm" type="button" data-addscene title="지금 씬 바로 뒤에 새 씬(빈 컷 하나)을 만듭니다">＋ 씬 추가</button>${P.units.length ? `<button class="btn sm" type="button" data-foldall title="생성 단위 안의 컷을 한 번에 접거나 폅니다">${listAllFolded() ? '모두 펴기' : '모두 접기'}</button>` : ''}</h3>
-    ${psub(P.units.length ? `씬과 컷 순서대로 봅니다 (생성 단위에 묶인 컷 ${covered}/${N} · 편집 길이 ${fmt(EDUR)}). 컷이나 씬 줄을 위아래로 끌어 순서를 바꾸고, 컷을 두 번 누르면 컷 정보, 단위 줄을 누르면 생성 단위로 갑니다.` : `씬과 컷 순서대로 봅니다 (편집 길이 ${fmt(EDUR)}). ‘＋ 컷 추가’ · ‘＋ 씬 추가’로 늘리고, 컷이나 씬 줄을 위아래로 끌어 순서를 바꿉니다${numOn() ? ' — 번호는 자동으로 다시 매겨집니다' : ''}. 컷을 두 번 누르면 장면 설명 · 대사를 적습니다.`)}${rows}</section>`;
+  pane.innerHTML = `<section class="panel clist"><h3>전체 컷 ${N}개 <span class="cnt">· 생성 단위 ${P.units.length}개</span><span class="spacer"></span><button class="btn sm" type="button" data-addcut title="씬 · 컷 번호를 적어 빈 컷을 넣습니다 (기본: 지금 컷 바로 뒤 · 없는 씬 번호면 새 씬)">＋ 컷 추가</button>${P.units.length ? `<button class="btn sm" type="button" data-foldall title="생성 단위 안의 컷을 한 번에 접거나 폅니다">${listAllFolded() ? '모두 펴기' : '모두 접기'}</button>` : ''}</h3>
+    ${psub(P.units.length ? `씬과 컷 순서대로 봅니다 (생성 단위에 묶인 컷 ${covered}/${N} · 편집 길이 ${fmt(EDUR)}). 컷이나 씬 줄을 위아래로 끌어 순서를 바꾸고, 컷을 두 번 누르면 컷 정보, 단위 줄을 누르면 생성 단위로 갑니다.` : `씬과 컷 순서대로 봅니다 (편집 길이 ${fmt(EDUR)}). ‘＋ 컷 추가’에서 씬 · 컷 번호를 적어 늘리고, 컷이나 씬 줄을 위아래로 끌어 순서를 바꿉니다${numOn() ? ' — 번호는 자동으로 다시 매겨집니다' : ''}. 컷을 두 번 누르면 장면 설명 · 대사를 적습니다.`)}${rows}</section>`;
 }
 function markList() { if (tab !== 'list') return; document.querySelectorAll('#pane-list .cl-ug[data-gounit]').forEach(r => r.classList.toggle('sel', r.dataset.gounit === selUnit)); document.querySelectorAll('#pane-list .cl-r[data-ci]').forEach(r => r.classList.toggle('sel', +r.dataset.ci === cur)); const r = document.querySelector('#pane-list .cl-r.sel'); if (r && playing) r.scrollIntoView({ block: 'nearest' }); }
-$('pane-list').addEventListener('click', e => { const fb = e.target.closest('[data-fold]'); if (fb) { e.stopPropagation(); const id = fb.dataset.fold; listFold.has(id) ? listFold.delete(id) : listFold.add(id); saveFold(); renderListPane(); return; } if (e.target.closest('[data-addcut]')) { addCutAfter(cur); return; } if (e.target.closest('[data-addscene]')) { addScene(); return; } if (LDX) { LDX = false; return; } if (e.target.closest('[data-foldall]')) { const all = listAllFolded(); listFold = all ? new Set() : new Set(foldIds()); saveFold(); renderListPane(); return; } const nb = e.target.closest('[data-lnew]'); if (nb) { setTab('unit'); const b = $(nb.dataset.lnew); if (b) b.click(); return; } const g = e.target.closest('[data-gounit]'); if (g) { selUnit = g.dataset.gounit; const u = P.units.find(x => x.id === selUnit); setTab('unit'); renderTimeline(); if (u) seekE(unitRange(u)[0]); return; } const r = e.target.closest('.cl-r[data-ci]'); if (r) setCut(+r.dataset.ci, { seek: true }); });
+$('pane-list').addEventListener('click', e => { const fb = e.target.closest('[data-fold]'); if (fb) { e.stopPropagation(); const id = fb.dataset.fold; listFold.has(id) ? listFold.delete(id) : listFold.add(id); saveFold(); renderListPane(); return; } { const ab = e.target.closest('[data-addcut]'); if (ab) { addCutAsk(ab); return; } } if (LDX) { LDX = false; return; } if (e.target.closest('[data-foldall]')) { const all = listAllFolded(); listFold = all ? new Set() : new Set(foldIds()); saveFold(); renderListPane(); return; } const nb = e.target.closest('[data-lnew]'); if (nb) { setTab('unit'); const b = $(nb.dataset.lnew); if (b) b.click(); return; } const g = e.target.closest('[data-gounit]'); if (g) { selUnit = g.dataset.gounit; const u = P.units.find(x => x.id === selUnit); setTab('unit'); renderTimeline(); if (u) seekE(unitRange(u)[0]); return; } const r = e.target.closest('.cl-r[data-ci]'); if (r) setCut(+r.dataset.ci, { seek: true }); });
 $('pane-list').addEventListener('dblclick', e => { const r = e.target.closest('.cl-r[data-ci]'); if (r) { setCut(+r.dataset.ci, { seek: true }); setTab('cut'); } });
 // 컷 목록 끌어서 순서 바꾸기 — 컷 줄: 놓은 자리의 씬으로 들어감 · 씬 줄: 씬 통째로 · 끌면서 휠·가장자리로 스크롤
 let LD = null, LDX = false;
@@ -885,7 +885,7 @@ ${scenLocked() ? `  <section class="panel">
     </dl>
   </section>
 ` : `  <section class="panel scen-edit">
-    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm" type="button" id="cAddCut" title="이 컷 바로 뒤에 빈 컷을 넣습니다">＋ 컷 추가</button><button class="btn sm primary" type="button" data-csave title="지금 내용을 저장합니다 (Ctrl+S) — 고친 내용은 바로바로 저장도 됩니다">저장</button><button class="btn sm lockbtn on" type="button" id="cScenLock" title="저장하고 잠가서 실수로 고치지 않게 합니다">${LOCK_ON} 잠그기</button></div>
+    <div class="insp-head"><span class="id">${esc(c.id)}</span><span class="chip">${esc(sc.id)} ${esc(sc.title || '')}</span><span class="chip mono">${durTxt}</span><span class="spacer"></span><button class="btn sm" type="button" id="cAddCut" title="씬 · 컷 번호를 적어 빈 컷을 넣습니다 (기본: 이 컷 바로 뒤 · 없는 씬 번호면 새 씬)">＋ 컷 추가</button><button class="btn sm primary" type="button" data-csave title="지금 내용을 저장합니다 (Ctrl+S) — 고친 내용은 바로바로 저장도 됩니다">저장</button><button class="btn sm lockbtn on" type="button" id="cScenLock" title="저장하고 잠가서 실수로 고치지 않게 합니다">${LOCK_ON} 잠그기</button></div>
     <div class="form">
       <label class="f half">씬<select class="sel" id="cScene">${[...new Set([...(P.scenes || []).map(x => x.id), ...C().map(x => x.scene)])].filter(x => sceneIdx(x).length).map(x => `<option value="${esc(x)}"${x === c.scene ? ' selected' : ''}>${esc(x)}${(P.scenes || []).find(y => y.id === x)?.title ? ' — ' + esc(P.scenes.find(y => y.id === x).title) : ''}</option>`).join('')}<option value="__new">＋ 새 씬으로 (지금 씬 바로 뒤)</option></select></label>
       <label class="f half">씬 제목<input id="cSceneTitle" value="${esc(sc.title || '')}" placeholder="예: 교실, 오후"></label>
@@ -913,7 +913,7 @@ ${scenLocked() ? `  <section class="panel">
   </section>`;
   // events
   $('cScenLock').onclick = () => { const was = scenLocked(); P.lockScen = !was; mksCache = null; touch(true); renderCutPane(); const keep = $('tl').scrollLeft; renderTimeline(); $('tl').scrollLeft = keep; if (!was) saveNow(); toast(was ? '잠금을 풀었습니다 — 고친 다음 ‘저장’ · ‘잠그기’를 누르세요 (적는 대로 바로 저장도 됩니다)' : '저장하고 잠갔습니다'); };
-  if ($('cAddCut')) $('cAddCut').onclick = () => addCutAfter(cur);
+  if ($('cAddCut')) $('cAddCut').onclick = e => addCutAsk(e.currentTarget);
   pane.querySelectorAll('[data-csave]').forEach(b => b.onclick = () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); saveNow('manual'); });
   if ($('cScene')) $('cScene').onchange = e => setCutScene(cur, e.target.value);
   if ($('cSceneTitle')) $('cSceneTitle').oninput = e => { let s0 = (P.scenes = P.scenes || []).find(x => x.id === c.scene); if (!s0) P.scenes.push(s0 = { id: c.scene, title: '', costume: '' }); hOnce0(); s0.title = e.target.value; touch(); renderScenes(); };
@@ -2235,9 +2235,9 @@ function newCutId(i) { // i번 컷 바로 뒤에 들어갈 새 컷 번호: 다�
   }
   let id = c.id + 'a', ch = 97; while (has(id)) id = c.id + String.fromCharCode(++ch); return id;
 }
-function addCutAfter(i) {
+function addCutAfter(i, opt = {}) {
   if (isLocked('previs')) { lockGuard('previs'); return; }
-  const pre = snapState(), c = C()[i], T = i < 0 ? 0 : ES[i] + len(i), L = 3, uPos = P.units.map(x => unitRange(x));
+  const pre = opt.pre || snapState(), c = C()[i], T = i < 0 ? 0 : ES[i] + len(i), L = 3, uPos = P.units.map(x => unitRange(x));
   const nb = { ...clone(c), id: newCutId(i), desc: '', shot: '', loc: '', snd: '', dialog: [], cast: [], srcIn: null, srcOut: null, src: undefined, still: undefined, fm: undefined, len: L, status: '대기', tool: '', prompt: '', notes: '', refs: [], plan: '', marks: {}, costume: '' };
   C().splice(i + 1, 0, nb); layout();
   const sh = t => t >= T - 1e-4 ? t + L : t;
@@ -2246,6 +2246,7 @@ function addCutAfter(i) {
   for (const x of P.audio || []) if (x.t0 >= T - 1e-4) { x.t0 = r4(x.t0 + L); x.t1 = r4(x.t1 + L); }
   histBefore(`${nb.id} 컷 추가`, pre);
   if (P.lockScen !== false) P.lockScen = false;
+  if (opt.quiet) return nb;
   touch(); relayout(); setCut(i + 1, { seek: true }); setTab('cut');
   const d = document.querySelector('#pane-cut [data-cf="desc"]'); if (d) d.focus();
   toast(`${nb.id} 컷을 추가했습니다 — 장면 설명을 적어 주세요 (Ctrl+Z로 되돌리기)`, 3500);
@@ -2289,7 +2290,7 @@ function listMoveCut(i, k, scene) {
   const pre = snapState(), oid = c.id;
   if (!same) { moveCutBlock(i, i, k, 'cut'); renumberUnits(); }
   c.scene = scene; if (!(P.scenes || []).some(x => x.id === scene)) (P.scenes = P.scenes || []).push({ id: scene, title: '', costume: '' });
-  histBefore(`${oid} 컷 옮기기`, pre); touch(); cur = C().indexOf(c); relayout(); renderScenes(); renderPane();
+  histBefore(`${oid} 컷 옮기기`, pre); touch(); relayout(); renderScenes(); setCut(C().indexOf(c), { seek: true }); renderPane();
   toast(oid === c.id ? `${c.id} 컷을 옮겼습니다 (Ctrl+Z로 되돌리기)` : `${oid} → ${c.id}로 옮겼습니다 — 번호를 다시 매겼습니다 (Ctrl+Z로 되돌리기)`, 3500);
 }
 const sceneIdx = sc => C().map((c, k) => c.scene === sc ? k : -1).filter(k => k >= 0);
@@ -2298,18 +2299,50 @@ function listMoveScene(sc, k) {
   if (i1 - i0 + 1 !== ix.length) return toast('이 씬의 컷이 떨어져 있어 한 번에 옮길 수 없습니다 — 컷을 먼저 모아 주세요', 4000);
   if (k >= i0 && k <= i1 + 1) return; if (lockGuard('previs')) return;
   const pre = snapState(), cid = (C()[cur] || {}).id; moveCutBlock(i0, i1, k, 'all'); renumberUnits();
-  histBefore(`${sc} 씬 옮기기`, pre); const first = C()[k <= i0 ? k : k - ix.length]; touch(); cur = C().indexOf(first); relayout(); renderScenes(); renderPane(); applyVideo(true);
+  histBefore(`${sc} 씬 옮기기`, pre); const first = C()[k <= i0 ? k : k - ix.length]; touch(); relayout(); renderScenes(); setCut(C().indexOf(first), { seek: true }); renderPane(); applyVideo(true);
   toast(`${sc} 씬을 옮겼습니다${first.scene !== sc ? ` → ${first.scene}` : ''} (Ctrl+Z로 되돌리기)`, 3500);
 }
 const nextSceneId = () => 'S' + String(Math.max(0, ...(P.scenes || []).map(x => +((/\d+/.exec(x.id) || [0])[0]) || 0), ...C().map(c => +((/\d+/.exec(c.scene || '') || [0])[0]) || 0)) + 1).padStart(2, '0');
-// 새 씬: 지금 씬 바로 뒤에 빈 컷 하나로 새 씬을 만듦
-function addScene() {
+// 컷 추가: 씬 · 컷 번호를 적어 넣음 — 없는 씬이면 새 씬, 컷 번호는 그 씬 안의 자리(번호 자동 매기기가 켜져 있으면 놓인 순서대로 다시 매김)
+const numOf = (v, re) => { const m = re.exec(String(v || '').trim()); return m ? +m[1] : null; };
+const normScene = v => { const n = numOf(v, /^s?\s*0*(\d+)$/i); return n ? 'S' + String(n).padStart(2, '0') : null; };
+const normCut = v => { const n = numOf(v, /^c?\s*0*(\d+)$/i); return n ? n : null; };
+const cutNo = c => numOf((/_C(\d+)/i.exec(c.id) || [])[1], /^(\d+)$/);
+function addCutAt(sceneIn, cutIn) {
+  if (isLocked('previs')) { lockGuard('previs'); return false; }
+  const sc = normScene(sceneIn); if (!sc) { toast('씬 번호를 숫자로 적어 주세요 (예: S02 또는 2)', 3000); return false; }
+  const cn = String(cutIn || '').trim() ? normCut(cutIn) : null; if (String(cutIn || '').trim() && !cn) { toast('컷 번호를 숫자로 적어 주세요 (예: C0030 또는 30)', 3000); return false; }
+  const ix = sceneIdx(sc); let k;
+  if (ix.length) { const after = cn == null ? [] : ix.filter(i => (cutNo(C()[i]) ?? 0) > cn); k = after.length ? after[0] : ix[ix.length - 1] + 1;
+    if (cn != null && !numOn()) { const id = `${sc}_C${String(cn).padStart(4, '0')}`; if (C().some(c => c.id === id)) { toast(`${id}는 이미 있습니다 — 다른 번호를 적어 주세요`, 3000); return false; } } }
+  else { const sn = +sc.slice(1), j = C().findIndex(c => (numOf(c.scene, /^s?0*(\d+)$/i) ?? 0) > sn); k = j < 0 ? C().length : j; }
+  const pre = snapState();
+  addCutAfter(Math.max(0, k - 1), { quiet: true, pre });
+  let c = C()[Math.max(0, k - 1) + 1];
+  if (k === 0) { moveCutBlock(1, 1, 0, 'cut'); c = C()[0]; }
+  c.scene = sc; if (!(P.scenes || []).some(x => x.id === sc)) (P.scenes = P.scenes || []).push({ id: sc, title: '', costume: '' });
+  if (!numOn()) c.id = `${sc}_C${String(cn ?? ((Math.max(0, ...ix.map(i => cutNo(C()[i]) || 0)) + 10))).padStart(4, '0')}`;
+  touch(); relayout(); renderScenes(); setCut(C().indexOf(c), { seek: true }); setTab('cut'); renderPane();
+  const d = document.querySelector('#pane-cut [data-cf="desc"]'); if (d) d.focus();
+  toast(`${c.id} 컷을 추가했습니다${ix.length ? '' : ' — 새 씬'} (Ctrl+Z로 되돌리기)`, 3500); return true;
+}
+// ＋ 컷 추가 버튼: 씬 · 컷 번호 칸이 있는 작은 창 (기본값 = 지금 컷 바로 뒤) — Enter로 바로 추가
+function addCutAsk(btn) {
   if (isLocked('previs')) { lockGuard('previs'); return; }
-  const ix = sceneIdx((C()[cur] || {}).scene), last = ix.length ? ix[ix.length - 1] : C().length - 1;
-  addCutAfter(last); const c = C()[last + 1]; if (!c) return;
-  const id = nextSceneId(); c.scene = id; (P.scenes = P.scenes || []).push({ id, title: '', costume: '' });
-  touch(); cur = C().indexOf(c); relayout(); renderScenes(); renderPane();
-  toast(`새 씬 ${c.scene}을(를) 만들었습니다 (첫 컷 ${c.id}) — 씬 제목과 장면 설명을 적어 주세요 · Ctrl+Z로 되돌리기`, 4000);
+  document.getElementById('addCutPop')?.remove();
+  const c = C()[cur] || C()[C().length - 1], ix = sceneIdx(c.scene), nx = ix.find(i => i > cur), n0 = cutNo(c) || 0, n1 = nx != null ? cutNo(C()[nx]) : null;
+  const defCut = n1 != null && n1 - n0 > 1 ? Math.floor((n0 + n1) / 2) : n0 + 10, scenes = [...new Set(C().map(x => x.scene))];
+  const r = btn.getBoundingClientRect(), el = document.createElement('div'); el.id = 'addCutPop'; el.className = 'addcutpop';
+  el.innerHTML = `<div class="acp-t">컷 추가</div><div class="acp-row"><label>씬<input id="acpS" list="acpSL" value="${esc(c.scene || 'S01')}" autocomplete="off"></label><label>컷<input id="acpC" value="C${String(defCut).padStart(4, '0')}" autocomplete="off"></label></div><datalist id="acpSL">${scenes.map(x => `<option value="${esc(x)}">`).join('')}<option value="S${String(scenes.length + 1).padStart(2, '0')}">새 씬</option></datalist>
+    <div class="note acp-n">없는 씬 번호를 적으면 새 씬이 됩니다.${numOn() ? ' 컷 번호는 들어갈 자리이고, 번호는 순서대로 다시 매겨집니다.' : ''}</div><div class="acp-b"><button type="button" class="btn sm" id="acpX">취소</button><button type="button" class="btn sm primary" id="acpGo">추가</button></div>`;
+  document.body.appendChild(el);
+  const w = el.offsetWidth; el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; el.style.top = Math.min(innerHeight - el.offsetHeight - 8, r.bottom + 6) + 'px';
+  const close = () => { el.remove(); document.removeEventListener('pointerdown', out, true); };
+  const out = e => { if (!el.contains(e.target)) close(); }; setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
+  const go = () => { if (addCutAt($('acpS').value, $('acpC').value)) close(); };
+  $('acpGo').onclick = go; $('acpX').onclick = close;
+  el.querySelectorAll('input').forEach(i => i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); if (e.key === 'Escape') close(); });
+  $('acpC').focus(); $('acpC').select();
 }
 // 컷 정보에서 씬 바꾸기: 그 씬의 맨 앞(뒤쪽 씬) 또는 맨 끝(앞쪽 씬)으로 옮겨 붙임 · '새 씬'은 지금 씬 바로 뒤에 새로
 function setCutScene(i, sid) {

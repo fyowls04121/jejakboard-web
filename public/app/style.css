@@ -822,3 +822,11 @@ body.cl-dragging,body.cl-dragging *{cursor:grabbing!important;user-select:none!i
 .libhead{display:flex;align-items:center;gap:8px}
 .libhead .spacer{flex:1}
 .reflocked .tgdel,.reflocked [data-delref],.reflocked [data-addref],.reflocked [data-tgnew],.reflocked .tgin{opacity:.45}
+/* 컷 추가 창 */
+.addcutpop{position:fixed;z-index:80;width:300px;padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.addcutpop .acp-t{font-weight:600;margin-bottom:8px}
+.addcutpop .acp-row{display:flex;gap:8px}
+.addcutpop label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.addcutpop input{width:100%;font:inherit;font-family:var(--mono,monospace);font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+.addcutpop .acp-n{margin:8px 0 10px;line-height:1.45}
+.addcutpop .acp-b{display:flex;justify-content:flex-end;gap:6px}
